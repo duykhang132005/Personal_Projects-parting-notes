@@ -1,2 +1,8 @@
 .DS_Store
 Thumbs.db
+
+# Local tests, dev config, and maintainer notes (kept locally, not needed to serve the game)
+package.json
+tests/
+assets/audio/README.md
+assets/audio/repertoire/README.md
