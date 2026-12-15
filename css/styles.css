@@ -662,77 +662,6 @@ kbd {
   opacity: 1;
 }
 
-.level-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-.level-card {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.75rem 1rem;
-  align-items: center;
-  padding: 0.9rem 1rem;
-  background: var(--panel);
-  border: 3px solid var(--panel-edge);
-  border-radius: 10px;
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-  color: var(--ink);
-  text-shadow: none;
-}
-
-.level-card:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.level-card:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.level-card.cleared {
-  box-shadow: inset 0 0 0 2px rgba(90, 154, 74, 0.45);
-}
-
-.level-num {
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--cream);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-}
-
-.level-card:disabled .level-num {
-  background: var(--stone);
-}
-
-.level-text h3 {
-  margin: 0 0 0.2rem;
-  font-size: 1.05rem;
-}
-
-.level-text p {
-  margin: 0;
-  font-size: 0.85rem;
-  opacity: 0.8;
-}
-
-.level-meta {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--accent);
-  white-space: nowrap;
-}
-
 .play-heading {
   display: flex;
   flex-wrap: wrap;
@@ -1101,8 +1030,7 @@ kbd {
 .shop-btn,
 .end-card,
 .target-panel,
-.upgrade-panel,
-.level-card {
+.upgrade-panel {
   color: var(--ink);
   font-family: var(--font);
 }

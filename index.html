@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <!-- Same value as the bg-ember token in css/styles.css (top of the page background). -->
   <meta name="theme-color" content="#2a1a12" />
-  <meta name="description" content="Parting Notes: a music-themed tower defense" />
+  <meta name="description" content="Parting Notes: a choir-themed tower defense" />
   <meta property="og:title" content="Parting Notes" />
   <meta property="og:description" content="A choir-themed tower defense: place singers to stop the notes before they reach the stage." />
   <meta property="og:image" content="https://duykhang132005.github.io/Personal_Projects-parting-notes/assets/title-splash.webp" />
@@ -103,8 +103,6 @@
         </div>
         <button type="button" class="map-nav" id="btn-map-next" aria-label="Next pages">›</button>
       </div>
-      <!-- legacy hook kept empty for any old refs -->
-      <div id="level-list" class="level-list" hidden></div>
     </section>
 
     <!-- Dictionary / Codex -->
@@ -190,7 +188,7 @@
         <div class="canvas-stack">
           <canvas id="game" width="768" height="640" role="img" aria-label="Parting Notes playfield"></canvas>
           <div id="end-overlay" class="end-overlay" hidden>
-            <div class="end-card">
+            <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-msg">
               <h2 id="end-title">Victory</h2>
               <p id="end-msg"></p>
               <div class="end-actions">

@@ -916,9 +916,9 @@
       !el.disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
   }
 
-  // The dialog that owns focus right now: the Restart confirm sits above Help and Records.
+  // The dialog that owns focus right now: the Restart confirm sits above the end card, Help and Records.
   function openTrapDialog() {
-    const ids = ['restart-overlay', 'onboard-overlay', 'play-help-overlay', 'records-overlay'];
+    const ids = ['restart-overlay', 'onboard-overlay', 'end-overlay', 'play-help-overlay', 'records-overlay'];
     for (const id of ids) {
       const ov = document.getElementById(id);
       if (ov && !ov.hidden && ov.getClientRects().length > 0) return ov.querySelector('[role="dialog"]') || ov;
@@ -961,7 +961,7 @@
     document.getElementById('records-overlay')?.addEventListener('click', (ev) => {
       if (ev.target && ev.target.id === 'records-overlay') closeRecords();
     });
-    // Shared Tab trap for Help, Records and the Restart confirm.
+    // Shared Tab trap for Help, Records, the Restart confirm and the end card.
     document.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Tab' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const dlg = openTrapDialog();
