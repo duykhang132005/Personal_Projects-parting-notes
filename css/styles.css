@@ -176,13 +176,6 @@ html, body {
 .end-card h2 { margin: 0 0 0.5rem; }
 .end-card p { margin: 0 0 1rem; }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  justify-content: center;
-}
-
 .ctrl-btn {
   padding: 0.4rem 0.75rem;
   border: 3px solid var(--panel-edge);
@@ -1253,7 +1246,7 @@ kbd {
   color: var(--gold);
   border-color: rgba(232, 197, 71, 0.7);
 }
-.controls .mute-btn[aria-pressed="true"] {
+.top-tools .mute-btn[aria-pressed="true"] {
   color: var(--crimson);
   font-weight: 700;
 }
@@ -1902,7 +1895,6 @@ kbd {
   align-items: center;
 }
 .screen-play .stage-wrap { gap: 0.4rem; }
-.screen-play .controls { gap: 0.35rem; }
 .screen-play .canvas-stack {
   width: min(100%, calc(var(--board-h, 640px) * 1.2));
 }
@@ -1983,7 +1975,6 @@ kbd {
 /* Phones: the drawer becomes a bottom sheet over the lower part of the screen. */
 @media (max-width: 720px) {
   .screen-play .top-bar { gap: 0.4rem; }
-  .screen-play .hud { gap: 0.3rem 0.7rem; padding: 0.35rem 0.6rem; font-size: 1rem; }
   .play-drawer {
     position: fixed;
     top: auto;
@@ -2052,3 +2043,167 @@ kbd {
   .adv-node-state { letter-spacing: 0; }
 }
 
+/* ===== BTD6-style play interface =====
+   Top bar: back and title, lives / gold / wave stats, then the game tools. Right column: the shop
+   as a column of singer cards; picking a placed singer swaps it for that singer's panel (two
+   upgrade paths, targeting, sell). Bottom right of the board: one round button. Singers can be
+   dragged from the shop onto the board. */
+.screen-play .top-bar {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+.screen-play .hud {
+  order: 2;
+  flex: 1 1 auto;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  padding: 0.3rem 0.5rem;
+}
+.top-tools {
+  order: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: flex-end;
+}
+.hud-stat {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid var(--panel-edge);
+  border-left-width: 5px;
+  border-radius: 6px;
+  background: var(--cream-soft);
+}
+.hud-stat[data-hud="lives"] { border-left-color: var(--crimson); }
+.hud-stat[data-hud="gold"] { border-left-color: var(--gold-muted); }
+.hud-stat[data-hud="wave"] { border-left-color: var(--accent); }
+.hud-k {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-brown);
+}
+.hud-v {
+  font-size: 1.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shop cards: drag handles as well as buttons. */
+.shop-btn {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.shop-btn:disabled { cursor: not-allowed; }
+body.is-dragging-singer,
+body.is-dragging-singer * { cursor: grabbing; }
+.shop-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--ink-brown);
+}
+.play-drawer.has-selection .shop,
+.play-drawer.has-selection .shop-hint { display: none; }
+.tower-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.tower-actions[hidden] { display: none !important; }
+/* Sell sits above the effects list so it stays in reach on the phone sheet. */
+.tower-actions { order: 4; }
+.drawer-body .status-panel { order: 5; }
+.tower-actions .ctrl-btn { flex: 1 1 6rem; }
+
+/* The round button. */
+.round-btn {
+  position: absolute;
+  right: calc(var(--drawer-offset, 0px) + 0.75rem);
+  bottom: 0.75rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  width: 4.75rem;
+  height: 4.75rem;
+  padding: 0;
+  border: 3px solid var(--cream);
+  border-radius: 50%;
+  background: var(--leaf-ink);
+  color: var(--cream);
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--grass-shadow), 0 8px 16px var(--drawer-shadow);
+  cursor: pointer;
+}
+.round-btn[data-mode="fast"] { background: var(--accent); box-shadow: 0 4px 0 var(--bark), 0 8px 16px var(--drawer-shadow); }
+.round-btn[data-mode="fast"][aria-pressed="true"] {
+  background: var(--gold);
+  border-color: var(--bark);
+  color: var(--ink);
+}
+.round-btn:hover:not(:disabled) { border-color: var(--gold); }
+.round-btn:active:not(:disabled) { transform: translateY(2px); }
+.round-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.round-icon { width: 1.7rem; height: 1.7rem; fill: currentColor; }
+.round-btn[data-mode="start"] .round-icon-fast,
+.round-btn[data-mode="fast"] .round-icon-play { display: none; }
+.round-label {
+  font-size: 0.85rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wide screens: cards in one column (icon, name and role, cost), board shrinks beside them. */
+@media (min-width: 721px) {
+  .screen-play .canvas-stack:has(> .play-drawer.is-open) { --drawer-offset: calc(var(--drawer-w) + var(--drawer-gap)); }
+  .drawer-body .shop { grid-template-columns: 1fr; }
+  .drawer-body .shop-btn {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    grid-template-areas: "icon name cost" "icon role cost";
+    column-gap: 0.55rem;
+    row-gap: 0;
+    align-items: center;
+    text-align: left;
+    padding: 0.4rem 0.6rem;
+  }
+  .drawer-body .shop-icon { grid-area: icon; width: 48px; height: 40px; justify-self: center; }
+  .drawer-body .shop-name { grid-area: name; }
+  .drawer-body .shop-role { grid-area: role; }
+  .drawer-body .shop-cost { grid-area: cost; font-size: 1rem; font-weight: 700; }
+}
+
+/* Phones: stats get their own row, tools stay one row, the shop is a strip you pull singers from. */
+@media (max-width: 720px) {
+  .screen-play .top-bar { gap: 0.3rem 0.5rem; margin-bottom: 0.3rem; }
+  .screen-play .hud { order: 3; flex-basis: 100%; gap: 0.3rem; padding: 0.25rem 0.35rem; }
+  .screen-play .top-tools { order: 2; flex: 1 1 100%; justify-content: stretch; }
+  .screen-play .top-tools .ctrl-btn { flex: 1 1 0; padding-inline: 0.3rem; }
+  .screen-play .hud-stat { flex: 1 1 0; justify-content: center; padding: 0.1rem 0.4rem; }
+  .screen-play .hud .phase { flex: 1 0 100%; text-align: center; font-size: 0.9rem; }
+  .shop-btn { touch-action: pan-x; }
+  /* The shop toggle sits on the left of the sheet so the round button keeps the bottom right of the board. */
+  .play-drawer { align-items: flex-start; }
+  /* A picked singer's panel needs more room than the shop strip: both upgrade paths, targeting, then sell. */
+  .play-drawer.has-selection { max-height: min(58vh, 26rem); }
+  .play-drawer.has-selection .drawer-body { max-height: calc(min(58vh, 26rem) - 3rem); }
+  .play-drawer.is-dragging .drawer-body { opacity: 0; pointer-events: none; }
+  .round-btn { width: 4.25rem; height: 4.25rem; }
+}
+
+@media (max-width: 360px) {
+  .screen-play .hud-stat { gap: 0.2rem; padding-inline: 0.3rem; }
+  .screen-play .hud-k { font-size: 0.8rem; }
+  .screen-play .hud-v { font-size: 1.05rem; }
+}

@@ -620,14 +620,20 @@
     if (!def) return;
     const x = c * tileSize + tileSize / 2;
     const y = r * tileSize + tileSize / 2;
-    ctx.globalAlpha = 0.35;
-    ctx.strokeStyle = valid ? '#f3efe4' : '#8b2942';
+    // Range ring: filled and stroked, cream when the singer can stand here, red when she cannot
+    // (c and r may be fractional while a drag follows the pointer off the grid).
+    ctx.strokeStyle = valid ? '#f3efe4' : '#c0303f';
+    ctx.fillStyle = valid ? '#f3efe4' : '#c0303f';
     ctx.lineWidth = 2;
     if (Number.isFinite(def.range)) {
       ctx.beginPath();
       ctx.arc(x, y, def.range, 0, Math.PI * 2);
+      ctx.globalAlpha = valid ? 0.12 : 0.22;
+      ctx.fill();
+      ctx.globalAlpha = valid ? 0.55 : 0.8;
       ctx.stroke();
     }
+    ctx.globalAlpha = 0.35;
     if (def.auraRange) {
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -645,6 +651,19 @@
       ctx.arc(x, y, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
+    }
+    if (!valid) {
+      // A cross as well as the red, so the blocked state does not rely on color alone.
+      ctx.strokeStyle = '#c0303f';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y - 9);
+      ctx.lineTo(x + 9, y + 9);
+      ctx.moveTo(x + 9, y - 9);
+      ctx.lineTo(x - 9, y + 9);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
     }
   }
 

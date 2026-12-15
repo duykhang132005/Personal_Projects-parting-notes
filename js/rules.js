@@ -226,6 +226,25 @@
     };
   }
 
+  // Why a singer cannot stand on a cell, or null when it can. map needs COLS, ROWS and canBuild;
+  // occupied says another singer is already there. Checked in this order so the message names
+  // the first thing the player can fix: board edge, ground, neighbour, then gold.
+  function placementIssue(map, c, r, occupied, gold, cost) {
+    if (!map || !(c >= 0 && r >= 0 && c < map.COLS && r < map.ROWS)) return 'out';
+    if (!map.canBuild(c, r)) return 'blocked';
+    if (occupied) return 'occupied';
+    if (!canAfford(gold, cost)) return 'gold';
+    return null;
+  }
+
+  function placementMessage(issue) {
+    if (issue === 'out') return 'Off the board.';
+    if (issue === 'blocked') return 'Singers stand on open grass, not on the path or scenery.';
+    if (issue === 'occupied') return 'Another singer is already there.';
+    if (issue === 'gold') return 'Not enough gold.';
+    return '';
+  }
+
   // First button on the win / loss card: "Play again" after a win, "Retry" otherwise.
   function endPrimaryLabel(kind) {
     return kind === 'Victory' ? 'Play again' : 'Retry';
@@ -235,6 +254,8 @@
     canAfford,
     endPrimaryLabel,
     boardPoint,
+    placementIssue,
+    placementMessage,
     leakAmount,
     applyLifeLeak,
     applyHit,

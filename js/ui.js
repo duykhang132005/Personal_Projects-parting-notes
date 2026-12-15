@@ -28,23 +28,29 @@
     return encoreBest;
   }
 
+  // A top-bar stat is a label and a value in two spans; either one is written only on change.
+  function setStat(el, label, value) {
+    if (!el) return;
+    setText(el.querySelector('.hud-k'), label);
+    setText(el.querySelector('.hud-v'), value);
+  }
+
   function renderHud(state, director) {
     const lives = document.querySelector('[data-hud="lives"]');
     const gold = document.querySelector('[data-hud="gold"]');
     const wave = document.querySelector('[data-hud="wave"]');
     const phase = document.querySelector('[data-hud="phase"]');
-    setText(lives, 'Lives: ' + state.lives);
-    setText(gold, 'Gold: ' + state.gold);
+    setStat(lives, 'Lives', String(state.lives));
+    setStat(gold, 'Gold', String(state.gold));
     if (wave && director && director.endless) {
       const best = encoreBest === null ? refreshEncoreBest() : encoreBest;
-      setText(wave,
-        'Encore wave ' + (director.started ? director.currentDisplay() : 0) +
+      setStat(wave, 'Encore',
+        (director.started ? director.currentDisplay() : 0) +
         (best > 0 ? ' (best ' + best + ')' : ''));
     } else if (wave && director) {
       const total = director.totalWaves();
       const cur = director.currentDisplay();
-      if (!director.started) setText(wave, 'Wave: 0 / ' + total);
-      else setText(wave, 'Wave: ' + cur + ' / ' + total);
+      setStat(wave, 'Wave', (director.started ? cur : 0) + ' / ' + total);
     }
     if (phase && director) {
       if (state.status === 'won') setText(phase, 'Victory');
@@ -155,6 +161,9 @@
       btn.classList.toggle('cant-afford', !!(def && unlocked && state.gold < def.cost));
     });
 
+    const drawer = document.getElementById('play-drawer');
+    if (drawer) drawer.classList.toggle('has-selection', !!state.selectedTower);
+    setHidden(document.getElementById('tower-actions'), !state.selectedTower);
     const sell = document.getElementById('btn-sell');
     if (sell) {
       const t = state.selectedTower;
@@ -221,26 +230,28 @@
   }
 
   function syncControls(state, director) {
-    const start = document.getElementById('btn-start');
+    const round = document.getElementById('btn-round');
     const pause = document.getElementById('btn-pause');
-    const speed = document.getElementById('btn-speed');
-    if (start && director) {
-      if (director.phase === 'between') setText(start, 'Next wave');
-      else if (director.phase === 'ready') setText(start, 'Start wave');
-      else setText(start, 'In progress');
-      setDisabled(start,
-        state.status !== 'playing' ||
-        director.phase === 'spawning' ||
-        director.phase === 'won');
+    // The round button starts the next wave while idle, then toggles fast-forward during a
+    // wave (the same two jobs as Space).
+    if (round && director) {
+      const idle = director.phase === 'ready' || director.phase === 'between';
+      const fast = state.speed !== 1;
+      setAttr(round, 'data-mode', idle ? 'start' : 'fast');
+      setText(round.querySelector('.round-label'),
+        idle ? (director.phase === 'between' ? 'Next' : 'Start') : (fast ? '×' + state.speed : 'Fast'));
+      setAttr(round, 'aria-label',
+        idle ? (director.phase === 'between' ? 'Next wave' : 'Start wave') : 'Fast forward, now ×' + state.speed);
+      if (idle) {
+        if (round.hasAttribute('aria-pressed')) round.removeAttribute('aria-pressed');
+      } else {
+        setAttr(round, 'aria-pressed', fast ? 'true' : 'false');
+      }
+      setDisabled(round, state.status !== 'playing' || director.phase === 'won');
     }
     if (pause) {
       setText(pause, state.paused ? 'Resume' : 'Pause');
       setDisabled(pause, state.status !== 'playing');
-    }
-    if (speed) {
-      setText(speed, 'Speed ×' + state.speed);
-      setAttr(speed, 'aria-pressed', state.speed !== 1 ? 'true' : 'false');
-      setDisabled(speed, state.status !== 'playing');
     }
   }
 

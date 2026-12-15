@@ -426,7 +426,7 @@
         fitBoard();
       });
     });
-    document.querySelectorAll('#screen-play .top-bar, #screen-play .controls').forEach((el) => ro.observe(el, { box: 'border-box' }));
+    document.querySelectorAll('#screen-play .top-bar').forEach((el) => ro.observe(el, { box: 'border-box' }));
   }
 
   function isNarrow() {
@@ -510,7 +510,7 @@
     }
     showOnboardingIfNeeded(level);
     if (isOnboardingOpen()) endFocusPending = false;
-    else settleEndFocus(document.getElementById('btn-start'));
+    else settleEndFocus(document.getElementById('btn-round'));
   }
 
   // Mid-run restart asks first; restart from a win or loss screen (Retry) does not.
@@ -792,10 +792,12 @@
     const def = PNTowers.DEFS[type];
     if (!def) return;
     if (PNLevels.isTowerUnlocked && !PNLevels.isTowerUnlocked(type)) return;
-    if (!map.canBuild(c, r)) return;
     const key = PNTowers.cellKey(c, r);
-    if (state.occupied[key]) return;
-    if (!PNRules.canAfford(state.gold, def.cost)) return;
+    const issue = PNRules.placementIssue(map, c, r, !!state.occupied[key], state.gold, def.cost);
+    if (issue) {
+      announcePlacement(PNRules.placementMessage(issue));
+      return;
+    }
 
     const tower = PNTowers.createTower(type, c, r, map.TILE);
     if (!tower) return;
@@ -806,6 +808,166 @@
     state.selectedType = null;
     const a = audio();
     if (a) a.place();
+    announcePlacement('Placed ' + tower.name + '.');
+  }
+
+  // Polite status for screen readers: placed, or why a drop or click did not place a singer.
+  function announcePlacement(msg) {
+    const el = document.getElementById('place-live');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(() => { el.textContent = msg; }, 40);
+  }
+
+  // ---- Drag a singer from the shop onto the board (mouse and touch) ----
+  // A plain click or tap still selects the singer, then a click on the grass places her. A drag
+  // starts after a few pixels of movement: the ghost and its range follow the pointer, red where
+  // she cannot stand, and letting go on a valid, affordable spot places her. Anywhere else cancels.
+  const DRAG_MOUSE_PX = 6;
+  const DRAG_TOUCH_PX = 8;
+  // A fingertip hides the ghost, so touch drags hold it this far above the finger.
+  const TOUCH_LIFT_PX = 56;
+  let drag = null;
+  let suppressShopClickUntil = 0;
+
+  function dragTarget(ev) {
+    const lift = drag.touch ? TOUCH_LIFT_PX : 0;
+    const p = PNRules.boardPoint(ev.clientX, ev.clientY - lift, canvas.getBoundingClientRect(), canvas);
+    return {
+      x: p.x,
+      y: p.y,
+      inside: p.x >= 0 && p.y >= 0 && p.x < canvas.width && p.y < canvas.height,
+      c: Math.floor(p.x / map.TILE),
+      r: Math.floor(p.y / map.TILE),
+    };
+  }
+
+  function endDragTracking() {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragEnd);
+    window.removeEventListener('pointercancel', onDragCancel);
+    document.getElementById('play-drawer')?.classList.remove('is-dragging');
+    document.body.classList.remove('is-dragging-singer');
+    drag = null;
+  }
+
+  function cancelDrag(msg) {
+    if (!drag) return;
+    const was = drag.active;
+    if (was) {
+      suppressShopClickUntil = performance.now() + 350;
+      state.selectedType = null;
+      announcePlacement(msg || 'Cancelled.');
+    }
+    endDragTracking();
+    if (was) PNUI.syncShop(state);
+  }
+
+  function onShopPointerDown(ev) {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    const btn = ev.currentTarget;
+    if (drag || btn.disabled || state.screen !== 'play' || state.status !== 'playing' || !map) return;
+    const id = btn.getAttribute('data-tower');
+    if (!PNTowers.DEFS[id]) return;
+    if (PNLevels.isTowerUnlocked && !PNLevels.isTowerUnlocked(id)) return;
+    drag = {
+      id,
+      pointerId: ev.pointerId,
+      x0: ev.clientX,
+      y0: ev.clientY,
+      touch: ev.pointerType !== 'mouse',
+      active: false,
+      target: null,
+    };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragEnd);
+    window.addEventListener('pointercancel', onDragCancel);
+  }
+
+  function onDragMove(ev) {
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    if (!drag.active) {
+      const dx = ev.clientX - drag.x0;
+      const dy = ev.clientY - drag.y0;
+      const dist = Math.hypot(dx, dy);
+      // The phone shop is a strip that scrolls sideways, so there only an upward pull starts a drag.
+      const stripScrolls = drag.touch && isNarrow();
+      const go = stripScrolls
+        ? dist >= DRAG_TOUCH_PX && Math.abs(dy) > Math.abs(dx)
+        : dist >= (drag.touch ? DRAG_TOUCH_PX : DRAG_MOUSE_PX);
+      if (!go) return;
+      drag.active = true;
+      state.selectedTower = null;
+      state.selectedType = drag.id;
+      // On phones the sheet would cover the board, so it fades out while the ghost is held.
+      document.getElementById('play-drawer')?.classList.add('is-dragging');
+      document.body.classList.add('is-dragging-singer');
+      PNUI.syncShop(state);
+    }
+    drag.target = dragTarget(ev);
+    ev.preventDefault();
+  }
+
+  function onDragEnd(ev) {
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    if (!drag.active) {
+      endDragTracking();
+      return;
+    }
+    const id = drag.id;
+    const t = dragTarget(ev);
+    suppressShopClickUntil = performance.now() + 350;
+    endDragTracking();
+    if (state.status !== 'playing' || !map) {
+      state.selectedType = null;
+      PNUI.syncShop(state);
+      return;
+    }
+    if (!t.inside) {
+      state.selectedType = null;
+      announcePlacement('Cancelled.');
+    } else {
+      // tryPlace checks everything again and announces the result.
+      state.selectedType = id;
+      tryPlace(t.c, t.r);
+      if (state.selectedType) {
+        // Not placed: a drag that misses cancels instead of leaving the singer picked.
+        state.selectedType = null;
+      }
+    }
+    PNUI.syncShop(state);
+  }
+
+  function onDragCancel(ev) {
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    cancelDrag('Cancelled.');
+  }
+
+  // What to draw under the pointer: the dragged singer, or the picked singer on mouse hover.
+  function placementGhost() {
+    if (state.status !== 'playing' || !map) return null;
+    if (drag && drag.active && drag.target) {
+      const t = drag.target;
+      if (!t.inside) {
+        // Off the board: the ghost stays at the nearest edge, red, so a drop here reads as cancel.
+        const x = Math.max(0, Math.min(canvas.width, t.x));
+        const y = Math.max(0, Math.min(canvas.height, t.y));
+        return { type: drag.id, c: x / map.TILE - 0.5, r: y / map.TILE - 0.5, valid: false, snap: false };
+      }
+      return { type: drag.id, c: t.c, r: t.r, valid: ghostValid(drag.id, t.c, t.r), snap: true };
+    }
+    if (state.hoverCell && state.selectedType) {
+      const { c, r } = state.hoverCell;
+      return { type: state.selectedType, c, r, valid: ghostValid(state.selectedType, c, r), snap: true };
+    }
+    return null;
+  }
+
+  function ghostValid(type, c, r) {
+    const def = PNTowers.DEFS[type];
+    if (!def) return false;
+    const occupied = !!state.occupied[PNTowers.cellKey(c, r)];
+    return !PNRules.placementIssue(map, c, r, occupied, state.gold, def.cost);
   }
 
   function sellSelected() {
@@ -1164,7 +1326,15 @@
         if (state.selectedType && isNarrow()) setDrawer(false, true);
         PNUI.syncShop(state);
       });
+      btn.addEventListener('pointerdown', onShopPointerDown);
     });
+    // A drag that ends on the shop card it started from would otherwise also count as a click.
+    document.addEventListener('click', (ev) => {
+      if (performance.now() < suppressShopClickUntil && ev.target instanceof Element && ev.target.closest('[data-tower]')) {
+        ev.stopImmediatePropagation();
+        ev.preventDefault();
+      }
+    }, true);
 
     document.getElementById('btn-drawer')?.addEventListener('click', () => setDrawer(!drawerOpen));
 
@@ -1189,11 +1359,14 @@
       });
     });
 
-    document.getElementById('btn-start')?.addEventListener('click', startWaveIfReady);
+    // The round button does what Space does: start the next wave, else toggle fast-forward.
+    document.getElementById('btn-round')?.addEventListener('click', () => {
+      const started = startWaveIfReady();
+      if (!started && state.status === 'playing') toggleSpeed();
+    });
 
     document.getElementById('btn-pause')?.addEventListener('click', togglePause);
 
-    document.getElementById('btn-speed')?.addEventListener('click', toggleSpeed);
     document.getElementById('btn-restart-stage')?.addEventListener('click', () => {
       const a = audio();
       if (a) a.uiClick();
@@ -1205,9 +1378,17 @@
       if (ev.target && ev.target.id === 'restart-overlay') cancelRestart();
     });
 
+    // Sell and "Back to shop" hide the singer panel, so focus moves to the shop instead of vanishing.
+    const focusShop = () => document.querySelector('#play-drawer .shop-btn:not([hidden]):not(:disabled)')?.focus();
     document.getElementById('btn-sell')?.addEventListener('click', () => {
       sellSelected();
       PNUI.syncShop(state);
+      focusShop();
+    });
+    document.getElementById('btn-deselect')?.addEventListener('click', () => {
+      state.selectedTower = null;
+      PNUI.syncShop(state);
+      focusShop();
     });
 
     // Debug tools (off unless the page URL has ?debug): Choir Andy is unlocked without touching
@@ -1257,6 +1438,12 @@
 
     document.addEventListener('keydown', (ev) => {
       if (state.screen !== 'play') return;
+      // Esc during a drag cancels the drag only; it does not also pause.
+      if (ev.key === 'Escape' && drag && drag.active) {
+        ev.preventDefault();
+        cancelDrag('Cancelled.');
+        return;
+      }
       if (isVolumeSlider(ev.target) && ev.key !== 'Escape') return;
       // First-run tips: Space presses the focused tip button instead of starting the wave.
       if (ev.key === ' ' && isOnboardingOpen()) return;
@@ -1489,16 +1676,12 @@
       PNTowers.drawTower(ctx, t, t === state.selectedTower);
     }
 
-    if (state.hoverCell && state.status === 'playing') {
-      const { c, r } = state.hoverCell;
-      if (state.selectedType) {
-        const key = PNTowers.cellKey(c, r);
-        const def = PNTowers.DEFS[state.selectedType];
-        const valid =
-          map.canBuild(c, r) && !state.occupied[key] && def && PNRules.canAfford(state.gold, def.cost);
-        map.drawPlacementHint(ctx, c, r, valid);
-        PNTowers.drawGhost(ctx, state.selectedType, c, r, map.TILE, valid);
-      }
+    const ghost = placementGhost();
+    if (ghost) {
+      ctx.save();
+      if (ghost.snap) map.drawPlacementHint(ctx, ghost.c, ghost.r, ghost.valid);
+      PNTowers.drawGhost(ctx, ghost.type, ghost.c, ghost.r, map.TILE, ghost.valid);
+      ctx.restore();
     }
 
     for (const e of state.enemies) PNEnemies.drawNote(ctx, e);

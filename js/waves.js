@@ -78,7 +78,9 @@
             this.spawnTimer = 0;
             out.spawned = this.queue.shift();
           }
-          if (!this.queue.length && livingCount === 0) {
+          // livingCount was taken before this frame's spawn, so a note spawned now is not in it
+          // yet: only clear on a frame that spawned nothing.
+          if (!out.spawned && !this.queue.length && livingCount === 0) {
             if (!generate && this.waveIndex >= this.waves.length - 1) {
               this.phase = 'won';
               out.victory = true;

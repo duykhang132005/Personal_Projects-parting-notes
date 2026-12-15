@@ -166,27 +166,31 @@
           <h1 class="logo" id="level-title">Parting Notes</h1>
         </div>
         <div class="hud" id="hud">
-          <span data-hud="lives">Lives: 20</span>
-          <span data-hud="gold">Gold: 120</span>
-          <span data-hud="wave">Wave: 0 / 10</span>
+          <span class="hud-stat" data-hud="lives"><span class="hud-k">Lives</span> <span class="hud-v">20</span></span>
+          <span class="hud-stat" data-hud="gold"><span class="hud-k">Gold</span> <span class="hud-v">120</span></span>
+          <span class="hud-stat" data-hud="wave"><span class="hud-k">Wave</span> <span class="hud-v">0 / 10</span></span>
           <span data-hud="phase" class="phase">Build · press Start</span>
+        </div>
+        <div class="top-tools" role="group" aria-label="Game controls">
+          <button type="button" class="ctrl-btn" id="btn-pause">Pause</button>
+          <button type="button" class="ctrl-btn" id="btn-restart-stage" aria-haspopup="dialog">Restart</button>
+          <button type="button" class="ctrl-btn mute-btn" data-mute-btn aria-pressed="false" title="Mute sound">Mute</button>
+          <button type="button" class="ctrl-btn play-help-btn" id="btn-play-help" title="Controls, tips and volume" aria-haspopup="dialog">Help</button>
         </div>
       </header>
 
       <main class="stage-wrap">
         <p class="visually-hidden" id="lives-live" role="status" aria-live="polite"></p>
-        <div class="controls" role="group" aria-label="Game controls">
-          <button type="button" class="ctrl-btn" id="btn-start">Start wave</button>
-          <button type="button" class="ctrl-btn" id="btn-pause">Pause</button>
-          <button type="button" class="ctrl-btn" id="btn-speed" aria-pressed="false">Speed ×1</button>
-          <button type="button" class="ctrl-btn" id="btn-restart-stage" aria-haspopup="dialog">Restart</button>
-          <button type="button" class="ctrl-btn" id="btn-sell" disabled>Sell (50%)</button>
-          <button type="button" class="ctrl-btn mute-btn" data-mute-btn aria-pressed="false" title="Mute sound">Mute</button>
-          <button type="button" class="ctrl-btn play-help-btn" id="btn-play-help" title="Controls, tips and volume" aria-haspopup="dialog">Help</button>
-        </div>
-
         <div class="canvas-stack">
           <canvas id="game" width="768" height="640" role="img" aria-label="Parting Notes playfield"></canvas>
+          <p class="visually-hidden" id="place-live" role="status" aria-live="polite"></p>
+          <!-- One round button, like the next-round button in tower defense games: starts the wave,
+               then toggles fast-forward while it runs (same as Space). -->
+          <button type="button" class="round-btn" id="btn-round" data-mode="start" aria-label="Start wave" aria-keyshortcuts="Space">
+            <svg class="round-icon round-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg>
+            <svg class="round-icon round-icon-fast" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>
+            <span class="round-label">Start</span>
+          </button>
           <div id="end-overlay" class="end-overlay" hidden>
             <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-msg">
               <h2 id="end-title">Victory</h2>
@@ -202,6 +206,7 @@
           <aside class="play-drawer" id="play-drawer" aria-label="Shop and selected singer">
             <button type="button" class="ctrl-btn drawer-toggle" id="btn-drawer" aria-expanded="true" aria-controls="drawer-body" aria-keyshortcuts="B"><span data-drawer-label>Hide shop</span> <kbd class="upgrade-key" aria-hidden="true">B</kbd></button>
             <div class="drawer-body" id="drawer-body">
+                <p class="shop-hint" id="shop-hint">Drag a singer onto the grass, or tap one, then tap the grass.</p>
                 <div class="shop" role="toolbar" aria-label="Voice parts">
                   <button type="button" class="shop-btn" data-tower="soprano" title="Solo lead, chain via Damage upgrades (1)">
                     <canvas class="shop-icon" data-icon="soprano" width="64" height="64" aria-hidden="true"></canvas>
@@ -272,6 +277,11 @@
                   <span class="status-heading" id="status-heading">Effects in range</span>
                   <ul class="status-list" id="status-list" aria-labelledby="status-heading"></ul>
                 </div>
+
+                <div id="tower-actions" class="tower-actions" hidden>
+                  <button type="button" class="ctrl-btn" id="btn-sell" disabled>Sell (50%)</button>
+                  <button type="button" class="ctrl-btn" id="btn-deselect">Back to shop</button>
+                </div>
             </div>
           </aside>
         </div>
@@ -300,9 +310,9 @@
             <section>
               <h3>Build</h3>
               <ul>
-                <li>Pick a singer (hotkeys <kbd>1</kbd>–<kbd>5</kbd>), click again to cancel.</li>
-                <li>Place on open ground beside the path.</li>
-                <li>Press <strong>Start wave</strong> or <kbd>Space</kbd>.</li>
+                <li>Drag a singer from the shop onto open grass. The range ring turns red where she cannot stand; let go there to cancel.</li>
+                <li>Or pick a singer (hotkeys <kbd>1</kbd>–<kbd>5</kbd>) and click the grass; click the singer again to cancel.</li>
+                <li>Press the round button at the bottom right of the board, or <kbd>Space</kbd>, to start a wave. During a wave it turns fast-forward on and off.</li>
               </ul>
             </section>
             <section aria-labelledby="help-keys-title">
@@ -374,10 +384,10 @@
           <p class="onboard-body"><strong>1. Pick Soprano</strong>: tap the Soprano seat in the shop (hotkey <kbd>1</kbd>). She hits one note at a time; buy Damage upgrades to unlock chain echoes.</p>
         </div>
         <div data-tip-step="1" hidden>
-          <p class="onboard-body"><strong>2. Place</strong>: click open grass beside the path. Ghost range shows where she’ll sing.</p>
+          <p class="onboard-body"><strong>2. Place</strong>: drag her onto open grass, or click the grass after picking. The ghost range turns red where she cannot stand.</p>
         </div>
         <div data-tip-step="2" hidden>
-          <p class="onboard-body"><strong>3. Start wave</strong>: when the lawn is set, press <strong>Start wave</strong>. Notes march toward the hall.</p>
+          <p class="onboard-body"><strong>3. Start wave</strong>: when the lawn is set, press the round <strong>Start</strong> button at the bottom right of the board. Notes march toward the hall.</p>
         </div>
         <div data-tip-step="3" hidden>
           <p class="onboard-body"><strong>4. Targeting &amp; upgrades</strong>: click a placed singer for targeting and two upgrade paths (crosspath max 3/2; labels like Breath / Tone). Open <strong>Help</strong> anytime for full controls. Later stages tip a hat to Abendlied, Glorious Apollo, and closing-night cues.</p>
