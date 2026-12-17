@@ -152,6 +152,7 @@
         btn.classList.toggle('shop-locked', !unlocked);
       }
       btn.classList.toggle('active', state.selectedType === id);
+      setAttr(btn, 'aria-pressed', state.selectedType === id ? 'true' : 'false');
       setDisabled(btn, !def || !unlocked);
       const cost = btn.querySelector('[data-cost]');
       if (cost && def) {
@@ -180,6 +181,7 @@
       document.querySelectorAll('[data-target-mode]').forEach((btn) => {
         const mode = btn.getAttribute('data-target-mode');
         btn.classList.toggle('active', !!(t && t.targetMode === mode));
+        setAttr(btn, 'aria-pressed', t && t.targetMode === mode ? 'true' : 'false');
         setDisabled(btn, !t);
       });
     }
