@@ -34,7 +34,8 @@ Each singer has two upgrade paths (crosspath up to 3/2) and four targeting modes
 
 ## Controls
 
-- Click or tap a singer in the shop, then place them on the board. Select a placed singer to upgrade, change targeting, or sell.
+- Drag a singer from the shop onto the board, or click or tap a singer and then click or tap the board to place them. Select a placed singer to upgrade, change targeting, or sell.
+- Press the round button at the bottom right of the board to start a wave. During a wave, press it again to toggle speed.
 - Keyboard shortcuts: `1` to `5` pick a singer, `S` sells the selected singer for a 50% refund, `,` and `.` buy its left or right path upgrade, `Space` starts the next wave or toggles speed during a wave, `B` toggles the shop, and `Esc` pauses or resumes.
 - Open **Help** during a run for the full controls list and separate music and sound effects volume sliders.
 

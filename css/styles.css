@@ -1706,15 +1706,6 @@ kbd {
   line-height: 1.4;
 }
 
-.dict-paths {
-  margin: 0.15rem 0 0;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  opacity: 0.88;
-  padding-top: 0.35rem;
-  border-top: 1px dashed rgba(61, 36, 24, 0.25);
-}
-
 .dict-card.wide {
   grid-column: 1 / -1;
 }
