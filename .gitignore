@@ -6,3 +6,10 @@ package.json
 tests/
 assets/audio/README.md
 assets/audio/repertoire/README.md
+
+# Roblox Studio lock files
+*.rbxlx.lock
+*.rbxl.lock
+
+# Unity port (local only)
+unity/
