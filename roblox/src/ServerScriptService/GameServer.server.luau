@@ -2012,6 +2012,7 @@ local game_ = {
 	ToccataZones = {} :: { any },
 	AbilityCooldowns = {} :: { [string]: number },
 	CutoffBoostTimer = 0,
+	MatchClock = 0,
 	SelectedId = nil :: number?,
 	NextId = 1,
 	Toast = "",
@@ -2275,6 +2276,9 @@ local function spawnNote(kind: string, style: string, startDistance: number?)
 		SlowTimer = 0,
 		SlowMult = 1,
 		StunTimer = 0,
+		ExposedTimer = 0,
+		StoryMarkTimer = 0,
+		SubBassCooldown = 0,
 		Age = 0,
 		HealTimer = 0,
 		CycleTimer = 0,
@@ -2349,6 +2353,15 @@ local function updateNotes(dt: number)
 			local def = note.Def
 			local trait = def.Trait
 			note.Age += dt
+			if (note.ExposedTimer or 0) > 0 then
+				note.ExposedTimer = math.max(0, note.ExposedTimer - dt)
+			end
+			if (note.StoryMarkTimer or 0) > 0 then
+				note.StoryMarkTimer = math.max(0, note.StoryMarkTimer - dt)
+			end
+			if (note.SubBassCooldown or 0) > 0 then
+				note.SubBassCooldown = math.max(0, note.SubBassCooldown - dt)
+			end
 
 			local frozen = false
 			if note.StunTimer > 0 then
@@ -2549,6 +2562,9 @@ local function damageNote(note: any, amount: number, from: any, ignoreFilters: b
 			filtered *= (note.Def.ShieldMult or 0.5)
 		end
 	end
+	if (note.ExposedTimer or 0) > 0 then
+		filtered *= 1.15
+	end
 	if filtered <= 0 then
 		return false
 	end
@@ -2568,6 +2584,9 @@ local function damageNote(note: any, amount: number, from: any, ignoreFilters: b
 	if note.Hp <= 0 then
 		note.Alive = false
 		local killGold = note.Def.Gold + altoGoldBonus()
+		if from and from.Voice == "frosh" then
+			killGold += 1
+		end
 		if game_.Endless then
 			killGold = Rules.EndlessKillGold(killGold, game_.EndlessRound)
 		end
@@ -2681,6 +2700,21 @@ local function hitDamageFor(shot: any, note: any): number
 	if (shot.HeavyBonusMult or 1) > 1 and isHeavy(note) then
 		dmg *= shot.HeavyBonusMult
 	end
+	local from = shot.From
+	if from then
+		local v = from.Voice
+		if v == "lyrictenor" and note.MaxHp > 0 and (note.Hp / note.MaxHp) > 0.75 then
+			dmg *= 1.25
+		elseif v == "falsettist" and (note.FermataPaused or note.Def.Trait == "fermata" or note.Style == "folk") then
+			dmg *= 1.5
+		elseif (v == "trumpeter" or v == "profundo") and (note.Def.Boss or note.MaxHp >= 120 or isHeavy(note)) then
+			dmg *= 1.35
+		elseif v == "organist" and (note.SlowTimer or 0) > 0 then
+			dmg *= 1.25
+		elseif v == "cantor" and (note.SlowTimer or 0) > 0 then
+			dmg *= 1.20
+		end
+	end
 	return dmg
 end
 
@@ -2692,10 +2726,23 @@ local function shotArrived(shot: any)
 	local damagedCount = 0
 
 	if (shot.Splash or 0) > 0 then
-		ringEffect(impact, shot.Splash, P.Amber, 0.3)
+		local splashRadius = shot.Splash
+		-- Gospel Belter Call and Response: widen splash by +35% when 3+ notes are in range.
+		if from and from.Voice == "gospel" then
+			local nearby = 0
+			for _, note in game_.Notes do
+				if note.Alive and (notePosition(note) - impact).Magnitude <= splashRadius then
+					nearby += 1
+				end
+			end
+			if nearby >= 3 then
+				splashRadius *= 1.35
+			end
+		end
+		ringEffect(impact, splashRadius, P.Amber, 0.3)
 		local inSplash = {}
 		for _, note in game_.Notes do
-			if note.Alive and (notePosition(note) - impact).Magnitude <= shot.Splash then
+			if note.Alive and (notePosition(note) - impact).Magnitude <= splashRadius then
 				table.insert(inSplash, note)
 			end
 		end
@@ -2712,6 +2759,7 @@ local function shotArrived(shot: any)
 			end
 		end
 	elseif hitAlive then
+		local prevSlow = hit.SlowTimer or 0
 		if damageNote(hit, hitDamageFor(shot, hit), from) then
 			damagedCount += 1
 		end
@@ -2731,13 +2779,111 @@ local function shotArrived(shot: any)
 				floatText(notePosition(hit), "BEAT", Color3.fromRGB(160, 220, 255))
 			end
 		end
+		-- Collectible single-target signature mechanics.
+		if from and not shot.IsChain then
+			local v = from.Voice
+			if v == "scholar" and hit.Alive then
+				if from.AnalysisTargetId == hit.Id then
+					from.AnalysisHits = (from.AnalysisHits or 0) + 1
+				else
+					from.AnalysisTargetId = hit.Id
+					from.AnalysisHits = 1
+				end
+				if from.AnalysisHits >= 2 and from.AnalysisHits % 2 == 0 then
+					hit.ExposedTimer = math.max(hit.ExposedTimer or 0, 3.5)
+				end
+			elseif v == "balladeer" and hit.Alive then
+				if (hit.StoryMarkTimer or 0) > 0 then
+					applySlow(hit, 1.5, 0.85)
+				end
+				hit.StoryMarkTimer = 4.0
+			elseif v == "clarinetist" and (shot.AttackIndex or 0) > 0 and shot.AttackIndex % 3 == 0 then
+				local pierced = nearestOther(impact, { [hit] = true }, Config.Px(110), false, hit)
+				if pierced then
+					damageNote(pierced, hitDamageFor(shot, pierced) * 0.75, from)
+				end
+			elseif v == "cantor" and hit.Alive then
+				if from.ChantTargetId == hit.Id and prevSlow > 0 then
+					hit.SlowTimer = math.min(4.5, math.max(hit.SlowTimer or 0, prevSlow) + 0.7)
+				end
+				from.ChantTargetId = hit.Id
+			elseif v == "hornist" and (shot.AttackIndex or 0) > 0 and shot.AttackIndex % 3 == 0 and hit.Alive then
+				applySlow(hit, 2.0, 0.70)
+			elseif v == "profundo" and hit.Alive and (hit.SubBassCooldown or 0) <= 0 then
+				local kb = if hit.Def.Boss then 0.4 else 0.9
+				hit.Distance = math.max(0, hit.Distance - kb)
+				hit.SubBassCooldown = 1.4
+			end
+		end
 	end
 
-	-- Countertenor trill: the extra notes of the trill each hit the target separately.
+	-- Grand Organist Pedal Point: every 3rd attack spawns a resonant organ damage zone (max 1 active).
+	if from and from.Voice == "grandorganist" and (shot.AttackIndex or 0) > 0 and shot.AttackIndex % 3 == 0 then
+		for zi = #game_.ToccataZones, 1, -1 do
+			local z = game_.ToccataZones[zi]
+			if z.PedalOwnerId == from.Id then
+				if z.Part and z.Part.Parent then
+					z.Part:Destroy()
+				end
+				table.remove(game_.ToccataZones, zi)
+			end
+		end
+		local pad = uprightCylinder({
+			Name = "PedalPointZone",
+			Height = 0.08,
+			Diameter = 9.0,
+			CFrame = CFrame.new(impact.X, Config.PathTop + 0.04, impact.Z),
+			Color = Color3.fromRGB(220, 170, 90),
+			Material = Enum.Material.Neon,
+			Transparency = 0.55,
+			CanQuery = false,
+			CanCollide = false,
+		}, fxFolder)
+		table.insert(game_.ToccataZones, {
+			Position = impact,
+			Radius = 4.5,
+			Damage = shot.Damage * 0.50,
+			PulseInterval = 0.7,
+			PulseTimer = 0,
+			Life = 3.5,
+			Part = pad,
+			Owner = from,
+			PedalOwnerId = from.Id,
+			Color = Color3.fromRGB(220, 170, 90),
+		})
+	end
+
+	-- Countertenor trill / Boy Soprano Descant fan-out.
 	if (shot.Trill or 1) > 1 and hitAlive then
-		for _ = 2, shot.Trill do
-			if hit.Alive then
-				damageNote(hit, hitDamageFor(shot, hit), from)
+		if from and from.Voice == "boysoprano" then
+			local used: { [any]: boolean } = { [hit] = true }
+			local range = from.Stats.Range
+			for _ = 2, shot.Trill do
+				local alt: any = nil
+				local bestD = math.huge
+				for _, note in game_.Notes do
+					if note.Alive and note.Revealed and not used[note] then
+						if flatDist(notePosition(note), from.Position) <= range then
+							local d = (notePosition(note) - impact).Magnitude
+							if d < bestD then
+								bestD = d
+								alt = note
+							end
+						end
+					end
+				end
+				if alt then
+					used[alt] = true
+					damageNote(alt, hitDamageFor(shot, alt), from)
+				elseif hit.Alive then
+					damageNote(hit, hitDamageFor(shot, hit), from)
+				end
+			end
+		else
+			for _ = 2, shot.Trill do
+				if hit.Alive then
+					damageNote(hit, hitDamageFor(shot, hit), from)
+				end
 			end
 		end
 	end
@@ -2771,21 +2917,69 @@ local function shotArrived(shot: any)
 		end
 	end
 
-	-- Echo chain.
-	if (shot.ChainLeft or 0) > 0 and hitAlive then
+	-- Mezzo-Soprano Legato: consecutive hits build chain reach and grant a jump at 2+ stacks.
+	local chainLeft = shot.ChainLeft or 0
+	local chainRange = shot.ChainRange or 0
+	if from and from.Voice == "mezzo" and hitAlive and not shot.IsChain then
+		if from.LegatoTargetId == hit.Id then
+			from.LegatoStacks = math.min(3, (from.LegatoStacks or 0) + 1)
+		else
+			from.LegatoTargetId = hit.Id
+			from.LegatoStacks = 1
+		end
+		local stacks = from.LegatoStacks
+		if stacks >= 2 and chainLeft < 1 then
+			chainLeft = 1
+		end
+		local baseRange = if chainRange > 0 then chainRange else Config.Px(100)
+		chainRange = baseRange * (1 + 0.15 * stacks)
+	end
+
+	-- Echo chain (with Harpist Glissando fresh-target priority).
+	if chainLeft > 0 and hitAlive then
 		local seen: { [any]: boolean } = { [hit] = true }
 		local cursor = hit
 		local jumpDamage = shot.Damage * (shot.ChainScale or 0.65)
-		for _ = shot.ChainLeft, 1, -1 do
-			local nextNote = nearestOther(notePosition(cursor), seen, shot.ChainRange, shot.ChainPreferDifferent == true, cursor)
+		local isHarpist = from ~= nil and from.Voice == "harpist"
+		if isHarpist then
+			from.GlissandoHits = from.GlissandoHits or {}
+			from.GlissandoHits[hit.Id] = game_.MatchClock
+		end
+		for _ = chainLeft, 1, -1 do
+			local nextNote: any = nil
+			local freshBounce = false
+			if isHarpist then
+				local fromPos = notePosition(cursor)
+				local bestD = chainRange
+				for _, note in game_.Notes do
+					if note.Alive and note.Revealed and not seen[note] then
+						local lastAt = from.GlissandoHits[note.Id]
+						if lastAt == nil or (game_.MatchClock - lastAt) >= 2.0 then
+							local d = (notePosition(note) - fromPos).Magnitude
+							if d <= bestD then
+								bestD = d
+								nextNote = note
+								freshBounce = true
+							end
+						end
+					end
+				end
+			end
+			if not nextNote then
+				nextNote = nearestOther(notePosition(cursor), seen, chainRange, shot.ChainPreferDifferent == true, cursor)
+			end
 			if not nextNote then
 				break
 			end
 			seen[nextNote] = true
+			if isHarpist then
+				from.GlissandoHits[nextNote.Id] = game_.MatchClock
+			end
 			spawnShot(notePosition(cursor), nextNote, {
 				Speed = shot.Speed * 1.1,
-				Damage = jumpDamage,
+				Damage = if freshBounce then jumpDamage * 1.20 else jumpDamage,
 				ChainLeft = 0,
+				IsChain = true,
 				Color = shot.Color,
 				Kind = "soprano",
 				From = from,
@@ -2883,6 +3077,33 @@ local function fireRateMultiplier(singer: any): number
 	if passive and passive.Id == "drumroll" then
 		mult += math.min(0.60, (singer.DrumrollStacks or 0) * 0.12)
 	end
+	-- Scat Singer Improvisation: alternates every 4 shots to +20% attack speed.
+	if singer.Voice == "scat" and math.floor((singer.AttackCount or 0) / 4) % 2 == 1 then
+		mult += 0.20
+	end
+	-- First Violinist Tremolo: +10% attack speed per sustained shot (up to +60%).
+	if singer.Voice == "violinist" then
+		mult += math.min(0.60, (singer.TremoloStacks or 0) * 0.10)
+	end
+	-- Nearby speed-conducting passives (Section Leader, Concertmaster, Choirmaster).
+	local myRarity = Gacha.RarityOf(singer.Voice)
+	local isEnsemble = myRarity ~= nil and myRarity.Id == "ensemble"
+	local gotSection, gotConcert, gotChoir = false, false, false
+	for _, other in game_.Singers do
+		if other ~= singer and (other.SilenceTimer or 0) <= 0 then
+			local ov = other.Voice
+			if not gotSection and isEnsemble and ov == "sectionleader" and flatDist(singer.Position, other.Position) <= 8 then
+				gotSection = true
+				mult += 0.10
+			elseif not gotConcert and ov == "concertmaster" and flatDist(singer.Position, other.Position) <= 10 then
+				gotConcert = true
+				mult += 0.15
+			elseif not gotChoir and ov == "choirmaster" and flatDist(singer.Position, other.Position) <= 10 then
+				gotChoir = true
+				mult += 0.15
+			end
+		end
+	end
 	-- Cutoff active ability boost.
 	if game_.CutoffBoostTimer > 0 then
 		mult += 0.30
@@ -2894,6 +3115,9 @@ local function pickTarget(singer: any): any
 	local best = nil
 	local bestScore = -math.huge
 	local range = singer.Stats.Range
+	if singer.Voice == "scat" and math.floor((singer.AttackCount or 0) / 4) % 2 == 0 then
+		range *= 1.20
+	end
 	for _, note in game_.Notes do
 		if note.Alive and note.Revealed then
 			local distance = flatDist(notePosition(note), singer.Position)
@@ -2937,10 +3161,17 @@ local function updateSingers(dt: number)
 			end
 			continue
 		end
+		if singer.Voice == "violinist" then
+			singer.TremoloIdle = (singer.TremoloIdle or 0) + dt
+			if singer.TremoloIdle >= 2.5 then
+				singer.TremoloStacks = 0
+			end
+		end
 		singer.Cooldown -= dt
 		if singer.Cooldown <= 0 then
 			local target = pickTarget(singer)
 			if target then
+				singer.AttackCount = (singer.AttackCount or 0) + 1
 				local passive = (Config.Passives :: any)[singer.Voice]
 				if passive and passive.Id == "drumroll" then
 					if singer.LastTargetId == target.Id then
@@ -2950,6 +3181,10 @@ local function updateSingers(dt: number)
 						singer.DrumrollStacks = 0
 					end
 				end
+				if singer.Voice == "violinist" then
+					singer.TremoloStacks = math.min(6, (singer.TremoloStacks or 0) + 1)
+					singer.TremoloIdle = 0
+				end
 				local stats = singer.Stats
 				local dmg = stats.Damage * damageMultiplier(singer) * rankMultiplier(singer.Voice)
 				local splash = stats.Splash or 0
@@ -2957,6 +3192,13 @@ local function updateSingers(dt: number)
 					splash *= 1.55
 					dmg *= 1.25
 					singer.CrescendoStreak = 0
+				end
+				if singer.Voice == "hornist" and singer.AttackCount % 3 == 0 then
+					dmg *= 1.25
+				elseif singer.Voice == "harpsichordist" and singer.AttackCount % 4 == 0 then
+					dmg *= 1.8
+				elseif singer.Voice == "concertmaster" and singer.AttackCount % 4 == 0 then
+					dmg *= 1.75
 				end
 				spawnShot(singer.Position + Vector3.new(0, 2.8, 0), target, {
 					Speed = stats.ProjectileSpeed,
@@ -2979,10 +3221,24 @@ local function updateSingers(dt: number)
 					Trill = stats.Trill,
 					KnockbackFolk = stats.KnockbackFolk,
 					StunDuration = stats.StunDuration,
+					AttackIndex = singer.AttackCount,
 					Color = singer.Def.Color,
 					Kind = singer.Voice,
 					From = singer,
 				})
+				-- Flute Soloist Flutter Tongue: every 5th attack immediately fires a rapid bonus note.
+				if singer.Voice == "flutist" and singer.AttackCount % 5 == 0 then
+					spawnShot(singer.Position + Vector3.new(0, 2.9, 0), target, {
+						Speed = stats.ProjectileSpeed * 1.35,
+						Damage = dmg * 0.75,
+						ChainLeft = 0,
+						Trill = 1,
+						IsBonus = true,
+						Color = singer.Def.Color,
+						Kind = singer.Voice,
+						From = singer,
+					})
+				end
 				singer.FaceYaw = yawToward(singer.Position, notePosition(target)) or singer.FaceYaw
 				SingerModels.Sing(singer.Rig)
 				singer.Cooldown = stats.FireRate / fireRateMultiplier(singer)
@@ -3513,6 +3769,7 @@ local function clearDynamic()
 	game_.ToccataZones = {}
 	game_.AbilityCooldowns = {}
 	game_.CutoffBoostTimer = 0
+	game_.MatchClock = 0
 end
 
 local function loadStage(index: number)
@@ -3769,7 +4026,7 @@ local function updateAbilities(dt: number)
 		zone.PulseTimer -= dt
 		if zone.PulseTimer <= 0 then
 			zone.PulseTimer = zone.PulseInterval
-			ringEffect(zone.Position, zone.Radius, Color3.fromRGB(190, 96, 235), 0.35)
+			ringEffect(zone.Position, zone.Radius, zone.Color or Color3.fromRGB(190, 96, 235), 0.35)
 			for _, note in game_.Notes do
 				if note.Alive and flatDist(notePosition(note), zone.Position) <= zone.Radius then
 					damageNote(note, zone.Damage, zone.Owner, false)
@@ -3876,6 +4133,7 @@ local syncTimer = 0
 RunService.Heartbeat:Connect(function(rawDt)
 	local dt = math.min(rawDt, 0.1) * game_.Speed
 	if isPlaying() then
+		game_.MatchClock += dt
 		tickDirector(dt, math.min(rawDt, 0.1))
 		updateAbilities(dt)
 		updateSingers(dt)
