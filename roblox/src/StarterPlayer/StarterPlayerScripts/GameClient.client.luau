@@ -94,7 +94,7 @@ loadingLabel({
 	Position = UDim2.fromScale(0.5, 0.3),
 	Size = UDim2.fromOffset(120, 70),
 	Text = "𝄞",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 64,
 	TextColor3 = GOLD,
 })
@@ -103,7 +103,7 @@ loadingLabel({
 	Position = UDim2.fromScale(0.5, 0.42),
 	Size = UDim2.fromOffset(520, 80),
 	Text = "Parting Notes",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 68,
 	TextColor3 = GOLD,
 })
@@ -535,7 +535,7 @@ local stageLabel = label({
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextTruncate = Enum.TextTruncate.AtEnd,
 	Text = "Lawn Approach",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 22,
 	TextColor3 = P.GoldLight,
 }, AUD.MatchLeft)
@@ -567,7 +567,7 @@ label({
 	Position = UDim2.fromOffset(0, 6),
 	Size = UDim2.new(1, 0, 0, 24),
 	Text = "Choir",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 24,
 	TextColor3 = P.GoldLight,
 }, shop)
@@ -658,7 +658,7 @@ local panelName = label({
 	Position = UDim2.fromOffset(0, 8),
 	Size = UDim2.new(1, 0, 0, 26),
 	Text = "Soprano",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 24,
 	TextColor3 = P.GoldLight,
 }, panel)
@@ -925,7 +925,7 @@ local endTitle = label({
 	Position = UDim2.fromOffset(0, 18),
 	Size = UDim2.new(1, 0, 0, 48),
 	Text = "Victory",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 42,
 	TextColor3 = P.Crimson,
 	ZIndex = 12,
@@ -1006,7 +1006,7 @@ label({
 	Position = UDim2.fromOffset(0, 22),
 	Size = UDim2.new(1, 0, 0, 50),
 	Text = "Choir Andy Unlocked!",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 40,
 	TextColor3 = P.Crimson,
 	ZIndex = 22,
@@ -1069,7 +1069,7 @@ label({
 	Position = UDim2.fromOffset(0, 12),
 	Size = UDim2.new(1, 0, 0, 36),
 	Text = "Play Stages",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 32,
 	TextColor3 = P.Crimson,
 	ZIndex = 17,
@@ -2208,7 +2208,7 @@ do
 		Position = UDim2.fromOffset(8, 2),
 		Size = UDim2.new(1, -16, 0, 18),
 		Text = "Dissonant Symphony",
-		Font = Enum.Font.Bodoni,
+		Font = Enum.Font.GothamBold,
 		TextSize = 16,
 		TextColor3 = P.GoldLight,
 		ZIndex = 8,
@@ -2726,7 +2726,7 @@ label({
 	Size = UDim2.fromOffset(300, 40),
 	Text = "Auditions",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 34,
 	TextColor3 = P.Crimson,
 	ZIndex = 20,
@@ -2796,7 +2796,7 @@ label({
 	Position = UDim2.fromOffset(0, 14),
 	Size = UDim2.new(1, 0, 0, 36),
 	Text = "Concert Hall Auditions",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 28,
 	TextColor3 = P.GoldLight,
 	ZIndex = 21,
@@ -2924,7 +2924,7 @@ U.unboxCounter = label({
 	Position = UDim2.new(0.5, 0, 0, 20),
 	Size = UDim2.fromOffset(120, 34),
 	Text = "",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 26,
 	TextColor3 = P.GoldLight,
 	Visible = false,
@@ -3006,7 +3006,7 @@ label({
 	Name = "ClaspNote",
 	Size = UDim2.fromScale(1, 1),
 	Text = "P",
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 22,
 	TextColor3 = Color3.fromRGB(90, 20, 30),
 	Rotation = -45,
@@ -3108,7 +3108,7 @@ U.heroName = label({
 	Text = "",
 	TextWrapped = true,
 	TextScaled = true,
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextColor3 = P.Ink,
 	ZIndex = 44,
 }, U.hero)
@@ -3155,7 +3155,7 @@ for i = 1, 5 do
 	local portrait = frame({ Position = UDim2.fromOffset(8, 36), Size = UDim2.new(1, -16, 0, 230), BackgroundColor3 = Color3.fromRGB(236, 226, 204), ClipsDescendants = true, ZIndex = 44 }, card)
 	corner(portrait, 8)
 	local image, view = U.makeArt(portrait, 45)
-	local nm = label({ Position = UDim2.fromOffset(4, 270), Size = UDim2.new(1, -8, 0, 56), Text = "", TextWrapped = true, TextScaled = true, Font = Enum.Font.Bodoni, TextColor3 = P.Ink, ZIndex = 44 }, card)
+	local nm = label({ Position = UDim2.fromOffset(4, 270), Size = UDim2.new(1, -8, 0, 56), Text = "", TextWrapped = true, TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = P.Ink, ZIndex = 44 }, card)
 	local lim = Instance.new("UITextSizeConstraint")
 	lim.MaxTextSize = 22
 	lim.MinTextSize = 12
@@ -3671,8 +3671,10 @@ rosterScroll.Parent = rosterTab
 
 local rosterGrid = Instance.new("UIGridLayout")
 rosterGrid.Name = "RosterGrid"
-rosterGrid.CellSize = UDim2.fromOffset(184, 214)
-rosterGrid.CellPadding = UDim2.fromOffset(10, 10)
+	-- Compact roster cards (~15% smaller than the original 184x214) so the grid breathes
+	-- inside its scroll area without crowding the deck bar or filter rows.
+	rosterGrid.CellSize = UDim2.fromOffset(156, 182)
+	rosterGrid.CellPadding = UDim2.fromOffset(12, 12)
 rosterGrid.FillDirection = Enum.FillDirection.Horizontal
 rosterGrid.FillDirectionMaxCells = 4
 rosterGrid.SortOrder = Enum.SortOrder.LayoutOrder
@@ -3709,7 +3711,7 @@ for i, c in Gacha.Characters do
 	local portrait = frame({
 		Name = "Portrait",
 		Position = UDim2.fromOffset(6, 6),
-		Size = UDim2.new(1, -12, 0, 136),
+		Size = UDim2.new(1, -12, 0, 112),
 		BackgroundColor3 = RARITY_TINT[rarityId] or RARITY_TINT.ensemble,
 		ClipsDescendants = true,
 		ZIndex = 21,
@@ -3764,12 +3766,12 @@ for i, c in Gacha.Characters do
 
 	local nm = label({
 		Name = "CardName",
-		Position = UDim2.fromOffset(4, 144),
-		Size = UDim2.new(1, -8, 0, 38),
+		Position = UDim2.fromOffset(4, 120),
+		Size = UDim2.new(1, -8, 0, 34),
 		Text = c.Name,
 		TextWrapped = true,
 		TextScaled = true,
-		Font = Enum.Font.Bodoni,
+		Font = Enum.Font.GothamBold,
 		TextColor3 = P.Ink,
 		ZIndex = 21,
 	}, card)
@@ -3781,8 +3783,8 @@ for i, c in Gacha.Characters do
 	local footer = label({
 		Name = "CardFooter",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -6),
-		Size = UDim2.new(1, -12, 0, 24),
+		Position = UDim2.new(0.5, 0, 1, -5),
+		Size = UDim2.new(1, -12, 0, 22),
 		BackgroundTransparency = 0.05,
 		BackgroundColor3 = P.Crimson,
 		Text = "Equip",
@@ -4652,12 +4654,12 @@ local function setupFrontScreens()
 	}, emblem)
 	corner(crest, 27)
 	stroke(crest, Color3.fromRGB(58, 14, 24), 3)
-	label({ Size = UDim2.fromScale(1, 1), Text = "J", Font = Enum.Font.Bodoni, TextSize = 40, TextColor3 = Color3.fromRGB(58, 14, 24), ZIndex = 11 }, crest)
+	label({ Size = UDim2.fromScale(1, 1), Text = "J", Font = Enum.Font.GothamBold, TextSize = 40, TextColor3 = Color3.fromRGB(58, 14, 24), ZIndex = 11 }, crest)
 	label({
 		Position = UDim2.fromOffset(0, 30),
 		Size = UDim2.new(1, 0, 0, 70),
 		Text = "Parting Notes",
-		Font = Enum.Font.Bodoni,
+		Font = Enum.Font.GothamBold,
 		TextSize = 60,
 		TextColor3 = P.GoldLight,
 		ZIndex = 10,
@@ -4724,7 +4726,7 @@ local function setupFrontScreens()
 		ZIndex = 10,
 	}, AUD.HomeLeft)
 	corner(miniCrest, 19)
-	label({ Size = UDim2.fromScale(1, 1), Text = "J", Font = Enum.Font.Bodoni, TextSize = 28, TextColor3 = Color3.fromRGB(58, 14, 24), ZIndex = 11 }, miniCrest)
+	label({ Size = UDim2.fromScale(1, 1), Text = "J", Font = Enum.Font.GothamBold, TextSize = 28, TextColor3 = Color3.fromRGB(58, 14, 24), ZIndex = 11 }, miniCrest)
 	label({
 		Name = "HomeTitle",
 		LayoutOrder = 2,
@@ -4732,7 +4734,7 @@ local function setupFrontScreens()
 		Size = UDim2.fromOffset(220, 58),
 		Text = "Parting Notes",
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = Enum.Font.Bodoni,
+		Font = Enum.Font.GothamBold,
 		TextSize = 30,
 		TextColor3 = P.GoldLight,
 		ZIndex = 10,
@@ -4852,14 +4854,14 @@ local function setupFrontScreens()
 		}, card)
 		corner(icon, 32)
 		stroke(icon, P.GoldLight, 2)
-		label({ Size = UDim2.fromScale(1, 1), Text = def.Mark, Font = Enum.Font.Bodoni, TextSize = 30, TextColor3 = P.GoldLight, ZIndex = 12 }, icon)
+		label({ Size = UDim2.fromScale(1, 1), Text = def.Mark, Font = Enum.Font.GothamBold, TextSize = 30, TextColor3 = P.GoldLight, ZIndex = 12 }, icon)
 		label({
 			AnchorPoint = Vector2.new(0.5, 0),
 			Position = UDim2.new(0.5, 0, 0, 98),
 			Size = UDim2.new(1, -16, 0, 60),
 			Text = def.Title,
 			TextWrapped = true,
-			Font = Enum.Font.Bodoni,
+			Font = Enum.Font.GothamBold,
 			TextSize = 28,
 			TextColor3 = P.GoldLight,
 			ZIndex = 11,
@@ -4968,7 +4970,7 @@ local function setupFrontScreens()
 		Position = UDim2.fromOffset(0, 14),
 		Size = UDim2.new(1, 0, 0, 42),
 		Text = "How to Play",
-		Font = Enum.Font.Bodoni,
+		Font = Enum.Font.GothamBold,
 		TextSize = 34,
 		TextColor3 = P.Crimson,
 		ZIndex = 26,
@@ -5364,7 +5366,7 @@ end)
 		Position = UDim2.fromOffset(0, 14),
 		Size = UDim2.new(1, 0, 0, 36),
 		Text = "Settings",
-		Font = Enum.Font.Bodoni,
+		Font = Enum.Font.GothamBold,
 		TextSize = 32,
 		TextColor3 = P.GoldLight,
 		ZIndex = 82,
@@ -5867,7 +5869,7 @@ end)
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.fromScale(1, 1)
 		t.BackgroundTransparency = 1
-		t.Font = Enum.Font.GothamBlack
+		t.Font = Enum.Font.GothamBold
 		t.TextScaled = true
 		t.TextColor3 = color
 		t.TextStrokeColor3 = Color3.fromRGB(20, 12, 8)

@@ -1197,7 +1197,7 @@ local function buildHomeBaseGate(waypoints: { Vector3 })
 		local text = Instance.new("TextLabel")
 		text.Size = UDim2.fromScale(1, 1)
 		text.BackgroundTransparency = 1
-		text.Font = Enum.Font.Bodoni
+		text.Font = Enum.Font.GothamBold
 		text.TextScaled = true
 		text.TextColor3 = gold
 		text.Text = "HOME BASE"
@@ -1478,7 +1478,7 @@ local function floatText(at: Vector3, text: string, color: Color3)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
+	label.Font = Enum.Font.GothamBold
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.TextStrokeTransparency = 0.4
@@ -1606,7 +1606,7 @@ local function buildNoteModel(def: any, style: string, id: number): (Model, Base
 	hpText.Name = "HpText"
 	hpText.Size = UDim2.new(1, 0, 0, if trait == "boss" then 20 else 16)
 	hpText.BackgroundTransparency = 1
-	hpText.Font = Enum.Font.GothamBlack
+	hpText.Font = Enum.Font.GothamBold
 	hpText.TextScaled = true
 	hpText.TextColor3 = Color3.fromRGB(255, 250, 236)
 	hpText.TextStrokeColor3 = Color3.fromRGB(20, 12, 8)

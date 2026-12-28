@@ -136,7 +136,7 @@ mk("TextLabel", {
 	Size = UDim2.fromOffset(130, 26),
 	Text = DIALOGUE.Speaker,
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 22,
 	TextColor3 = P.GoldLight,
 	ZIndex = 46,

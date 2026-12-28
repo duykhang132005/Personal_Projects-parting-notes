@@ -122,7 +122,7 @@ label({
 	Size = UDim2.new(1, -90, 0, 40),
 	Text = "Audition Ticket Shop",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	Font = Enum.Font.Bodoni,
+	Font = Enum.Font.GothamBold,
 	TextSize = 30,
 	TextColor3 = P.GoldLight,
 	ZIndex = 62,
