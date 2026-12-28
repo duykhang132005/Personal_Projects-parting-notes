@@ -1651,5 +1651,56 @@ function Levels.WavesFor(stage: any, difficulty: any): { any }
 	return out
 end
 
+
+Levels.StageBanners = {
+	lawn = "rbxassetid://91338758925506",
+	lobby = "rbxassetid://92982701876871",
+	hall = "rbxassetid://107343284387103",
+	elevator = "rbxassetid://80522841534708",
+	stage = "rbxassetid://101370055094508",
+	carol_streets = "rbxassetid://110242947066105",
+	carol_manor = "rbxassetid://104797252159556",
+	carol_past = "rbxassetid://122107324915998",
+	carol_present = "rbxassetid://125625907311816",
+	carol_future = "rbxassetid://129381856672911",
+}
+
+local BANNER_BY_MOVEMENT = {
+	[1] = "carol_streets", [3] = "carol_streets", [4] = "carol_streets", [15] = "carol_streets",
+	[19] = "carol_streets", [20] = "carol_streets", [22] = "carol_streets", [30] = "carol_streets",
+	[2] = "carol_manor", [5] = "carol_manor", [6] = "carol_manor", [7] = "carol_manor", [27] = "carol_manor",
+	[8] = "carol_past", [9] = "carol_past", [10] = "carol_past", [11] = "carol_past", [12] = "carol_past", [13] = "carol_past",
+	[14] = "carol_present", [16] = "carol_present", [17] = "carol_present", [18] = "carol_present",
+	[23] = "carol_present", [28] = "carol_present", [29] = "carol_present",
+	[21] = "carol_future", [24] = "carol_future", [25] = "carol_future", [26] = "carol_future",
+}
+
+local TUTORIAL_BANNERS = { "lawn", "lobby", "hall", "elevator", "stage" }
+
+function Levels.BannerForStage(stageIndex: number): string
+	if stageIndex >= 1 and stageIndex <= Levels.PlaytestCount then
+		return Levels.StageBanners[TUTORIAL_BANNERS[stageIndex]]
+	end
+	local stage = Levels.Stages[stageIndex]
+	local movement = if stage then (stage :: any).MovementNumber else nil
+	if typeof(movement) ~= "number" then
+		movement = stageIndex - Levels.CarolAct1Start + 1
+	end
+	local slug = BANNER_BY_MOVEMENT[movement] or "carol_streets"
+	return Levels.StageBanners[slug]
+end
+
+function Levels.BannerSlugForStage(stageIndex: number): string
+	if stageIndex >= 1 and stageIndex <= Levels.PlaytestCount then
+		return TUTORIAL_BANNERS[stageIndex]
+	end
+	local stage = Levels.Stages[stageIndex]
+	local movement = if stage then (stage :: any).MovementNumber else nil
+	if typeof(movement) ~= "number" then
+		movement = stageIndex - Levels.CarolAct1Start + 1
+	end
+	return BANNER_BY_MOVEMENT[movement] or "carol_streets"
+end
+
 return Levels
 

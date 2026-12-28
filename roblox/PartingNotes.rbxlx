@@ -3029,6 +3029,57 @@ function Levels.WavesFor(stage: any, difficulty: any): { any }
 	return out
 end
 
+
+Levels.StageBanners = {
+	lawn = "rbxassetid://91338758925506",
+	lobby = "rbxassetid://92982701876871",
+	hall = "rbxassetid://107343284387103",
+	elevator = "rbxassetid://80522841534708",
+	stage = "rbxassetid://101370055094508",
+	carol_streets = "rbxassetid://110242947066105",
+	carol_manor = "rbxassetid://104797252159556",
+	carol_past = "rbxassetid://122107324915998",
+	carol_present = "rbxassetid://125625907311816",
+	carol_future = "rbxassetid://129381856672911",
+}
+
+local BANNER_BY_MOVEMENT = {
+	[1] = "carol_streets", [3] = "carol_streets", [4] = "carol_streets", [15] = "carol_streets",
+	[19] = "carol_streets", [20] = "carol_streets", [22] = "carol_streets", [30] = "carol_streets",
+	[2] = "carol_manor", [5] = "carol_manor", [6] = "carol_manor", [7] = "carol_manor", [27] = "carol_manor",
+	[8] = "carol_past", [9] = "carol_past", [10] = "carol_past", [11] = "carol_past", [12] = "carol_past", [13] = "carol_past",
+	[14] = "carol_present", [16] = "carol_present", [17] = "carol_present", [18] = "carol_present",
+	[23] = "carol_present", [28] = "carol_present", [29] = "carol_present",
+	[21] = "carol_future", [24] = "carol_future", [25] = "carol_future", [26] = "carol_future",
+}
+
+local TUTORIAL_BANNERS = { "lawn", "lobby", "hall", "elevator", "stage" }
+
+function Levels.BannerForStage(stageIndex: number): string
+	if stageIndex >= 1 and stageIndex <= Levels.PlaytestCount then
+		return Levels.StageBanners[TUTORIAL_BANNERS[stageIndex]]
+	end
+	local stage = Levels.Stages[stageIndex]
+	local movement = if stage then (stage :: any).MovementNumber else nil
+	if typeof(movement) ~= "number" then
+		movement = stageIndex - Levels.CarolAct1Start + 1
+	end
+	local slug = BANNER_BY_MOVEMENT[movement] or "carol_streets"
+	return Levels.StageBanners[slug]
+end
+
+function Levels.BannerSlugForStage(stageIndex: number): string
+	if stageIndex >= 1 and stageIndex <= Levels.PlaytestCount then
+		return TUTORIAL_BANNERS[stageIndex]
+	end
+	local stage = Levels.Stages[stageIndex]
+	local movement = if stage then (stage :: any).MovementNumber else nil
+	if typeof(movement) ~= "number" then
+		movement = stageIndex - Levels.CarolAct1Start + 1
+	end
+	return BANNER_BY_MOVEMENT[movement] or "carol_streets"
+end
+
 return Levels
 
 ]]></string>
@@ -10181,191 +10232,24 @@ local function singerCost(def: any): number
 end
 
 
--- 3D splash-art backgrounds for Stage Select rows. Built lazily, a few rows per frame.
+-- 2D banner backgrounds for Stage Select rows.
 AUD.StageSplashRows = {}
-AUD.StageSplashBuilt = {}
-AUD.StageSplashQueue = {}
-AUD.StageSplashRunning = false
-
-AUD.SplashRank = {
-	eighth = 1, quarter = 2, half = 3, whole = 4, rest = 3, syncopated = 5,
-	fermata = 5, divisi = 6, crescendo = 6, ghost = 7, boss_symphony = 9,
-}
-
-function AUD.FeaturedStageNote(stageDef: any): (string, string)
-	local bestKind, bestStyle, bestRank = "quarter", "normal", -1
-	if stageDef and stageDef.Waves then
-		for _, wave in stageDef.Waves do
-			for _, entry in wave.Entries or {} do
-				local kind = entry[1]
-				local style = entry[2] or "normal"
-				local rank = AUD.SplashRank[kind] or 2
-				if rank > bestRank then
-					bestKind, bestStyle, bestRank = kind, style, rank
-				end
-			end
-		end
-	end
-	return bestKind, bestStyle
-end
-
-function AUD.SplashPart(props: { [string]: any }, parent: Instance): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Material = Enum.Material.SmoothPlastic
-	for k, v in props do
-		(p :: any)[k] = v
-	end
-	p.Parent = parent
-	return p
-end
-
-function AUD.BuildStageSplash(viewport: ViewportFrame, stageDef: any)
-	if not viewport or not stageDef then
-		return
-	end
-	local world = Instance.new("WorldModel")
-	world.Name = "StageSplashWorld"
-	world.Parent = viewport
-	local theme = Levels.Themes[stageDef.Theme] or Levels.Themes.lawn
-	local cols = stageDef.Cols or Levels.Cols
-	local rows = stageDef.Rows or Levels.Rows
-	local tile = 2
-	local width = cols * tile
-	local depth = rows * tile
-
-	viewport.Ambient = (theme.Lighting and theme.Lighting.Ambient) or Color3.fromRGB(150, 130, 110)
-	viewport.LightColor = Color3.fromRGB(255, 232, 196)
-	viewport.LightDirection = Vector3.new(-0.6, -1, -0.4)
-	viewport.BackgroundColor3 = theme.Ground
-
-	AUD.SplashPart({
-		Name = "SplashGround",
-		Size = Vector3.new(width + 8, 1, depth + 8),
-		Position = Vector3.new(0, -0.5, 0),
-		Color = theme.Floor,
-		Material = Enum.Material[theme.FloorMaterial] or Enum.Material.SmoothPlastic,
-	}, world)
-	AUD.SplashPart({
-		Name = "SplashBackdrop",
-		Size = Vector3.new(width + 10, 16, 1),
-		Position = Vector3.new(0, 8, -depth / 2 - 4),
-		Color = theme.Ground,
-	}, world)
-
-	local function cellAt(cell: { number }): Vector3
-		local x = (cell[1] - (cols - 1) / 2) * tile
-		local z = ((rows - 1) / 2 - cell[2]) * tile
-		return Vector3.new(x, 0.15, z)
-	end
-
-	local path = stageDef.PathCells or {}
-	for i = 1, #path - 1 do
-		local a = cellAt(path[i])
-		local b = cellAt(path[i + 1])
-		local mid = (a + b) / 2
-		local len = (b - a).Magnitude + tile * 0.9
-		local ribbon = AUD.SplashPart({
-			Name = "SplashPath",
-			Size = Vector3.new(tile * 0.85, 0.18, len),
-			Color = theme.Path,
-			Material = Enum.Material[theme.PathMaterial] or Enum.Material.SmoothPlastic,
-		}, world)
-		ribbon.CFrame = CFrame.lookAt(mid, b)
-	end
-	if #path > 0 then
-		local startAt = cellAt(path[1])
-		local beacon = AUD.SplashPart({
-			Name = "SplashStartBeacon",
-			Size = Vector3.new(0.7, 3.2, 0.7),
-			Position = startAt + Vector3.new(0, 1.6, 0),
-			Color = Color3.fromRGB(255, 214, 120),
-			Material = Enum.Material.Neon,
-		}, world)
-		beacon.Shape = Enum.PartType.Cylinder
-		beacon.CFrame = CFrame.new(beacon.Position) * CFrame.Angles(0, 0, math.rad(90))
-		local endAt = cellAt(path[#path])
-		AUD.SplashPart({
-			Name = "SplashHomeGate",
-			Size = Vector3.new(3.2, 3.4, 0.6),
-			Position = endAt + Vector3.new(0, 1.7, 0),
-			Color = Color3.fromRGB(122, 18, 38),
-			Material = Enum.Material.Fabric,
-		}, world)
-	end
-
-	local scenery = theme.Scenery or "garden"
-	local outdoor = theme.Outdoor == true or scenery == "garden"
-	for i = 1, 4 do
-		local x = -width / 2 + 3 + (i - 1) * (width / 4)
-		local z = -depth / 2 + 2 + (i % 2) * 2
-		if outdoor or string.find(scenery, "carol", 1, true) then
-			local trunk = AUD.SplashPart({ Name = "SplashPineTrunk", Size = Vector3.new(0.5, 1.6, 0.5), Position = Vector3.new(x, 0.8, z), Color = Color3.fromRGB(84, 56, 34) }, world)
-			local crown = AUD.SplashPart({ Name = "SplashPine", Size = Vector3.new(2.4, 3.4, 2.4), Position = Vector3.new(x, 3.1, z), Color = Color3.fromRGB(36, 84, 52) }, world)
-			crown.Shape = Enum.PartType.Ball
-			local snow = AUD.SplashPart({ Name = "SplashSnowCap", Size = Vector3.new(1.6, 0.5, 1.6), Position = Vector3.new(x, 4.4, z), Color = Color3.fromRGB(236, 242, 248) }, world)
-			snow.Shape = Enum.PartType.Ball
-			trunk.Material = Enum.Material.Wood
-		else
-			AUD.SplashPart({
-				Name = "SplashCurtain",
-				Size = Vector3.new(2.2, 8, 0.5),
-				Position = Vector3.new(x, 4, -depth / 2 - 3.2),
-				Color = Color3.fromRGB(122, 18, 38),
-				Material = Enum.Material.Fabric,
-			}, world)
-		end
-		if i <= 3 then
-			local lamp = AUD.SplashPart({
-				Name = "SplashLamp",
-				Size = Vector3.new(0.35, 4.2, 0.35),
-				Position = Vector3.new(x + 2, 2.1, depth / 2 - 1.5),
-				Color = Color3.fromRGB(40, 36, 34),
-			}, world)
-			local glow = AUD.SplashPart({
-				Name = "SplashLampGlow",
-				Size = Vector3.new(0.9, 0.9, 0.9),
-				Position = lamp.Position + Vector3.new(0, 2.3, 0),
-				Color = Color3.fromRGB(255, 214, 130),
-				Material = Enum.Material.Neon,
-			}, world)
-			glow.Shape = Enum.PartType.Ball
-		end
-	end
-
-	local kind, style = AUD.FeaturedStageNote(stageDef)
-	local note = NoteModels.Create(kind, style, { Display = true })
-	note.Name = "SplashFeaturedNote"
-	note:ScaleTo(1.6)
-	note.Parent = world
-	local noteAt = if #path > 0 then cellAt(path[math.max(1, math.floor(#path * 0.62))]) else Vector3.new(0, 0, 0)
-	note:PivotTo(CFrame.new(noteAt + Vector3.new(2.5, 2.4, 1.5)) * CFrame.Angles(0, math.rad(-25), 0))
-
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 38
-	cam.Parent = viewport
-	viewport.CurrentCamera = cam
-	local focus = Vector3.new(width * 0.08, 1.2, 0)
-	local eye = focus + Vector3.new(width * 0.42, depth * 0.55, depth * 0.85)
-	cam.CFrame = CFrame.lookAt(eye, focus)
-end
 
 function AUD.AttachStageSplash(row: GuiObject, stageIndex: number)
 	row.ClipsDescendants = true
-	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "StageSplash"
-	viewport.Size = UDim2.fromScale(1, 1)
-	viewport.BackgroundTransparency = 0
-	viewport.BackgroundColor3 = Color3.fromRGB(40, 32, 28)
-	viewport.Active = false
-	viewport.ZIndex = 1
-	viewport.Parent = row
-	corner(viewport, 8)
+	local stageDef = Levels.Stages[stageIndex]
+	local theme = if stageDef then Levels.Themes[stageDef.Theme] else nil
+	local image = Instance.new("ImageLabel")
+	image.Name = "StageSplash"
+	image.Size = UDim2.fromScale(1, 1)
+	image.BackgroundTransparency = 0
+	image.BackgroundColor3 = if theme then theme.Floor else Color3.fromRGB(40, 32, 28)
+	image.Image = Levels.BannerForStage(stageIndex)
+	image.ScaleType = Enum.ScaleType.Crop
+	image.Active = false
+	image.ZIndex = 1
+	image.Parent = row
+	corner(image, 8)
 	local scrim = Instance.new("Frame")
 	scrim.Name = "SplashScrim"
 	scrim.Size = UDim2.fromScale(1, 1)
@@ -10377,58 +10261,29 @@ function AUD.AttachStageSplash(row: GuiObject, stageIndex: number)
 	scrim.Parent = row
 	corner(scrim, 8)
 	local grad = Instance.new("UIGradient")
-	grad.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.05),
-		NumberSequenceKeypoint.new(0.45, 0.55),
-		NumberSequenceKeypoint.new(0.78, 0.42),
-		NumberSequenceKeypoint.new(1, 0.18),
-	})
+	local bright = Levels.BannerSlugForStage(stageIndex) == "lawn"
+	if bright then
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.34, 0.12),
+			NumberSequenceKeypoint.new(0.62, 0.48),
+			NumberSequenceKeypoint.new(1, 0.16),
+		})
+	else
+		grad.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.05),
+			NumberSequenceKeypoint.new(0.45, 0.55),
+			NumberSequenceKeypoint.new(0.78, 0.42),
+			NumberSequenceKeypoint.new(1, 0.18),
+		})
+	end
 	grad.Parent = scrim
 	for _, child in row:GetChildren() do
-		if child:IsA("GuiObject") and child ~= viewport and child ~= scrim and child.ZIndex < 3 then
+		if child:IsA("GuiObject") and child ~= image and child ~= scrim and child.ZIndex < 3 then
 			child.ZIndex = 3
 		end
 	end
-	AUD.StageSplashRows[stageIndex] = { Row = row, Viewport = viewport, Scrim = scrim, StageIndex = stageIndex }
-end
-
-function AUD.QueueStageSplashes(which: string)
-	local first, last = 1, Levels.PlaytestCount
-	if which == "carol_act1" then
-		first = Levels.CarolAct1Start
-		last = Levels.CarolAct1Start + Levels.CarolAct1Count - 1
-	elseif which == "carol_act2" then
-		first = Levels.CarolAct2Start
-		last = Levels.CarolAct2Start + Levels.CarolAct2Count - 1
-	end
-	for i = first, last do
-		if not AUD.StageSplashBuilt[i] then
-			table.insert(AUD.StageSplashQueue, i)
-		end
-	end
-	if AUD.StageSplashRunning then
-		return
-	end
-	AUD.StageSplashRunning = true
-	task.spawn(function()
-		while #AUD.StageSplashQueue > 0 do
-			local built = 0
-			while built < 3 and #AUD.StageSplashQueue > 0 do
-				local idx = table.remove(AUD.StageSplashQueue, 1)
-				if idx and not AUD.StageSplashBuilt[idx] then
-					local entry = AUD.StageSplashRows[idx]
-					local stageDef = Levels.Stages[idx]
-					if entry and stageDef then
-						AUD.BuildStageSplash(entry.Viewport, stageDef)
-						AUD.StageSplashBuilt[idx] = true
-						built += 1
-					end
-				end
-			end
-			RunService.Heartbeat:Wait()
-		end
-		AUD.StageSplashRunning = false
-	end)
+	AUD.StageSplashRows[stageIndex] = { Row = row, Image = image, Scrim = scrim, StageIndex = stageIndex }
 end
 
 -- Stage Select modal
@@ -10892,15 +10747,9 @@ do
 		playtestPane.Visible = which == "playtest"
 		carolAct1Pane.Visible = which == "carol_act1"
 		carolAct2Pane.Visible = which == "carol_act2"
-		if AUD.QueueStageSplashes then
-			AUD.QueueStageSplashes(which)
-		end
 	end
 	CAM.CampaignTabButtons = campaignTabButtons
 	CAM.SetCampaignTab = setCampaignTab
-	if AUD.QueueStageSplashes then
-		AUD.QueueStageSplashes("playtest")
-	end
 	for id, tb in campaignTabButtons do
 		tb.Activated:Connect(function()
 			if (id == "carol_act1" or id == "carol_act2") and AUD.TutorialLocked() then
@@ -11919,7 +11768,7 @@ function AUD.RefreshStageSplashLooks()
 			unlocked = idx <= unlockedAct2 and not AUD.TutorialLocked()
 		end
 		local cleared = state.Cleared and state.Cleared[idx] == true
-		entry.Viewport.ImageTransparency = if unlocked then 0 else 0.45
+		entry.Image.ImageTransparency = if unlocked then 0 else 0.45
 		if cleared then
 			entry.Scrim.BackgroundColor3 = Color3.fromRGB(16, 64, 36)
 		elseif not unlocked then
@@ -15660,6 +15509,11 @@ task.spawn(function()
 			addSound(AUD.Music.ResolveSoundId("entrance", studio))
 			for _, key in { "attack_soprano", "attack_alto", "attack_tenor", "attack_bass", "hit", "place", "upgrade", "ability" } do
 				addSound(AUD.Music.ResolveSfxId(key, studio))
+			end
+			for _, bannerId in Levels.StageBanners do
+				local img = Instance.new("ImageLabel")
+				img.Image = bannerId
+				table.insert(assets, img)
 			end
 			pcall(function()
 				contentProvider:PreloadAsync(assets)
