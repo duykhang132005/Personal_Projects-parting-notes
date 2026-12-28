@@ -54,7 +54,7 @@ pays. A short "+25g Wave Clear!" banner appears on the HUD.
 ### Auditions (gacha) and Roster
 
 - Currency: **Audition Tickets**, in-game only, no Robux. Each session starts with 500.
-  Every cleared wave gives 15, and every stage victory gives 100 more.
+  Clearing a match awards Audition Tickets scaling by map tier and run difficulty (75/100/125/150 on Easy maps; up to 175/225/275/325 on Insane Act finales).
 - Click **Auditions** in the top bar (it shows your Tickets).
 - **Auditions** tab: published drop rates, pity progress, **Pull 1x (100)** and **Pull 5x (450)**.
   Each result card shows the singer, rarity, role, and NEW!, Encore +1, or the refund.
@@ -138,8 +138,7 @@ Night; here Andy unlocks after Stage 5, as requested for the tutorial.
 
 ## 4. Singers
 
-All stats and both upgrade paths match `js/towers.js`. Upgrade costs are 30 / 65 / 120 on
-the left path and 35 / 75 / 135 on the right path.
+All stats and both upgrade paths match `js/towers.js`. Upgrade costs scale by rarity on Normal: Ensemble 40/100/240 & 45/115/270, Soloist 50/130/310 & 55/150/350, Principal 65/170/410 & 75/195/460, Maestro 80/220/550 & 90/250/620.
 
 - **Soprano** (55 gold): solo lead. Left path Breath adds range; right path Tone adds
   damage and Echo bounces to 1, 2, then 3 nearby notes.
@@ -179,25 +178,26 @@ To re-skin with Roblox clothing, fill in `Config.APPEARANCE` in
         andy = { ShirtId = "", PantsId = "" },
     }
 
-## 6. Stage music
+## 6. Music
 
-The game is silent until you add music, and it runs fine without it. Only
-`assets/approach.mp3` (the Lawn Approach loop) is kept in this folder.
+`Music.luau` lists 36 tracks: menu Fair Harvard, the 5 playtest stages, and all 30
+A Christmas Carol movements. Fair Harvard is menu-only and never plays during a match.
 
-1. In Studio open **View > Asset Manager**, click **Import**, and choose the loop.
-2. After moderation, copy its asset id.
-3. Open `ReplicatedStorage > PartingNotes > Config` and paste it into the table:
+Splash, Home, Roster, Auditions, and Stage Select keep Fair Harvard playing, and it
+resumes from the saved position when you return from a match. Each stage crossfades
+to its own loop over about 0.75 seconds. Retrying the same stage keeps that loop going.
 
-    Config.BGM_ASSET_IDS = {
-        approach = "rbxassetid://YOUR_ID_HERE",
-        entrance = "",
-        hallway = "",
-        elevator = "",
-        finale = "",
-    }
+In Studio, tracks with an empty AssetId play from `rbxasset://parting-notes/<file>.mp3`
+when those files are copied into the Studio `content/parting-notes` folder. Outside
+Studio, an empty AssetId stays silent, and a stage with no playable id fades music out
+so the menu track does not continue into the match.
 
-A stage with an empty id keeps playing whatever loop is already playing, so one id in
-`approach` plays through all 5 stages. The **Mute** button turns music off and on.
+To use uploaded audio, paste each asset id into `Music.Tracks[key].AssetId` as
+`rbxassetid://...`. `Config.BGM_ASSET_IDS` is filled from that catalog, and
+`Config.BGM_VOLUME` stays 0.5.
+
+The **Mute** button turns music off and on. The volume button next to it cycles
+25%, 50%, 75%, and 100%, starting at 50%. A **Now Playing** label shows the current title.
 
 ## 7. Code layout
 

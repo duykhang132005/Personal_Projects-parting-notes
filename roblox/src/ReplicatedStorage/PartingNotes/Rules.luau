@@ -190,4 +190,159 @@ end
 -- At 1x speed the game waits until the player presses Next or Space.
 Rules.AutoNextDelay = 3
 
+--------------------------------------------------------------------------------
+-- Clear combinations and the Audition Ticket clear economy
+--------------------------------------------------------------------------------
+
+-- Canonical key for one stage + run difficulty (+ modifiers) combination.
+-- Modifiers may be a list of names or a set of name -> true; order does not matter.
+function Rules.ClearComboKey(stageId: any, difficulty: any, modifiers: any): string
+	local id = tostring(stageId)
+	local diff = if typeof(difficulty) == "string" and difficulty ~= "" then string.lower(difficulty) else "normal"
+	local mods: { string } = {}
+	if typeof(modifiers) == "table" then
+		for k, v in modifiers do
+			if typeof(k) == "number" then
+				if typeof(v) == "string" and v ~= "" then
+					table.insert(mods, string.lower(v))
+				end
+			elseif v == true or (typeof(v) == "string" and v ~= "") or typeof(v) == "number" then
+				table.insert(mods, string.lower(tostring(k)))
+			end
+		end
+	elseif typeof(modifiers) == "string" and modifiers ~= "" then
+		table.insert(mods, string.lower(modifiers))
+	end
+	table.sort(mods)
+	return id .. "|" .. diff .. "|" .. table.concat(mods, ",")
+end
+
+Rules.RepeatClearFraction = 0.5
+
+-- Ticket award for clearing a combination.
+-- isTutorial: the stage belongs to the 5-stage tutorial chapter.
+-- alreadyCleared: this exact combination is already in the profile's ClearedCombos.
+-- Returns (tickets, kind) where kind is "tutorial_first", "first_clear" or "repeat_clear".
+function Rules.ClearTicketAward(baseReward: number, isTutorial: boolean, alreadyCleared: boolean): (number, string)
+	local base = math.max(0, math.floor(baseReward))
+	if alreadyCleared then
+		return math.floor(base * Rules.RepeatClearFraction), "repeat_clear"
+	end
+	if isTutorial then
+		return 0, "tutorial_first"
+	end
+	return base, "first_clear"
+end
+
+--------------------------------------------------------------------------------
+-- Endless Mode (BTD6-style freeplay)
+--------------------------------------------------------------------------------
+
+-- Endless is for non-story maps (added later, flagged AllowEndless = true).
+-- For now only the Insane rounds offer it.
+function Rules.CanEnterEndless(stage: any): boolean
+	if typeof(stage) ~= "table" then
+		return false
+	end
+	if stage.AllowEndless == true then
+		return true
+	end
+	local tier = stage.MapTier or stage.Tier
+	return typeof(tier) == "string" and string.lower(tier) == "insane"
+end
+
+Rules.EndlessSpeedCap = 3.5
+
+-- e is the endless round (1 = first wave after continuing into Endless).
+function Rules.EndlessScaling(endlessRound: number): { HpMult: number, SpeedMult: number, GoldMult: number }
+	local e = math.max(0, math.floor(endlessRound))
+	local hp: number
+	if e <= 20 then
+		hp = 1 + 0.08 * e
+	elseif e <= 44 then
+		hp = 2.6 + 0.20 * (e - 20)
+	elseif e <= 70 then
+		hp = 7.4 + 0.50 * (e - 44)
+	else
+		hp = 20.4 + 1.00 * (e - 70)
+	end
+	local speed = math.min(Rules.EndlessSpeedCap, 1 + 0.02 * e)
+	local gold: number
+	if e <= 10 then
+		gold = 0.50
+	elseif e <= 25 then
+		gold = 0.25
+	elseif e <= 50 then
+		gold = 0.15
+	else
+		gold = 0.08
+	end
+	return { HpMult = hp, SpeedMult = speed, GoldMult = gold }
+end
+
+-- Kill gold in Endless: decayed by the freeplay cash multiplier, never below 1.
+function Rules.EndlessKillGold(gold: number, endlessRound: number): number
+	local mult = Rules.EndlessScaling(endlessRound).GoldMult
+	return math.max(1, math.floor(gold * mult))
+end
+
+-- Deterministic procedural Endless wave. Entries are { kind, style, count }.
+function Rules.BuildEndlessWave(endlessRound: number): any
+	local e = math.max(1, math.floor(endlessRound))
+	local entries: { { any } } = {}
+	local function add(kind: string, style: string, count: number)
+		if count > 0 then
+			table.insert(entries, { kind, style, count })
+		end
+	end
+	local jazzEvery = if e >= 6 then 2 else 3
+	local folkEvery = if e >= 8 then 3 else 4
+	local function styleFor(i: number): string
+		if e >= 3 and i % folkEvery == 0 then
+			return "folk"
+		elseif e >= 2 and i % jazzEvery == 0 then
+			return "jazz"
+		end
+		return "normal"
+	end
+
+	-- Core notes, shifting toward the tougher half and whole notes as rounds climb.
+	add("eighth", styleFor(1), 6 + math.floor(e * 0.8))
+	add("quarter", styleFor(2), 4 + math.floor(e * 0.6))
+	if e >= 2 then
+		add("half", styleFor(3), 1 + math.floor(e * 0.35))
+	end
+	if e >= 4 then
+		add("whole", styleFor(4), 1 + math.floor(e * 0.2))
+	end
+	add("crescendo", styleFor(5), 1 + math.floor(e / 3))
+
+	-- Special mobs join one by one, then all appear together.
+	if e >= 2 then
+		add("syncopated", styleFor(6), 2 + math.floor(e / 3))
+	end
+	if e >= 3 then
+		add("ghost", styleFor(7), 2 + math.floor(e / 3))
+	end
+	if e >= 4 then
+		add("rest", styleFor(8), 1 + math.floor(e / 4))
+	end
+	if e >= 5 then
+		add("divisi", styleFor(9), 1 + math.floor(e / 4))
+	end
+	if e >= 3 then
+		add("fermata", styleFor(10), 1 + math.floor(e / 4))
+	end
+
+	-- A Dissonant Symphony boss every 5 endless rounds; more bosses at higher rounds.
+	if e % 5 == 0 then
+		local bosses = 1 + math.floor(e / 20)
+		local bossStyle = if e >= 20 then "jazz" elseif e >= 10 then "folk" else "normal"
+		add("boss_symphony", bossStyle, bosses)
+	end
+
+	local gap = math.max(0.16, 0.5 - 0.008 * (e - 1))
+	return { SpawnGap = gap, Entries = entries, EndlessRound = e }
+end
+
 return Rules

@@ -5,6 +5,7 @@
 -- The client only draws the HUD and sends requests; every rule is checked here.
 
 local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -96,7 +97,10 @@ local REMOTE_EVENTS = {
 	"TutorialEvent",
 	"PullAudition",
 	"EquipLoadout",
+	"TriggerAbility",
 	"StateUpdate",
+	"BuyTickets",
+	"EnterEndless",
 }
 for _, name in REMOTE_EVENTS do
 	local ev = Instance.new("RemoteEvent")
@@ -127,23 +131,27 @@ shotsFolder.Name = "Shots"
 local fxFolder = Instance.new("Folder")
 fxFolder.Name = "Effects"
 
-local function buildLighting()
-	Lighting.ClockTime = 16.4
-	Lighting.Brightness = 2.6
-	Lighting.Ambient = Color3.fromRGB(120, 100, 80)
-	Lighting.OutdoorAmbient = Color3.fromRGB(150, 125, 95)
-	Lighting.ColorShift_Top = Color3.fromRGB(255, 214, 150)
+local function buildLighting(theme: any?)
+	local lt = if theme and theme.Lighting then theme.Lighting else nil
+	Lighting.ClockTime = if lt and lt.ClockTime then lt.ClockTime else 16.4
+	Lighting.Brightness = if lt and lt.Brightness then lt.Brightness else 2.6
+	Lighting.Ambient = if lt and lt.Ambient then lt.Ambient else Color3.fromRGB(120, 100, 80)
+	Lighting.OutdoorAmbient = if lt and lt.OutdoorAmbient then lt.OutdoorAmbient else Color3.fromRGB(150, 125, 95)
+	Lighting.ColorShift_Top = if lt and lt.ColorShift_Top then lt.ColorShift_Top else Color3.fromRGB(255, 214, 150)
 	Lighting.ColorShift_Bottom = Color3.fromRGB(90, 60, 40)
 	Lighting.EnvironmentDiffuseScale = 0.6
 	Lighting.EnvironmentSpecularScale = 0.4
 	Lighting.GlobalShadows = true
-	if not Lighting:FindFirstChildOfClass("Atmosphere") then
-		local atmosphere = Instance.new("Atmosphere")
-		atmosphere.Density = 0.28
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	if not atmosphere then
+		atmosphere = Instance.new("Atmosphere")
 		atmosphere.Haze = 1.2
-		atmosphere.Color = Color3.fromRGB(255, 226, 180)
 		atmosphere.Decay = Color3.fromRGB(190, 140, 100)
 		atmosphere.Parent = Lighting
+	end
+	if atmosphere then
+		atmosphere.Density = if lt and lt.AtmosDensity then lt.AtmosDensity else 0.28
+		atmosphere.Color = if lt and lt.AtmosColor then lt.AtmosColor else Color3.fromRGB(255, 226, 180)
 	end
 end
 
@@ -187,8 +195,234 @@ local function buildRack(at: Vector3)
 	end
 end
 
+local function buildSnowPine(at: Vector3, scale: number)
+	part({ Name = "SnowTrunk", Size = Vector3.new(0.7, 3.0, 0.7) * scale, Position = at + Vector3.new(0, 1.5 * scale, 0), Color = P.Bark, Material = Enum.Material.Wood, CanQuery = false, CanCollide = false }, world)
+	for tier = 0, 2 do
+		local w = (3.0 - tier * 0.7) * scale
+		part({ Name = "SnowPine", Size = Vector3.new(w, 1.2 * scale, w), Position = at + Vector3.new(0, (2.6 + tier * 1.1) * scale, 0), Color = Color3.fromRGB(38, 76, 54), Material = Enum.Material.Grass, CanQuery = false, CanCollide = false }, world)
+		part({ Name = "SnowCap", Size = Vector3.new(w * 0.88, 0.25 * scale, w * 0.88), Position = at + Vector3.new(0, (3.25 + tier * 1.1) * scale, 0), Color = Color3.fromRGB(235, 242, 248), Material = Enum.Material.Snow, CanQuery = false, CanCollide = false }, world)
+	end
+end
+
+local function buildVictorianLamp(at: Vector3, glowColor: Color3)
+	uprightCylinder({ Name = "GasPost", Height = 4.6, Diameter = 0.32, CFrame = CFrame.new(at + Vector3.new(0, 2.3, 0)), Color = Color3.fromRGB(30, 34, 38), Material = Enum.Material.Metal, CanQuery = false, CanCollide = false }, world)
+	part({ Name = "GasLantern", Size = Vector3.new(0.85, 1.0, 0.85), Position = at + Vector3.new(0, 5.0, 0), Color = glowColor, Material = Enum.Material.Neon, CanQuery = false, CanCollide = false }, world)
+	part({ Name = "GasCap", Size = Vector3.new(1.1, 0.24, 1.1), Position = at + Vector3.new(0, 5.6, 0), Color = Color3.fromRGB(28, 30, 34), Material = Enum.Material.Metal, CanQuery = false, CanCollide = false }, world)
+end
+
+local function buildCarolScenery(kind: string, at: Vector3, index: number)
+	local p = function(name: string, size: Vector3, offset: Vector3, color: Color3, mat: Enum.Material)
+		part({ Name = name, Size = size, Position = at + offset, Color = color, Material = mat, CanQuery = false, CanCollide = false }, world)
+	end
+	if kind == "carol_square" or kind == "carol_country" then
+		if index % 3 == 0 then
+			buildVictorianLamp(at, Color3.fromRGB(255, 220, 140))
+		elseif index % 2 == 1 then
+			buildSnowPine(at, 0.95)
+		else
+			p("FrostedHedge", Vector3.new(2.8, 1.5, 1.6), Vector3.new(0, 0.75, 0), Color3.fromRGB(46, 82, 58), Enum.Material.Grass)
+			p("HedgeSnow", Vector3.new(2.6, 0.28, 1.4), Vector3.new(0, 1.6, 0), Color3.fromRGB(236, 242, 248), Enum.Material.Snow)
+		end
+	elseif kind == "carol_office" then
+		if index % 2 == 1 then
+			p("LedgerDesk", Vector3.new(2.6, 2.2, 1.5), Vector3.new(0, 1.1, 0), Color3.fromRGB(102, 72, 46), Enum.Material.Wood)
+			p("LedgerBook", Vector3.new(1.2, 0.22, 0.9), Vector3.new(0, 2.3, 0), Color3.fromRGB(236, 226, 200), Enum.Material.SmoothPlastic)
+		else
+			p("CoalBrazier", Vector3.new(1.4, 1.2, 1.4), Vector3.new(0, 0.6, 0), Color3.fromRGB(46, 48, 52), Enum.Material.Metal)
+			p("CoalEmber", Vector3.new(0.85, 0.35, 0.85), Vector3.new(0, 1.3, 0), Color3.fromRGB(255, 118, 48), Enum.Material.Neon)
+		end
+	elseif kind == "carol_alley" or kind == "carol_doorstep" then
+		if index % 2 == 1 then
+			buildVictorianLamp(at, Color3.fromRGB(255, 210, 128))
+		else
+			p("HollyBarrel", Vector3.new(1.6, 1.8, 1.6), Vector3.new(0, 0.9, 0), Color3.fromRGB(118, 84, 54), Enum.Material.Wood)
+			p("BarrelSnow", Vector3.new(1.5, 0.25, 1.5), Vector3.new(0, 1.9, 0), Color3.fromRGB(235, 242, 248), Enum.Material.Snow)
+		end
+	elseif kind == "carol_marley" or kind == "carol_corridor" then
+		if index % 2 == 1 then
+			p("ChainPillar", Vector3.new(1.2, 3.2, 1.2), Vector3.new(0, 1.6, 0), Color3.fromRGB(54, 62, 64), Enum.Material.Metal)
+			p("SpectralPadlock", Vector3.new(1.0, 1.1, 0.45), Vector3.new(0, 3.8, 0), Color3.fromRGB(122, 238, 178), Enum.Material.Neon)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(130, 238, 182))
+		end
+	elseif kind == "carol_bedchamber" or kind == "carol_hearth" then
+		if index % 2 == 1 then
+			p("OakStand", Vector3.new(1.6, 1.8, 1.6), Vector3.new(0, 0.9, 0), Color3.fromRGB(114, 72, 46), Enum.Material.Wood)
+			p("GoldenCandle", Vector3.new(0.45, 1.1, 0.45), Vector3.new(0, 2.35, 0), Color3.fromRGB(255, 224, 130), Enum.Material.Neon)
+		else
+			p("HearthUrn", Vector3.new(1.8, 1.3, 1.8), Vector3.new(0, 0.65, 0), Color3.fromRGB(154, 114, 52), Enum.Material.Metal)
+			p("EvergreenSprig", Vector3.new(2.0, 1.2, 2.0), Vector3.new(0, 1.8, 0), Color3.fromRGB(40, 96, 58), Enum.Material.Grass)
+		end
+	elseif kind == "carol_school" then
+		if index % 2 == 1 then
+			p("SchoolDesk", Vector3.new(2.8, 1.5, 1.2), Vector3.new(0, 0.75, 0), Color3.fromRGB(126, 92, 60), Enum.Material.Wood)
+			p("SchoolBench", Vector3.new(2.6, 0.75, 0.65), Vector3.new(0, 0.38, 1.0), Color3.fromRGB(108, 76, 48), Enum.Material.Wood)
+		else
+			p("Chalkboard", Vector3.new(2.6, 2.4, 0.35), Vector3.new(0, 1.6, 0), Color3.fromRGB(36, 46, 42), Enum.Material.Slate)
+			p("ChalkFrame", Vector3.new(2.8, 0.2, 0.5), Vector3.new(0, 0.4, 0), Color3.fromRGB(130, 94, 58), Enum.Material.Wood)
+		end
+	elseif kind == "carol_carriage" then
+		if index % 2 == 1 then
+			buildVictorianLamp(at, Color3.fromRGB(255, 224, 152))
+		else
+			p("HallPillar", Vector3.new(1.5, 3.4, 1.5), Vector3.new(0, 1.7, 0), Color3.fromRGB(224, 214, 194), Enum.Material.Marble)
+			p("HollyWreath", Vector3.new(1.7, 0.45, 1.7), Vector3.new(0, 3.5, 0), Color3.fromRGB(42, 106, 60), Enum.Material.Grass)
+		end
+	elseif kind == "carol_fezziwig" then
+		if index % 2 == 1 then
+			p("BanquetTable", Vector3.new(2.8, 1.5, 1.6), Vector3.new(0, 0.75, 0), Color3.fromRGB(168, 42, 52), Enum.Material.Fabric)
+			p("FestivePunch", Vector3.new(0.8, 0.6, 0.8), Vector3.new(0, 1.8, 0), Color3.fromRGB(240, 200, 96), Enum.Material.Metal)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 214, 120))
+		end
+	elseif kind == "carol_parlor" then
+		if at.X < 0 then
+			p("ParlorTable", Vector3.new(1.8, 1.5, 1.8), Vector3.new(0, 0.75, 0), Color3.fromRGB(118, 76, 52), Enum.Material.Wood)
+			p("WarmCandle", Vector3.new(0.4, 0.9, 0.4), Vector3.new(0, 1.95, 0), Color3.fromRGB(255, 212, 124), Enum.Material.Neon)
+		else
+			p("GoldVaultBox", Vector3.new(2.0, 1.4, 1.6), Vector3.new(0, 0.7, 0), Color3.fromRGB(64, 68, 76), Enum.Material.Metal)
+			p("GoldStack", Vector3.new(1.2, 0.55, 0.9), Vector3.new(0, 1.65, 0), Color3.fromRGB(232, 192, 74), Enum.Material.Metal)
+		end
+	elseif kind == "carol_market" then
+		if index % 2 == 1 then
+			p("BakeryStall", Vector3.new(2.8, 1.6, 1.8), Vector3.new(0, 0.8, 0), Color3.fromRGB(142, 92, 58), Enum.Material.Wood)
+			p("StallAwning", Vector3.new(3.0, 0.45, 2.0), Vector3.new(0, 2.6, 0), Color3.fromRGB(184, 42, 50), Enum.Material.Fabric)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 206, 108))
+		end
+	elseif kind == "carol_rooftops" then
+		if index % 2 == 1 then
+			p("BrickChimney", Vector3.new(2.0, 3.0, 2.0), Vector3.new(0, 1.5, 0), Color3.fromRGB(132, 70, 56), Enum.Material.Brick)
+			p("ChimneySnow", Vector3.new(2.2, 0.35, 2.2), Vector3.new(0, 3.15, 0), Color3.fromRGB(232, 240, 248), Enum.Material.Snow)
+		else
+			p("AtticDormer", Vector3.new(2.2, 2.0, 1.6), Vector3.new(0, 1.0, 0), Color3.fromRGB(78, 86, 98), Enum.Material.Slate)
+			p("AtticGlow", Vector3.new(1.1, 1.0, 0.3), Vector3.new(0, 1.1, 0.8), Color3.fromRGB(255, 218, 132), Enum.Material.Neon)
+		end
+	elseif kind == "carol_fred_parlor" then
+		if index % 3 == 0 then
+			p("GrandPiano", Vector3.new(2.8, 1.8, 2.2), Vector3.new(0, 0.9, 0), Color3.fromRGB(34, 24, 22), Enum.Material.Wood)
+			p("PianoKeys", Vector3.new(2.2, 0.18, 0.5), Vector3.new(0, 1.35, 1.0), Color3.fromRGB(244, 242, 234), Enum.Material.SmoothPlastic)
+		elseif index % 2 == 1 then
+			p("GameTable", Vector3.new(2.2, 1.5, 2.2), Vector3.new(0, 0.75, 0), Color3.fromRGB(132, 82, 48), Enum.Material.Wood)
+			p("HollyBough", Vector3.new(1.6, 0.45, 1.6), Vector3.new(0, 1.72, 0), Color3.fromRGB(38, 108, 56), Enum.Material.Grass)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 220, 136))
+		end
+	elseif kind == "carol_cratchit" then
+		if index % 2 == 1 then
+			p("GooseTable", Vector3.new(2.8, 1.4, 1.8), Vector3.new(0, 0.7, 0), Color3.fromRGB(122, 80, 50), Enum.Material.Wood)
+			p("RoastPlatter", Vector3.new(1.4, 0.55, 1.0), Vector3.new(0, 1.68, 0), Color3.fromRGB(196, 126, 62), Enum.Material.SmoothPlastic)
+		else
+			p("BrickStove", Vector3.new(2.2, 2.2, 1.8), Vector3.new(0, 1.1, 0), Color3.fromRGB(136, 70, 54), Enum.Material.Brick)
+			p("TinyCrutch", Vector3.new(0.24, 2.0, 0.24), Vector3.new(1.15, 1.0, 0.4), Color3.fromRGB(116, 78, 44), Enum.Material.Wood)
+		end
+	elseif kind == "carol_village" then
+		if index % 3 == 0 then
+			buildVictorianLamp(at, Color3.fromRGB(204, 222, 255))
+		elseif index % 2 == 1 then
+			buildSnowPine(at, 0.95)
+		else
+			p("SnowWall", Vector3.new(2.8, 1.3, 1.0), Vector3.new(0, 0.65, 0), Color3.fromRGB(98, 108, 124), Enum.Material.Cobblestone)
+			p("SnowWallCap", Vector3.new(2.7, 0.3, 0.95), Vector3.new(0, 1.45, 0), Color3.fromRGB(232, 240, 250), Enum.Material.Snow)
+		end
+	elseif kind == "carol_clocktower" then
+		if index % 2 == 1 then
+			p("BrassGear", Vector3.new(2.4, 0.55, 2.4), Vector3.new(0, 0.45, 0), Color3.fromRGB(206, 166, 68), Enum.Material.Metal)
+			p("GearHub", Vector3.new(0.9, 1.4, 0.9), Vector3.new(0, 1.0, 0), Color3.fromRGB(142, 110, 44), Enum.Material.Metal)
+		else
+			p("ClockPillar", Vector3.new(1.8, 3.6, 1.8), Vector3.new(0, 1.8, 0), Color3.fromRGB(78, 84, 98), Enum.Material.Slate)
+			p("ClockSnow", Vector3.new(1.9, 0.32, 1.9), Vector3.new(0, 3.76, 0), Color3.fromRGB(230, 238, 248), Enum.Material.Snow)
+		end
+	elseif kind == "carol_future_arch" then
+		if index % 2 == 1 then
+			p("ShadowStatue", Vector3.new(1.4, 3.4, 1.4), Vector3.new(0, 1.7, 0), Color3.fromRGB(36, 38, 48), Enum.Material.Slate)
+			p("ShadowHood", Vector3.new(1.1, 1.0, 1.1), Vector3.new(0, 3.7, 0), Color3.fromRGB(26, 28, 36), Enum.Material.Fabric)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(168, 134, 232))
+		end
+	elseif kind == "carol_exchange" then
+		if index % 2 == 1 then
+			p("PawnCrate", Vector3.new(2.2, 1.6, 1.8), Vector3.new(0, 0.8, 0), Color3.fromRGB(86, 66, 52), Enum.Material.Wood)
+			p("OilLantern", Vector3.new(0.55, 0.8, 0.55), Vector3.new(0, 2.0, 0), Color3.fromRGB(234, 178, 92), Enum.Material.Neon)
+		else
+			p("IronBollard", Vector3.new(1.0, 2.4, 1.0), Vector3.new(0, 1.2, 0), Color3.fromRGB(48, 52, 60), Enum.Material.Metal)
+		end
+	elseif kind == "carol_tim_hearth" then
+		if index % 2 == 1 then
+			p("EmptyStool", Vector3.new(1.4, 1.0, 1.4), Vector3.new(0, 0.5, 0), Color3.fromRGB(106, 78, 56), Enum.Material.Wood)
+			p("DimCandle", Vector3.new(0.32, 0.75, 0.32), Vector3.new(0, 1.38, 0), Color3.fromRGB(224, 198, 148), Enum.Material.Neon)
+		else
+			p("TwilightChair", Vector3.new(1.6, 2.0, 1.5), Vector3.new(0, 1.0, 0), Color3.fromRGB(82, 66, 72), Enum.Material.Wood)
+		end
+	elseif kind == "carol_graveyard" then
+		if index % 3 == 0 then
+			p("BareOakTrunk", Vector3.new(0.85, 3.8, 0.85), Vector3.new(0, 1.9, 0), Color3.fromRGB(58, 50, 46), Enum.Material.Wood)
+			p("BareOakBranch", Vector3.new(2.8, 0.45, 0.5), Vector3.new(0, 3.4, 0), Color3.fromRGB(58, 50, 46), Enum.Material.Wood)
+		else
+			p("Headstone", Vector3.new(1.6, 2.3, 0.6), Vector3.new(0, 1.15, 0), Color3.fromRGB(114, 124, 134), Enum.Material.Cobblestone)
+			p("GraveMoss", Vector3.new(1.4, 0.35, 0.7), Vector3.new(0, 0.25, 0), Color3.fromRGB(62, 92, 74), Enum.Material.Grass)
+		end
+	elseif kind == "carol_three_spirits" then
+		local sigilColors = { Color3.fromRGB(246, 206, 92), Color3.fromRGB(86, 214, 146), Color3.fromRGB(168, 114, 232) }
+		local sc = sigilColors[(index % 3) + 1]
+		p("SpiritSigil", Vector3.new(2.4, 0.22, 2.4), Vector3.new(0, 0.17, 0), sc, Enum.Material.Neon)
+		p("SpiritStone", Vector3.new(1.4, 2.6, 0.7), Vector3.new(0, 1.48, 0), Color3.fromRGB(98, 106, 122), Enum.Material.Slate)
+	elseif kind == "carol_poverty" then
+		if index % 2 == 1 then
+			p("ArchPillar", Vector3.new(1.6, 3.2, 1.6), Vector3.new(0, 1.6, 0), Color3.fromRGB(92, 90, 98), Enum.Material.Cobblestone)
+			p("DawnSnow", Vector3.new(1.7, 0.3, 1.7), Vector3.new(0, 3.35, 0), Color3.fromRGB(242, 224, 208), Enum.Material.Snow)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(248, 198, 134))
+		end
+	elseif kind == "carol_morning_room" then
+		if index % 2 == 1 then
+			p("MorningBedpost", Vector3.new(1.4, 3.2, 1.4), Vector3.new(0, 1.6, 0), Color3.fromRGB(132, 84, 48), Enum.Material.Wood)
+			p("MorningBell", Vector3.new(0.9, 0.9, 0.9), Vector3.new(0, 3.55, 0), Color3.fromRGB(242, 204, 84), Enum.Material.Metal)
+		else
+			p("SunlitShutter", Vector3.new(2.2, 2.4, 0.5), Vector3.new(0, 1.2, 0), Color3.fromRGB(168, 118, 72), Enum.Material.Wood)
+		end
+	elseif kind == "carol_poulterer" then
+		if index % 2 == 1 then
+			p("TurkeyCart", Vector3.new(2.6, 1.4, 1.8), Vector3.new(0, 0.7, 0), Color3.fromRGB(146, 94, 54), Enum.Material.Wood)
+			p("PrizeTurkey", Vector3.new(1.5, 0.9, 1.2), Vector3.new(0, 1.85, 0), Color3.fromRGB(214, 146, 76), Enum.Material.SmoothPlastic)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 228, 142))
+		end
+	elseif kind == "carol_feast" then
+		if index % 3 == 0 then
+			p("GoldenBellStand", Vector3.new(1.6, 2.8, 1.6), Vector3.new(0, 1.4, 0), Color3.fromRGB(162, 46, 54), Enum.Material.Wood)
+			p("GoldenBell", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 3.2, 0), Color3.fromRGB(246, 208, 86), Enum.Material.Metal)
+		elseif index % 2 == 1 then
+			buildSnowPine(at, 1.0)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 226, 138))
+		end
+	elseif kind == "carol_cathedral" then
+		if index % 3 == 0 then
+			p("CathedralPillar", Vector3.new(1.8, 4.2, 1.8), Vector3.new(0, 2.1, 0), Color3.fromRGB(216, 222, 232), Enum.Material.Limestone)
+			p("GarlandGold", Vector3.new(2.0, 0.45, 2.0), Vector3.new(0, 3.9, 0), Color3.fromRGB(246, 210, 92), Enum.Material.Neon)
+		elseif index % 2 == 1 then
+			buildSnowPine(at, 1.1)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 232, 152))
+		end
+	else -- carol_finale
+		if index % 3 == 0 then
+			p("SnowmanBase", Vector3.new(1.7, 1.4, 1.7), Vector3.new(0, 0.7, 0), Color3.fromRGB(240, 246, 252), Enum.Material.Snow)
+			p("SnowmanHead", Vector3.new(1.1, 1.0, 1.1), Vector3.new(0, 1.9, 0), Color3.fromRGB(240, 246, 252), Enum.Material.Snow)
+			p("SnowmanHat", Vector3.new(0.95, 0.65, 0.95), Vector3.new(0, 2.7, 0), Color3.fromRGB(34, 34, 38), Enum.Material.Fabric)
+		elseif index % 2 == 1 then
+			buildSnowPine(at, 1.05)
+		else
+			buildVictorianLamp(at, Color3.fromRGB(255, 222, 134))
+		end
+	end
+end
+
 local function buildScenery(kind: string, at: Vector3, index: number)
-	if kind == "garden" then
+	if string.sub(kind, 1, 6) == "carol_" then
+		buildCarolScenery(kind, at, index)
+	elseif kind == "garden" then
 		if index % 2 == 1 then buildTree(at, 1) else buildBush(at) end
 	elseif kind == "lobby" then
 		if index % 2 == 1 then buildPlant(at) else buildBench(at) end
@@ -202,8 +436,8 @@ local function buildScenery(kind: string, at: Vector3, index: number)
 end
 
 -- Exit architecture at the end of the path: hall facade, doors, elevator, or the stage.
-local function buildExit(theme: any, exitPoint: Vector3, dir: Vector3)
-	local _, maxX = Config.Bounds()
+local function buildExit(theme: any, exitPoint: Vector3, dir: Vector3, stageArg: any?)
+	local _, maxX = Config.Bounds(stageArg)
 	local base = Vector3.new(maxX + 4.2, 0, exitPoint.Z)
 	local hall = Instance.new("Model")
 	hall.Name = "Exit"
@@ -247,22 +481,23 @@ end
 local function buildSurround(theme: any, minX: number, maxX: number, minZ: number, maxZ: number)
 	local width = maxX - minX
 	local depth = maxZ - minZ
-	local span = math.max(width, depth) + OUTER_EXTENT * 2
-	local outdoor = theme.Scenery == "garden"
+	local extent = if width > 60 or depth > 50 then 360 else OUTER_EXTENT
+	local span = math.max(width, depth) + extent * 2
+	local outdoor = theme.Scenery == "garden" or theme.Outdoor == true
 
 	-- Seamless outer floor in the stage's ground color, slightly below the board floor.
 	outerPart({ Name = "OuterSurround", Size = Vector3.new(span, 2, span), Position = Vector3.new(0, -1.8, 0), Color = theme.Ground, Material = materialOf(theme.FloorMaterial) })
 
 	if outdoor then
 		-- Distant tree clusters and a low stone fence around the courtyard.
-		local fenceR = 46
+		local fenceR = math.max(46, math.max(width, depth) * 0.62)
 		for i = 0, 39 do
 			local a = i * math.pi * 2 / 40
 			local x, z = math.cos(a) * fenceR * 1.25, math.sin(a) * fenceR
 			outerPart({ Name = "StoneFence", Size = Vector3.new(7.5, 1.6, 1.2), CFrame = CFrame.new(x, 0, z) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = P.Stone, Material = Enum.Material.Slate })
 		end
 		for ring = 1, 3 do
-			local radius = 60 + ring * 45
+			local radius = math.max(60, math.max(width, depth) * 0.78) + ring * 48
 			local count = 14 + ring * 6
 			for i = 0, count - 1 do
 				local a = (i + ring * 0.37) * math.pi * 2 / count
@@ -361,8 +596,21 @@ local PATH_TRIM = {
 	stage = { Color = Color3.fromRGB(206, 162, 60), Material = Enum.Material.Metal, Height = 0.38, Width = 0.34, Post = Color3.fromRGB(222, 180, 80) },
 }
 
+local function carolTrimFor(kind: string): any
+	if kind == "carol_marley" or kind == "carol_corridor" then
+		return { Color = Color3.fromRGB(116, 214, 162), Material = Enum.Material.Metal, Height = 0.46, Width = 0.42, Post = Color3.fromRGB(68, 92, 82) }
+	elseif kind == "carol_future_arch" or kind == "carol_graveyard" or kind == "carol_three_spirits" then
+		return { Color = Color3.fromRGB(158, 134, 206), Material = Enum.Material.Metal, Height = 0.46, Width = 0.44, Post = Color3.fromRGB(56, 52, 74) }
+	elseif kind == "carol_rooftops" or kind == "carol_clocktower" then
+		return { Color = Color3.fromRGB(220, 228, 238), Material = Enum.Material.Limestone, Height = 0.46, Width = 0.46, Post = Color3.fromRGB(132, 74, 58) }
+	elseif kind == "carol_square" or kind == "carol_alley" or kind == "carol_doorstep" or kind == "carol_country" or kind == "carol_market" or kind == "carol_finale" or kind == "carol_village" or kind == "carol_exchange" or kind == "carol_poverty" or kind == "carol_poulterer" or kind == "carol_feast" or kind == "carol_cathedral" then
+		return { Color = Color3.fromRGB(218, 224, 232), Material = Enum.Material.Limestone, Height = 0.46, Width = 0.50, Post = Color3.fromRGB(48, 54, 62) }
+	end
+	return { Color = Color3.fromRGB(212, 170, 68), Material = Enum.Material.Metal, Height = 0.44, Width = 0.36, Post = Color3.fromRGB(190, 148, 56) }
+end
+
 local function buildPathDetail(kind: string, waypoints: { Vector3 })
-	local trim = PATH_TRIM[kind] or PATH_TRIM.lobby
+	local trim = PATH_TRIM[kind] or (if string.sub(kind, 1, 6) == "carol_" then carolTrimFor(kind) else PATH_TRIM.lobby)
 	local half = Config.PathWidth / 2
 	for i = 1, #waypoints - 1 do
 		local a, b = waypoints[i], waypoints[i + 1]
@@ -371,33 +619,36 @@ local function buildPathDetail(kind: string, waypoints: { Vector3 })
 		if len > 0.01 then
 			local mid = (a + b) / 2
 			local cf = CFrame.lookAt(Vector3.new(mid.X, 0, mid.Z), Vector3.new(b.X, 0, b.Z))
+			local segPathTop = Config.PathTop + 0.02 + (i % 2) * 0.02
+			local curbTop = math.max(trim.Height, 0.44) + (i % 2) * 0.03
+			local curbSizeY = curbTop + 0.04
 			for _, side in { -1, 1 } do
 				local curb = decoPart({
 					Name = "PathCurb",
-					Size = Vector3.new(trim.Width, trim.Height, len + 0.3),
+					Size = Vector3.new(trim.Width, curbSizeY, len + 0.3),
 					Color = trim.Color,
 					Material = trim.Material,
 				})
-				curb.CFrame = cf * CFrame.new(side * (half + trim.Width / 2 + 0.05), trim.Height / 2 - 0.02, 0)
+				curb.CFrame = cf * CFrame.new(side * (half + trim.Width / 2 + 0.05), curbTop - curbSizeY / 2, 0)
 			end
 			if kind == "garden" then
-				-- Alternating paver slabs give the walkway visible stone joints.
+				-- Alternating paver slabs give the walkway visible stone joints, cleanly above Path top.
 				local slabs = math.max(1, math.floor(len / 2))
 				for k = 0, slabs - 1 do
 					if k % 2 == 0 then
 						local t = (k + 0.5) / slabs
 						local p = a:Lerp(b, t)
 						local slab = decoPart({ Name = "Paver", Size = Vector3.new(Config.PathWidth - 0.3, 0.06, math.min(1.7, len / slabs - 0.15)), Color = Color3.fromRGB(222, 206, 172), Material = Enum.Material.Cobblestone, CastShadow = false })
-						slab.CFrame = CFrame.lookAt(Vector3.new(p.X, 0, p.Z), Vector3.new(b.X, 0, b.Z)) + Vector3.new(0, Config.PathTop + 0.04, 0)
+						slab.CFrame = CFrame.lookAt(Vector3.new(p.X, 0, p.Z), Vector3.new(b.X, 0, b.Z)) + Vector3.new(0, segPathTop + 0.04, 0)
 					end
 				end
 			elseif kind == "lobby" then
-				-- Brass stair rods across the carpet runner.
+				-- Brass stair rods across the carpet runner, cleanly above Path top.
 				local rods = math.max(1, math.floor(len / 3))
 				for k = 1, rods - 1 do
 					local p = a:Lerp(b, k / rods)
 					local rod = decoPart({ Name = "StairRod", Size = Vector3.new(Config.PathWidth + 0.2, 0.1, 0.14), Color = trim.Color, Material = Enum.Material.Metal, CastShadow = false })
-					rod.CFrame = CFrame.lookAt(Vector3.new(p.X, 0, p.Z), Vector3.new(b.X, 0, b.Z)) + Vector3.new(0, Config.PathTop + 0.06, 0)
+					rod.CFrame = CFrame.lookAt(Vector3.new(p.X, 0, p.Z), Vector3.new(b.X, 0, b.Z)) + Vector3.new(0, segPathTop + 0.06, 0)
 				end
 			end
 		end
@@ -496,7 +747,8 @@ local function buildBorder(kind: string, minX: number, maxX: number, minZ: numbe
 		elevator = { Body = Color3.fromRGB(60, 66, 76), Material = Enum.Material.Slate, Cap = Color3.fromRGB(184, 146, 78), CapMaterial = Enum.Material.Metal },
 		stage = { Body = Color3.fromRGB(70, 30, 40), Material = Enum.Material.Wood, Cap = Color3.fromRGB(206, 162, 60), CapMaterial = Enum.Material.Metal },
 	}
-	local s = style[kind] or style.lobby
+	local carolStyle = if string.sub(kind, 1, 6) == "carol_" then (if kind == "carol_marley" or kind == "carol_corridor" then { Body = Color3.fromRGB(44, 52, 52), Material = Enum.Material.Slate, Cap = Color3.fromRGB(122, 218, 168), CapMaterial = Enum.Material.Metal } elseif kind == "carol_rooftops" then { Body = Color3.fromRGB(128, 68, 54), Material = Enum.Material.Brick, Cap = Color3.fromRGB(230, 236, 244), CapMaterial = Enum.Material.Limestone } else { Body = Color3.fromRGB(84, 64, 52), Material = Enum.Material.Brick, Cap = Color3.fromRGB(218, 184, 96), CapMaterial = Enum.Material.Metal }) else nil
+	local s = style[kind] or carolStyle or style.lobby
 	local sides = {
 		{ Size = Vector3.new(width + (gap + thick) * 2, h, thick), Pos = Vector3.new(0, y, minZ - gap - thick / 2) },
 		{ Size = Vector3.new(width + (gap + thick) * 2, h, thick), Pos = Vector3.new(0, y, maxZ + gap + thick / 2) },
@@ -504,8 +756,9 @@ local function buildBorder(kind: string, minX: number, maxX: number, minZ: numbe
 		{ Size = Vector3.new(thick, h, depth + gap * 2), Pos = Vector3.new(maxX + gap + thick / 2, y, 0) },
 	}
 	for i, side in sides do
+		local capBump = if i >= 3 then 0.02 else 0
 		decoPart({ Name = "Border" .. i, Size = side.Size, Position = side.Pos, Color = s.Body, Material = s.Material })
-		decoPart({ Name = "BorderCap" .. i, Size = side.Size * Vector3.new(1, 0, 1) + Vector3.new(0.3, 0.28, 0.3), Position = side.Pos + Vector3.new(0, h / 2 + 0.14, 0), Color = s.Cap, Material = s.CapMaterial })
+		decoPart({ Name = "BorderCap" .. i, Size = side.Size * Vector3.new(1, 0, 1) + Vector3.new(0.3, 0.28, 0.3), Position = side.Pos + Vector3.new(0, h / 2 + 0.14 + capBump, 0), Color = s.Cap, Material = s.CapMaterial })
 	end
 
 	if kind == "garden" then
@@ -664,7 +917,7 @@ local function buildStageDetail(kind: string, stage: any, minX: number, maxX: nu
 			decoPart({ Name = "WaitingBench", Size = Vector3.new(1.8, 0.5, 5), Position = Vector3.new(b[1], base + 1.2, b[2]), Color = Color3.fromRGB(60, 50, 46), Material = Enum.Material.Leather })
 			decoPart({ Name = "BenchBase", Size = Vector3.new(1.4, 1, 4.4), Position = Vector3.new(b[1], base + 0.5, b[2]), Color = Color3.fromRGB(150, 152, 158), Material = Enum.Material.Metal })
 		end
-	else
+	elseif kind == "stage" then
 		-- Stage 5: oak stage feel, footlights, proscenium curtains, risers, podium, seating.
 		for i = 0, 11 do
 			local x = minX + 2 + i * 4
@@ -697,7 +950,261 @@ local function buildStageDetail(kind: string, stage: any, minX: number, maxX: nu
 				decoPart({ Name = "SeatBack", Size = Vector3.new(24, 1.8, 0.5), Position = Vector3.new(sx * 20, base + 1.6 + row * 0.35 + 0.6, z + 1.1), Color = Color3.fromRGB(92, 16, 34), Material = Enum.Material.Fabric })
 			end
 		end
+	elseif string.sub(kind, 1, 6) == "carol_" then
+		-- Victorian streetlamps / candles ringing the 3x Carol stage perimeter (all CanQuery=false).
+		local glow = if kind == "carol_marley" or kind == "carol_corridor" then Color3.fromRGB(126, 240, 182) else Color3.fromRGB(255, 218, 134)
+		for _, lx in { minX - 5, minX + 24, 0, maxX - 24, maxX + 5 } do
+			for _, lz in { minZ - 5, maxZ + 5 } do
+				decoCylinder("CarolLampPost", Vector3.new(lx, base + 2.6, lz), 5.2, 0.36, Color3.fromRGB(30, 34, 38), Enum.Material.Metal)
+				local bulb = decoPart({ Name = "CarolLampGlass", Size = Vector3.new(0.9, 1.0, 0.9), Position = Vector3.new(lx, base + 5.6, lz), Color = glow, Material = Enum.Material.Neon })
+				if lx == 0 then
+					lampLight(bulb, glow, 1.4, 24)
+				end
+			end
+		end
+		-- Signature perimeter set piece per Carol Act I story beat.
+		if kind == "carol_square" or kind == "carol_country" or kind == "carol_finale" then
+			for _, px in { minX - 10, minX + 16, maxX - 16, maxX + 10 } do
+				decoCylinder("CarolPineTrunk", Vector3.new(px, base + 2.4, minZ - 10), 4.8, 1.0, P.Bark, Enum.Material.Wood)
+				decoBall({ Name = "CarolPineCrown", Size = Vector3.new(6.5, 6.0, 6.5), Position = Vector3.new(px, base + 6.5, minZ - 10), Color = Color3.fromRGB(38, 78, 56), Material = Enum.Material.Grass })
+				decoBall({ Name = "CarolPineSnow", Size = Vector3.new(5.4, 2.0, 5.4), Position = Vector3.new(px, base + 8.8, minZ - 10), Color = Color3.fromRGB(238, 244, 250), Material = Enum.Material.Snow })
+			end
+			if kind == "carol_finale" then
+				-- Glowing Victorian cottages along the northern lane for the Act I Finale.
+				for _, cx in { -28, 0, 28 } do
+					decoPart({ Name = "CarolCottage", Size = Vector3.new(12, 8, 8), Position = Vector3.new(cx, base + 4, minZ - 13), Color = Color3.fromRGB(142, 86, 66), Material = Enum.Material.Brick })
+					decoPart({ Name = "CottageRoof", Size = Vector3.new(13, 1.8, 9), Position = Vector3.new(cx, base + 8.8, minZ - 13), Color = Color3.fromRGB(236, 242, 248), Material = Enum.Material.Snow })
+					decoPart({ Name = "CottageWindow", Size = Vector3.new(3.2, 2.4, 0.4), Position = Vector3.new(cx, base + 4.4, minZ - 8.9), Color = Color3.fromRGB(255, 218, 126), Material = Enum.Material.Neon })
+				end
+			end
+		elseif kind == "carol_marley" or kind == "carol_corridor" then
+			-- Spectral floating chain arches behind the stage.
+			for _, cx in { -30, -10, 10, 30 } do
+				decoPart({ Name = "GhostDoor", Size = Vector3.new(5.5, 9.0, 1.0), Position = Vector3.new(cx, base + 4.5, minZ - 4.5), Color = Color3.fromRGB(48, 52, 58), Material = Enum.Material.Metal })
+				decoPart({ Name = "GhostLock", Size = Vector3.new(1.5, 1.8, 0.6), Position = Vector3.new(cx, base + 4.8, minZ - 3.9), Color = Color3.fromRGB(122, 240, 180), Material = Enum.Material.Neon })
+			end
+		elseif kind == "carol_bedchamber" or kind == "carol_hearth" or kind == "carol_fezziwig" or kind == "carol_parlor" then
+			-- Grand Victorian hearth / chandelier centerpiece along the back wall.
+			decoPart({ Name = "VictorianHearth", Size = Vector3.new(12, 8.5, 2.8), Position = Vector3.new(0, base + 4.25, minZ - 5.2), Color = Color3.fromRGB(116, 74, 54), Material = Enum.Material.Brick })
+			decoPart({ Name = "HearthFire", Size = Vector3.new(5.4, 3.6, 1.2), Position = Vector3.new(0, base + 2.2, minZ - 3.9), Color = Color3.fromRGB(255, 152, 56), Material = Enum.Material.Neon })
+			decoPart({ Name = "HearthMantel", Size = Vector3.new(13.2, 0.9, 3.4), Position = Vector3.new(0, base + 8.6, minZ - 5.0), Color = Color3.fromRGB(214, 174, 78), Material = Enum.Material.Wood })
+		elseif kind == "carol_market" then
+			-- Festive market stalls along the upper avenue.
+			for _, sx in { -32, -10, 12, 34 } do
+				decoPart({ Name = "MarketStall", Size = Vector3.new(9, 4.5, 4.5), Position = Vector3.new(sx, base + 2.25, minZ - 9), Color = Color3.fromRGB(136, 86, 52), Material = Enum.Material.Wood })
+				decoPart({ Name = "MarketCanopy", Size = Vector3.new(9.6, 0.8, 5.2), Position = Vector3.new(sx, base + 5.6, minZ - 9), Color = if sx < 0 then Color3.fromRGB(184, 42, 50) else Color3.fromRGB(40, 112, 64), Material = Enum.Material.Fabric })
+			end
+		elseif kind == "carol_rooftops" then
+			-- Brick rooftop chimneys silhouetted along the starry ridge.
+			for _, rx in { -36, -12, 12, 36 } do
+				decoPart({ Name = "RidgeChimney", Size = Vector3.new(4.2, 9.5, 4.2), Position = Vector3.new(rx, base + 4.75, minZ - 9.5), Color = Color3.fromRGB(128, 66, 54), Material = Enum.Material.Brick })
+				decoPart({ Name = "RidgeSnow", Size = Vector3.new(4.6, 0.6, 4.6), Position = Vector3.new(rx, base + 9.7, minZ - 9.5), Color = Color3.fromRGB(234, 242, 250), Material = Enum.Material.Snow })
+			end
+		elseif kind == "carol_clocktower" then
+			-- Towering stone clocktower and illuminated midnight clockface behind the board.
+			decoPart({ Name = "ClockTowerBase", Size = Vector3.new(14, 24, 10), Position = Vector3.new(0, base + 12, minZ - 12), Color = Color3.fromRGB(70, 76, 90), Material = Enum.Material.Slate })
+			decoPart({ Name = "ClockFace", Size = Vector3.new(7.5, 7.5, 0.6), Position = Vector3.new(0, base + 17, minZ - 6.8), Color = Color3.fromRGB(252, 236, 178), Material = Enum.Material.Neon })
+			decoPart({ Name = "ClockSpire", Size = Vector3.new(9, 7, 9), Position = Vector3.new(0, base + 27.5, minZ - 12), Color = Color3.fromRGB(48, 52, 64), Material = Enum.Material.Metal })
+		elseif kind == "carol_future_arch" or kind == "carol_graveyard" or kind == "carol_three_spirits" then
+			-- Dark iron archway and monument headstones beyond the north border.
+			for _, sx in { -16, 16 } do
+				decoPart({ Name = "IronArchPillar", Size = Vector3.new(3.2, 13, 3.2), Position = Vector3.new(sx, base + 6.5, minZ - 10), Color = Color3.fromRGB(42, 44, 56), Material = Enum.Material.Slate })
+			end
+			decoPart({ Name = "IronArchBeam", Size = Vector3.new(36, 2.2, 3.4), Position = Vector3.new(0, base + 13.5, minZ - 10), Color = Color3.fromRGB(36, 38, 48), Material = Enum.Material.Metal })
+			if kind == "carol_three_spirits" then
+				decoPart({ Name = "ScroogeHeadstone", Size = Vector3.new(6.5, 9.5, 2.2), Position = Vector3.new(0, base + 4.75, minZ - 12), Color = Color3.fromRGB(98, 106, 122), Material = Enum.Material.Slate })
+				local sCols = { Color3.fromRGB(246, 206, 92), Color3.fromRGB(86, 214, 146), Color3.fromRGB(168, 114, 232) }
+				for si, sx in { -11, 0, 11 } do
+					decoBall({ Name = "SpiritOrb", Size = Vector3.new(2.8, 2.8, 2.8), Position = Vector3.new(sx, base + 10.5, minZ - 8.5), Color = sCols[si], Material = Enum.Material.Neon })
+				end
+			end
+		elseif kind == "carol_cathedral" then
+			-- Act II Finale: starlit cathedral facade, choral riser stage, and Northern Star.
+			decoPart({ Name = "CathedralNave", Size = Vector3.new(44, 18, 8), Position = Vector3.new(0, base + 9, minZ - 13), Color = Color3.fromRGB(198, 206, 222), Material = Enum.Material.Limestone })
+			for _, sx in { -22, 22 } do
+				decoPart({ Name = "CathedralSpire", Size = Vector3.new(7, 26, 7), Position = Vector3.new(sx, base + 13, minZ - 13), Color = Color3.fromRGB(184, 194, 212), Material = Enum.Material.Limestone })
+			end
+			decoPart({ Name = "RoseWindow", Size = Vector3.new(6.8, 6.8, 0.6), Position = Vector3.new(0, base + 11.5, minZ - 8.8), Color = Color3.fromRGB(255, 226, 140), Material = Enum.Material.Neon })
+			decoBall({ Name = "NorthernStar", Size = Vector3.new(4.2, 4.2, 4.2), Position = Vector3.new(0, base + 24, minZ - 13), Color = Color3.fromRGB(255, 242, 186), Material = Enum.Material.Neon })
+			for r = 1, 3 do
+				decoPart({ Name = "FinaleRiser" .. r, Size = Vector3.new(26, 0.7, 2.2), Position = Vector3.new(0, base + r * 0.75, minZ - 6 - r * 1.6), Color = Color3.fromRGB(132, 40, 48), Material = Enum.Material.Wood })
+			end
+		elseif kind == "carol_poulterer" or kind == "carol_feast" then
+			-- Sunlit poulterer's shopfront / festive Christmas feast hall with golden bells.
+			for _, sx in { -28, 0, 28 } do
+				decoPart({ Name = "FeastHall", Size = Vector3.new(13, 8.5, 5), Position = Vector3.new(sx, base + 4.25, minZ - 10), Color = Color3.fromRGB(154, 72, 60), Material = Enum.Material.Brick })
+				decoPart({ Name = "FeastRoof", Size = Vector3.new(14, 1.5, 6), Position = Vector3.new(sx, base + 9.2, minZ - 10), Color = Color3.fromRGB(240, 246, 252), Material = Enum.Material.Snow })
+				decoBall({ Name = "FeastBell", Size = Vector3.new(2.0, 2.0, 2.0), Position = Vector3.new(sx, base + 7.2, minZ - 7.1), Color = Color3.fromRGB(248, 210, 88), Material = Enum.Material.Metal })
+			end
+		else
+			-- Victorian brick facades / carriage archway along the back streetfront.
+			for _, bx in { -30, 0, 30 } do
+				decoPart({ Name = "StreetFacade", Size = Vector3.new(14, 9, 4), Position = Vector3.new(bx, base + 4.5, minZ - 10), Color = Color3.fromRGB(122, 82, 64), Material = Enum.Material.Brick })
+				decoPart({ Name = "FacadeWindow", Size = Vector3.new(3.6, 3.0, 0.4), Position = Vector3.new(bx, base + 5.0, minZ - 7.9), Color = Color3.fromRGB(255, 214, 132), Material = Enum.Material.Neon })
+			end
+		end
 	end
+end
+
+-- Track landmarks: a spawn beacon at the first waypoint and a Home Base gate at the last,
+-- built on every map. All parts are anchored, non-colliding, and lifted above the path top.
+local LANDMARK_BASE_Y = Config.PathTop + 0.06
+
+local function flatDir(from: Vector3, to: Vector3): Vector3
+	local d = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	if d.Magnitude < 0.001 then
+		return Vector3.xAxis
+	end
+	return d.Unit
+end
+
+local function buildTrackStartBeacon(waypoints: { Vector3 })
+	local start = waypoints[1]
+	local dir = flatDir(start, waypoints[2])
+	local beacon = Instance.new("Model")
+	beacon.Name = "TrackStartBeacon"
+	local cf = CFrame.lookAt(Vector3.new(start.X, LANDMARK_BASE_Y, start.Z), Vector3.new(start.X, LANDMARK_BASE_Y, start.Z) + dir)
+	local ring = uprightCylinder({
+		Name = "BeaconRing",
+		Height = 0.12,
+		Diameter = Config.PathWidth + 1.6,
+		CFrame = cf * CFrame.new(0, 0.06, 0),
+		Color = Color3.fromRGB(120, 220, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.15,
+	}, beacon)
+	local light = Instance.new("PointLight")
+	light.Name = "BeaconLight"
+	light.Color = Color3.fromRGB(150, 225, 255)
+	light.Brightness = 2.2
+	light.Range = 16
+	light.Parent = ring
+	-- Soft upward light beam, thin so it never hides the board from above.
+	local beam = uprightCylinder({
+		Name = "BeaconBeam",
+		Height = 9,
+		Diameter = 1.1,
+		CFrame = cf * CFrame.new(0, 4.5, 0),
+		Color = Color3.fromRGB(160, 230, 255),
+		Material = Enum.Material.Neon,
+		Transparency = 0.72,
+	}, beacon)
+	pcall(function()
+		local sparkle = Instance.new("ParticleEmitter")
+		sparkle.Name = "BeaconSparkle"
+		sparkle.Color = ColorSequence.new(Color3.fromRGB(190, 240, 255))
+		sparkle.LightEmission = 1
+		sparkle.Rate = 6
+		sparkle.Lifetime = NumberRange.new(1.2, 1.8)
+		sparkle.Speed = NumberRange.new(1.5, 2.5)
+		sparkle.Size = NumberSequence.new(0.35)
+		sparkle.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+		sparkle.Parent = beam
+	end)
+	-- Chevron arrows on the path pointing down the track.
+	for i = 0, 1 do
+		for _, side in { -1, 1 } do
+			local arm = part({
+				Name = "BeaconChevron",
+				Size = Vector3.new(0.45, 0.08, 1.7),
+				Color = Color3.fromRGB(255, 226, 120),
+				Material = Enum.Material.Neon,
+			}, beacon)
+			arm.CFrame = cf * CFrame.new(side * 0.55, 0.17, 1.6 + i * 1.5) * CFrame.Angles(0, side * math.rad(40), 0)
+		end
+	end
+	beacon.Parent = world
+end
+
+local function buildHomeBaseGate(waypoints: { Vector3 })
+	local last = waypoints[#waypoints]
+	local dir = flatDir(waypoints[#waypoints - 1], last)
+	local gate = Instance.new("Model")
+	gate.Name = "HomeBaseGate"
+	local cf = CFrame.lookAt(Vector3.new(last.X, LANDMARK_BASE_Y, last.Z), Vector3.new(last.X, LANDMARK_BASE_Y, last.Z) + dir)
+	local crimson = P.Crimson
+	local gold = P.GoldLight
+	local halfSpan = Config.PathWidth / 2 + 1.1
+	part({
+		Name = "GateThreshold",
+		Size = Vector3.new(halfSpan * 2 + 1.2, 0.1, 2.2),
+		CFrame = cf * CFrame.new(0, 0.05, 0),
+		Color = gold,
+		Material = Enum.Material.Marble,
+	}, gate)
+	for _, side in { -1, 1 } do
+		uprightCylinder({
+			Name = "GatePillar",
+			Height = 7.2,
+			Diameter = 1.3,
+			CFrame = cf * CFrame.new(side * halfSpan, 3.6, 0),
+			Color = crimson,
+			Material = Enum.Material.Marble,
+		}, gate)
+		uprightCylinder({
+			Name = "GatePillarCap",
+			Height = 0.4,
+			Diameter = 1.7,
+			CFrame = cf * CFrame.new(side * halfSpan, 7.4, 0),
+			Color = gold,
+			Material = Enum.Material.Metal,
+		}, gate)
+		local lantern = part({
+			Name = "GateLantern",
+			Size = Vector3.new(0.7, 0.9, 0.7),
+			CFrame = cf * CFrame.new(side * halfSpan, 8.05, 0),
+			Color = Color3.fromRGB(255, 214, 130),
+			Material = Enum.Material.Neon,
+		}, gate)
+		local glow = Instance.new("PointLight")
+		glow.Name = "GateLanternLight"
+		glow.Color = Color3.fromRGB(255, 214, 130)
+		glow.Brightness = 1.6
+		glow.Range = 10
+		glow.Parent = lantern
+	end
+	part({
+		Name = "GateLintel",
+		Size = Vector3.new(halfSpan * 2 + 1.8, 0.9, 1.2),
+		CFrame = cf * CFrame.new(0, 8.0, 0),
+		Color = gold,
+		Material = Enum.Material.Metal,
+	}, gate)
+	-- Double stage doors set just past the gate, behind the banner line.
+	for _, side in { -1, 1 } do
+		part({
+			Name = "GateDoor",
+			Size = Vector3.new(halfSpan - 0.4, 6.2, 0.3),
+			CFrame = cf * CFrame.new(side * (halfSpan - 0.4) / 2, 3.1, 0.9),
+			Color = Color3.fromRGB(92, 52, 30),
+			Material = Enum.Material.Wood,
+		}, gate)
+	end
+	local banner = part({
+		Name = "GateBanner",
+		Size = Vector3.new(halfSpan * 2 - 0.6, 2.6, 0.12),
+		CFrame = cf * CFrame.new(0, 6.2, -0.5),
+		Color = crimson,
+		Material = Enum.Material.Fabric,
+	}, gate)
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "GateBannerText"
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0
+		local text = Instance.new("TextLabel")
+		text.Size = UDim2.fromScale(1, 1)
+		text.BackgroundTransparency = 1
+		text.Font = Enum.Font.Bodoni
+		text.TextScaled = true
+		text.TextColor3 = gold
+		text.Text = "HOME BASE"
+		text.Parent = gui
+		gui.Parent = banner
+	end
+	gate.Parent = world
 end
 
 local function buildWorld(stageIndex: number)
@@ -714,14 +1221,17 @@ local function buildWorld(stageIndex: number)
 
 	local stage = Levels.Stages[stageIndex]
 	local theme = Levels.Themes[stage.Theme]
-	local minX, maxX, minZ, maxZ = Config.Bounds()
+	local board = Config.BoardFor(stage)
+	local minX, maxX, minZ, maxZ = Config.Bounds(stage)
 	local width = maxX - minX
 	local depth = maxZ - minZ
+	buildLighting(theme)
 
-	-- Raised platform side: the board sits about 0.8 studs above the sunken outer surround.
+	-- Raised platform side: the board sits 0.8 studs above OuterSurround (top -0.80).
+	-- Ground sits deep below OuterSurround (top -1.60) and FloorBase sits below Floor (top -0.25) so no ground layers are coplanar.
 	local platformColor = theme.Ground:Lerp(Color3.new(0, 0, 0), 0.25)
-	part({ Name = "Ground", Size = Vector3.new(width + 60, 2, depth + 60), Position = Vector3.new(0, -1.8, 0), Color = theme.Ground, Material = materialOf(theme.FloorMaterial) }, world)
-	part({ Name = "FloorBase", Size = Vector3.new(width + 1.2, 0.8, depth + 1.2), Position = Vector3.new(0, -0.6, 0), Color = platformColor, Material = Enum.Material.Concrete }, world)
+	part({ Name = "Ground", Size = Vector3.new(width + 60, 2, depth + 60), Position = Vector3.new(0, -2.6, 0), Color = theme.Ground, Material = materialOf(theme.FloorMaterial) }, world)
+	part({ Name = "FloorBase", Size = Vector3.new(width + 1.2, 0.8, depth + 1.2), Position = Vector3.new(0, -0.65, 0), Color = platformColor, Material = Enum.Material.Concrete }, world)
 	local floorMaterial = materialOf(theme.FloorMaterial)
 	if theme.Scenery == "lobby" then
 		floorMaterial = Enum.Material.Marble
@@ -730,33 +1240,37 @@ local function buildWorld(stageIndex: number)
 	elseif theme.Scenery == "stage" then
 		floorMaterial = Enum.Material.WoodPlanks
 	end
-	for col = 0, Config.Cols - 1 do
-		for row = 0, Config.Rows - 1 do
-			local c = Config.CellToWorld(col, row)
+	for col = 0, board.Cols - 1 do
+		for row = 0, board.Rows - 1 do
+			local c = Config.CellToWorld(col, row, stage)
 			part({ Name = "Floor", Size = Vector3.new(Config.Tile, 0.2, Config.Tile), Position = Vector3.new(c.X, -0.1, c.Z), Color = if (col + row) % 2 == 0 then theme.Floor else theme.FloorAlt, Material = floorMaterial }, world)
 		end
 	end
 
 	-- Path segments between waypoints, with round joints at corners.
+	-- Alternating segment top Y and distinct PathEdge / PathJoint heights eliminate corner z-fighting.
 	local waypoints = Config.Waypoints(stage)
 	for i = 1, #waypoints - 1 do
 		local a, b = waypoints[i], waypoints[i + 1]
 		local mid = (a + b) / 2
 		local len = (b - a).Magnitude
 		local cf = CFrame.lookAt(Vector3.new(mid.X, 0, mid.Z), Vector3.new(b.X, 0, b.Z))
-		part({ Name = "PathEdge", Size = Vector3.new(Config.PathWidth + 0.6, 0.2, len + 0.6), CFrame = cf + Vector3.new(0, 0.1, 0), Color = theme.PathEdge, Material = materialOf(theme.PathMaterial) }, world)
-		part({ Name = "Path", Size = Vector3.new(Config.PathWidth, Config.PathTop, len), CFrame = cf + Vector3.new(0, Config.PathTop / 2 + 0.01, 0), Color = theme.Path, Material = materialOf(theme.PathMaterial) }, world)
+		local edgeTop = 0.12 + (i % 2) * 0.03
+		local pathTopY = Config.PathTop + 0.02 + (i % 2) * 0.02
+		part({ Name = "PathEdge", Size = Vector3.new(Config.PathWidth + 0.6, edgeTop, len + 0.6), CFrame = cf + Vector3.new(0, edgeTop / 2, 0), Color = theme.PathEdge, Material = materialOf(theme.PathMaterial) }, world)
+		part({ Name = "Path", Size = Vector3.new(Config.PathWidth, pathTopY, len), CFrame = cf + Vector3.new(0, pathTopY / 2, 0), Color = theme.Path, Material = materialOf(theme.PathMaterial) }, world)
 	end
 	for i = 2, #waypoints - 1 do
 		local p = waypoints[i]
-		uprightCylinder({ Name = "PathJoint", Height = Config.PathTop, Diameter = Config.PathWidth, CFrame = CFrame.new(p.X, Config.PathTop / 2 + 0.01, p.Z), Color = theme.Path, Material = materialOf(theme.PathMaterial) }, world)
+		local jointTopY = Config.PathTop + 0.005
+		uprightCylinder({ Name = "PathJoint", Height = jointTopY, Diameter = Config.PathWidth, CFrame = CFrame.new(p.X, jointTopY / 2, p.Z), Color = theme.Path, Material = materialOf(theme.PathMaterial) }, world)
 	end
 
 	for i, cell in stage.Scenery do
-		buildScenery(theme.Scenery, Config.CellToWorld(cell[1], cell[2]), i)
+		buildScenery(theme.Scenery, Config.CellToWorld(cell[1], cell[2], stage), i)
 	end
 
-	if theme.Scenery == "garden" then
+	if theme.Scenery == "garden" or theme.Outdoor == true then
 		for _, t in { { minX - 5, minZ - 4, 1.2 }, { minX + 8, minZ - 6, 1 }, { maxX - 10, minZ - 6, 1.3 }, { minX - 6, maxZ + 4, 1.1 }, { minX + 14, maxZ + 6, 1.2 }, { maxX - 6, maxZ + 6, 1 } } do
 			buildTree(Vector3.new(t[1], -0.8, t[2]), t[3])
 		end
@@ -771,7 +1285,9 @@ local function buildWorld(stageIndex: number)
 
 	local last = waypoints[#waypoints]
 	local prev = waypoints[#waypoints - 1]
-	buildExit(theme, last, (last - prev).Unit)
+	buildExit(theme, last, (last - prev).Unit, stage)
+	buildTrackStartBeacon(waypoints)
+	buildHomeBaseGate(waypoints)
 
 	buildSurround(theme, minX, maxX, minZ, maxZ)
 	buildStageDetail(theme.Scenery, stage, minX, maxX, minZ, maxZ)
@@ -804,12 +1320,18 @@ local game_ = {
 	Singers = {} :: { any },
 	Shots = {} :: { any },
 	Effects = {} :: { any },
+	ToccataZones = {} :: { any },
+	AbilityCooldowns = {} :: { [string]: number },
+	CutoffBoostTimer = 0,
 	SelectedId = nil :: number?,
 	NextId = 1,
 	Toast = "",
 	ToastSeq = 0,
 	Dirty = true,
 	UnlockedStage = 1,
+	UnlockedCarolAct1 = 1,
+	-- Act II Movement 17 stays locked until Act I Movement 16 is cleared.
+	UnlockedCarolAct2 = Levels.CarolAct2Start - 1,
 	Cleared = {} :: { [number]: boolean },
 	AndyUnlocked = false,
 	UnlockAll = false,
@@ -820,17 +1342,54 @@ local game_ = {
 	WaveClearSeq = 0,
 	WaveClearGold = 0,
 	WaveClearTickets = 0,
+	TutorialGiftTickets = 0,
+	ClearTicketKind = "",
+	ClearTicketReward = 0,
+	Endless = false,
+	EndlessRound = 0,
+	StoryWaves = 0,
 	PullSeq = 0,
 	PullResults = {} :: { any },
 }
 
 local stage = Levels.Stages[1]
+local difficultyId = Config.DefaultDifficulty
+local waves: { any } = stage.Waves
+local function difficulty(): any
+	return Config.Difficulty(difficultyId)
+end
+local function mapTier(): any
+	return Config.MapTier(stage.MapTier)
+end
+local function stageBoard(): any
+	return Config.BoardFor(stage)
+end
+local function isStageUnlocked(index: number): boolean
+	if game_.UnlockAll then
+		return true
+	end
+	local st = Levels.Stages[index]
+	if not st then
+		return false
+	end
+	if st.Campaign == "carol_act1" then
+		return (st.MovementNumber or 1) <= game_.UnlockedCarolAct1
+	end
+	if st.Campaign == "carol_act2" then
+		return index <= game_.UnlockedCarolAct2
+	end
+	return index <= game_.UnlockedStage
+end
+local function refreshWaves()
+	waves = Levels.WavesFor(stage, difficulty())
+end
 local waypoints = Config.Waypoints(stage)
 local segmentLengths: { number } = {}
 local pathLength = 0
 
 local function rebuildPath()
 	stage = Levels.Stages[game_.StageIndex]
+	refreshWaves()
 	waypoints = Config.Waypoints(stage)
 	segmentLengths = {}
 	pathLength = 0
@@ -927,7 +1486,7 @@ end
 -- Notes
 --------------------------------------------------------------------------------
 
-local function buildNoteModel(def: any, style: string, id: number): (Model, BasePart, Frame, BillboardGui)
+local function buildNoteModel(def: any, style: string, id: number): (Model, BasePart, Frame, BillboardGui, TextLabel)
 	local model = Instance.new("Model")
 	model.Name = def.Name .. "Note"
 	model:SetAttribute("NoteId", id)
@@ -939,23 +1498,78 @@ local function buildNoteModel(def: any, style: string, id: number): (Model, Base
 	elseif style == "jazz" then
 		color = def.Color:Lerp(P.Jazz, 0.45)
 	end
-	local head = ball({ Name = "Head", Size = Vector3.new(s * 1.25, s * 0.8, s), Color = color }, model)
-	if style == "folk" then
-		head.Material = Enum.Material.Wood
-	elseif style == "jazz" then
-		head.Material = Enum.Material.Neon
+	local trait = def.Trait
+	local head: BasePart
+	if trait == "healer" then
+		head = part({ Name = "Head", Size = Vector3.new(s * 0.65, s * 1.5, s * 0.65), Color = color, Material = Enum.Material.SmoothPlastic }, model)
+		local bar = part({ Name = "RestBar", Size = Vector3.new(s * 1.1, s * 0.35, s * 0.5), Color = Color3.fromHex("#7bf0b8"), Material = Enum.Material.Neon }, model)
+		bar.CFrame = head.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(28))
+		weldTo(head, bar)
+	elseif trait == "splitter" then
+		head = part({ Name = "Head", Size = Vector3.new(s * 1.35, s * 0.95, s * 0.85), Color = color }, model)
+		local leftBar = part({ Name = "DivisiL", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
+		leftBar.CFrame = head.CFrame * CFrame.new(-s * 0.45, s * 0.8, 0)
+		weldTo(head, leftBar)
+		local rightBar = part({ Name = "DivisiR", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
+		rightBar.CFrame = head.CFrame * CFrame.new(s * 0.45, s * 0.8, 0)
+		weldTo(head, rightBar)
+		local beam = part({ Name = "DivisiBeam", Size = Vector3.new(s * 1.1, 0.32, 0.36), Color = Color3.fromHex("#b6a0ff"), Material = Enum.Material.Neon }, model)
+		beam.CFrame = head.CFrame * CFrame.new(0, s * 1.6, 0)
+		weldTo(head, beam)
+	elseif trait == "accelerator" then
+		head = part({ Name = "Head", Size = Vector3.new(s * 1.3, s * 0.75, s * 1.1), Color = color, Material = Enum.Material.Neon }, model)
+		local fin = part({ Name = "CrescendoFin", Size = Vector3.new(s * 1.4, 0.26, 0.45), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+		fin.CFrame = head.CFrame * CFrame.new(0, s * 0.6, 0) * CFrame.Angles(0, 0, math.rad(16))
+		weldTo(head, fin)
+	elseif trait == "boss" then
+		head = ball({ Name = "Head", Size = Vector3.new(s * 1.4, s * 1.1, s * 1.25), Color = color, Material = Enum.Material.SmoothPlastic }, model)
+		for _, sx in { -1, 1 } do
+			local pillar = part({ Name = "BossPillar", Size = Vector3.new(0.55, s * 1.8, 0.55), Color = Color3.fromHex("#4a0a16") }, model)
+			pillar.CFrame = head.CFrame * CFrame.new(sx * s * 0.72, s * 0.75, 0)
+			weldTo(head, pillar)
+		end
+		local crown = uprightCylinder({ Name = "BossCrown", Height = 0.45, Diameter = s * 1.25, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+		crown.CFrame = head.CFrame * CFrame.new(0, s * 1.45, 0) * CFrame.Angles(0, 0, math.rad(90))
+		weldTo(head, crown)
+	else
+		head = ball({ Name = "Head", Size = Vector3.new(s * 1.25, s * 0.8, s), Color = color }, model)
+		if style == "folk" then
+			head.Material = Enum.Material.Wood
+		elseif style == "jazz" or trait == "syncopated" then
+			head.Material = Enum.Material.Neon
+		end
+		head.CFrame = CFrame.Angles(0, math.rad(-20), math.rad(if trait == "syncopated" then 22 else -18))
+
+		local stem = part({ Name = "Stem", Size = Vector3.new(0.16, s * 2.3, 0.16), Color = color }, model)
+		stem.CFrame = head.CFrame * CFrame.new(s * 0.55, s * 1.15, 0)
+		weldTo(head, stem)
+
+		if def.Flag then
+			local flag = part({ Name = "Flag", Size = Vector3.new(0.14, s * 0.9, s * 0.55), Color = color }, model)
+			flag.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.9, s * 0.28) * CFrame.Angles(math.rad(20), 0, 0)
+			weldTo(head, flag)
+			if trait == "syncopated" then
+				local flag2 = part({ Name = "Flag2", Size = Vector3.new(0.14, s * 0.7, s * 0.5), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+				flag2.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.4, s * 0.26) * CFrame.Angles(math.rad(20), 0, 0)
+				weldTo(head, flag2)
+			end
+		end
+
+		if trait == "fermata" then
+			local ring = uprightCylinder({ Name = "FermataRing", Height = 0.2, Diameter = s * 1.85, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+			ring.Transparency = 0.85
+			ring.CFrame = head.CFrame * CFrame.new(0, s * 1.15, 0) * CFrame.Angles(0, 0, math.rad(90))
+			weldTo(head, ring)
+		end
 	end
-	head.CFrame = CFrame.Angles(0, math.rad(-20), math.rad(-18))
 	model.PrimaryPart = head
 
-	local stem = part({ Name = "Stem", Size = Vector3.new(0.16, s * 2.3, 0.16), Color = color }, model)
-	stem.CFrame = head.CFrame * CFrame.new(s * 0.55, s * 1.15, 0)
-	weldTo(head, stem)
-
-	if def.Flag then
-		local flag = part({ Name = "Flag", Size = Vector3.new(0.14, s * 0.9, s * 0.55), Color = color }, model)
-		flag.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.9, s * 0.28) * CFrame.Angles(math.rad(20), 0, 0)
-		weldTo(head, flag)
+	if trait == "stealth" then
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Transparency = 0.55
+			end
+		end
 	end
 
 	if style == "jazz" then
@@ -976,13 +1590,29 @@ local function buildNoteModel(def: any, style: string, id: number): (Model, Base
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HpBar"
-	gui.Size = UDim2.fromOffset(46, 7)
-	gui.StudsOffset = Vector3.new(0, s * 2.9, 0)
+	gui.Size = UDim2.fromOffset(if trait == "boss" then 96 else 64, if trait == "boss" then 30 else 24)
+	gui.StudsOffset = Vector3.new(0, s * 2.9 + 0.6, 0)
 	gui.AlwaysOnTop = true
-	gui.Enabled = false
+	gui.LightInfluence = 0
+	gui.Enabled = true
 	gui.Parent = head
+	-- Remaining HP number above every active note, readable from the top-down camera.
+	local hpText = Instance.new("TextLabel")
+	hpText.Name = "HpText"
+	hpText.Size = UDim2.new(1, 0, 0, if trait == "boss" then 20 else 16)
+	hpText.BackgroundTransparency = 1
+	hpText.Font = Enum.Font.GothamBlack
+	hpText.TextScaled = true
+	hpText.TextColor3 = Color3.fromRGB(255, 250, 236)
+	hpText.TextStrokeColor3 = Color3.fromRGB(20, 12, 8)
+	hpText.TextStrokeTransparency = 0.15
+	hpText.Text = ""
+	hpText.Parent = gui
 	local back = Instance.new("Frame")
-	back.Size = UDim2.fromScale(1, 1)
+	back.Name = "HpBack"
+	back.AnchorPoint = Vector2.new(0, 1)
+	back.Position = UDim2.fromScale(0, 1)
+	back.Size = UDim2.new(1, 0, 0, if trait == "boss" then 8 else 6)
 	back.BackgroundColor3 = Color3.fromRGB(30, 20, 14)
 	back.BorderSizePixel = 0
 	back.Parent = gui
@@ -993,37 +1623,77 @@ local function buildNoteModel(def: any, style: string, id: number): (Model, Base
 	fill.BorderSizePixel = 0
 	fill.Parent = back
 
-	return model, head, fill, gui
+	return model, head, fill, gui, hpText
 end
 
-local function spawnNote(kind: string, style: string)
+-- Formats remaining HP as "current/max" using whole numbers.
+local function formatNoteHp(hp: number, maxHp: number): string
+	return tostring(math.max(0, math.ceil(hp))) .. "/" .. tostring(math.max(1, math.ceil(maxHp)))
+end
+
+local function refreshNoteHp(note: any)
+	local frac = math.clamp(note.Hp / math.max(1, note.MaxHp), 0, 1)
+	note.HpFill.Size = UDim2.fromScale(frac, 1)
+	note.HpFill.BackgroundColor3 = if frac > 0.5 then Color3.fromRGB(111, 207, 90) elseif frac > 0.25 then P.Gold else P.Danger
+	if note.HpText then
+		note.HpText.Text = formatNoteHp(note.Hp, note.MaxHp)
+	end
+end
+
+local function spawnNote(kind: string, style: string, startDistance: number?)
 	local def = Config.Notes[kind]
 	if not def then
 		return
 	end
 	local id = newId()
-	local model, root, fill, gui = buildNoteModel(def, style, id)
+	local model, root, fill, gui, hpText = buildNoteModel(def, style, id)
+	local tier = mapTier()
+	local hpMult = difficulty().HpMult * (if tier then tier.HpMult else 1)
+	if game_.Endless then
+		hpMult *= Rules.EndlessScaling(game_.EndlessRound).HpMult
+	end
+	local hp = math.max(1, math.floor(def.Hp * hpMult + 0.5))
+	local dist0 = math.clamp(startDistance or 0, 0, math.max(0, pathLength - 0.1))
 	local note = {
 		Id = id,
+		Kind = kind,
 		Def = def,
 		Style = style,
-		Hp = def.Hp,
-		MaxHp = def.Hp,
-		Distance = 0,
+		Hp = hp,
+		MaxHp = hp,
+		Distance = dist0,
 		Alive = true,
 		Leaked = false,
 		SlowTimer = 0,
 		SlowMult = 1,
 		StunTimer = 0,
+		Age = 0,
+		HealTimer = 0,
+		CycleTimer = 0,
+		FermataPaused = false,
+		FermataTimer = 0,
+		FermataSurge = 0,
+		BeatTimer = 0,
+		Revealed = def.Trait ~= "stealth",
+		Phase66Done = false,
+		Phase33Done = false,
+		SilenceTimer = 0,
 		Model = model,
 		Root = root,
 		HpFill = fill,
 		HpGui = gui,
+		HpText = hpText,
+		HitSeq = 0,
 	}
-	local pos = pointAt(0)
+	refreshNoteHp(note)
+	note.HpGui.Enabled = note.Revealed
+	local pos = pointAt(dist0)
 	model:PivotTo(CFrame.new(pos + Vector3.new(0, def.Size * 0.5 + 0.1, 0)))
 	model.Parent = notesFolder
 	table.insert(game_.Notes, note)
+	if def.Boss then
+		game_.Dirty = true
+	end
 end
 
 local function applySlow(note: any, duration: number, mult: number)
@@ -1040,15 +1710,148 @@ local function applyStun(note: any, duration: number)
 	note.StunTimer = math.max(note.StunTimer, duration)
 end
 
+local function flatDist(a: Vector3, b: Vector3): number
+	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+end
+
+local function isRevealVoice(voice: string): boolean
+	local passive = (Config.Passives :: any)[voice]
+	return passive ~= nil and (passive.Id == "sight_reading" or passive.Id == "reveal")
+end
+
+local function isNoteRevealed(note: any): boolean
+	if note.Def.Trait ~= "stealth" then
+		return true
+	end
+	local np = note.Root.CFrame.Position
+	for _, singer in game_.Singers do
+		local reveals = isRevealVoice(singer.Voice) or singer.RevealGhost == true or (singer.Stats ~= nil and singer.Stats.RevealGhost == true)
+		if (singer.SilenceTimer or 0) <= 0 and reveals then
+			if flatDist(np, singer.Position) <= singer.Stats.Range then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 local function updateNotes(dt: number)
 	for _, note in game_.Notes do
 		if note.Alive then
+			local def = note.Def
+			local trait = def.Trait
+			note.Age += dt
+
 			local frozen = false
 			if note.StunTimer > 0 then
 				note.StunTimer -= dt
 				frozen = true
 			end
-			local speed = note.Def.Speed
+
+			-- Ghost stealth visibility toggle
+			if trait == "stealth" then
+				local rev = isNoteRevealed(note)
+				if rev ~= note.Revealed then
+					note.Revealed = rev
+					note.HpGui.Enabled = rev
+					local t = if rev then 0.15 else 0.55
+					for _, d in note.Model:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.Transparency = t
+						end
+					end
+				end
+			end
+
+			-- Rest note healer pulse
+			if trait == "healer" and not frozen then
+				note.HealTimer += dt
+				if note.HealTimer >= (def.HealInterval or 1.8) then
+					note.HealTimer = 0
+					local np = note.Root.CFrame.Position
+					local radius = def.HealRadius or 6
+					local frac = def.HealFraction or 0.12
+					ringEffect(np, radius, Color3.fromHex("#2fa876"), 0.4)
+					for _, other in game_.Notes do
+						if other.Alive and (other.Root.CFrame.Position - np).Magnitude <= radius then
+							local heal = math.max(1, math.floor(other.MaxHp * frac + 0.5))
+							other.Hp = math.min(other.MaxHp, other.Hp + heal)
+							refreshNoteHp(other)
+						end
+					end
+				end
+			end
+
+			-- Fermata armored pause & surge cycle
+			local speedMult = 1
+			if trait == "fermata" and not frozen then
+				if note.FermataPaused then
+					note.FermataTimer -= dt
+					speedMult = 0
+					if note.FermataTimer <= 0 then
+						note.FermataPaused = false
+						note.FermataSurge = def.SurgeTime or 1.2
+						local ring = note.Model:FindFirstChild("FermataRing")
+						if ring and ring:IsA("BasePart") then
+							ring.Transparency = 0.85
+						end
+					end
+				else
+					if note.FermataSurge > 0 then
+						note.FermataSurge -= dt
+						speedMult = def.SurgeMult or 1.35
+					end
+					note.CycleTimer += dt
+					if note.CycleTimer >= (def.CycleTime or 4.5) then
+						note.CycleTimer = 0
+						note.FermataPaused = true
+						note.FermataTimer = def.PauseTime or 1.5
+						speedMult = 0
+						local ring = note.Model:FindFirstChild("FermataRing")
+						if ring and ring:IsA("BasePart") then
+							ring.Transparency = 0.1
+						end
+					end
+				end
+			elseif trait == "accelerator" then
+				local alpha = math.clamp(note.Age / (def.RampTime or 8.0), 0, 1)
+				speedMult = (def.SpeedStart or 0.75) + ((def.SpeedMax or 2.1) - (def.SpeedStart or 0.75)) * alpha
+			elseif trait == "syncopated" then
+				local dashT = def.DashTime or 0.45
+				local restT = def.RestTime or 0.35
+				note.BeatTimer = (note.BeatTimer + dt) % (dashT + restT)
+				speedMult = if note.BeatTimer < dashT then (def.DashMult or 2.2) else 0.05
+			elseif trait == "boss" and not frozen then
+				note.SilenceTimer += dt
+				if note.SilenceTimer >= (def.SilenceInterval or 7.0) then
+					note.SilenceTimer = 0
+					local np = note.Root.CFrame.Position
+					local bestSinger: any = nil
+					local bestD = def.SilenceRadius or 14
+					for _, singer in game_.Singers do
+						if (singer.SilenceTimer or 0) <= 0 then
+							local d = flatDist(np, singer.Position)
+							if d <= bestD then
+								bestD = d
+								bestSinger = singer
+							end
+						end
+					end
+					if bestSinger then
+						bestSinger.SilenceTimer = def.SilenceDuration or 1.8
+						ringEffect(bestSinger.Position + Vector3.new(0, 1.5, 0), 2.8, Color3.fromRGB(110, 40, 150), 0.5)
+						floatText(bestSinger.Position + Vector3.new(0, 3.6, 0), "SILENCE", Color3.fromRGB(190, 120, 255))
+						game_.Dirty = true
+					end
+				end
+			end
+
+			local tier = mapTier()
+			local speedScale = difficulty().SpeedMult * (if tier then tier.SpeedMult else 1)
+			if game_.Endless then
+				speedScale *= Rules.EndlessScaling(game_.EndlessRound).SpeedMult
+			end
+			local speed = def.Speed * speedScale * speedMult
 			if note.SlowTimer > 0 then
 				note.SlowTimer -= dt
 				if note.SlowTimer <= 0 then
@@ -1066,8 +1869,8 @@ local function updateNotes(dt: number)
 				note.Leaked = true
 			else
 				local pos, dir = pointAt(note.Distance)
-				local bob = if frozen then 0 else math.sin(note.Distance * 1.6 + note.Id) * 0.12
-				local at = pos + Vector3.new(0, note.Def.Size * 0.5 + 0.1 + bob, 0)
+				local bob = if frozen or speedMult == 0 then 0 else math.sin(note.Distance * 1.6 + note.Id) * 0.12
+				local at = pos + Vector3.new(0, def.Size * 0.5 + 0.1 + bob, 0)
 				note.Model:PivotTo(CFrame.lookAt(at, at + dir))
 			end
 		end
@@ -1107,32 +1910,88 @@ local function harmonyAssists(from: any): (number, number)
 	return jazz, folk
 end
 
--- Applies damage with Jazz/Folk filtering. Returns true if damage landed.
-local function damageNote(note: any, amount: number, from: any): boolean
+-- Finds the placed troop that owns an activated ability so its damage is credited.
+local function abilityOwner(voices: { string }): any
+	for _, voice in voices do
+		for _, singer in game_.Singers do
+			if singer.Voice == voice then
+				return singer
+			end
+		end
+	end
+	return nil
+end
+
+-- Applies damage with Jazz/Folk/Fermata filtering. Returns true if damage landed.
+local function damageNote(note: any, amount: number, from: any, ignoreFilters: boolean?): boolean
 	if not note.Alive then
 		return false
 	end
-	local jazz, folk = harmonyAssists(from)
-	local filtered = Rules.FilterDamage(note.Style, amount, { JazzCapBonus = jazz, FolkAssist = folk })
-	if note.Style == "jazz" and amount > Rules.JazzCap + jazz then
-		floatText(notePosition(note), "CAP", P.GoldLight)
-	elseif note.Style == "folk" and filtered <= 0 and amount > 0 then
-		floatText(notePosition(note), "BLOCK", Color3.fromRGB(196, 150, 100))
-		return false
+	local filtered = amount
+	if not ignoreFilters then
+		local jazz, folk = harmonyAssists(from)
+		filtered = Rules.FilterDamage(note.Style, amount, { JazzCapBonus = jazz, FolkAssist = folk })
+		if note.Style == "jazz" and amount > Rules.JazzCap + jazz then
+			floatText(notePosition(note), "CAP", P.GoldLight)
+		elseif note.Style == "folk" and filtered <= 0 and amount > 0 then
+			floatText(notePosition(note), "BLOCK", Color3.fromRGB(196, 150, 100))
+			return false
+		end
+		if note.FermataPaused then
+			filtered *= (note.Def.ShieldMult or 0.5)
+		end
 	end
 	if filtered <= 0 then
 		return false
 	end
+	local hpBefore = note.Hp
 	note.Hp -= filtered
+	local dealt = math.min(filtered, math.max(0, hpBefore))
+	if from and dealt > 0 then
+		from.DamageDealt = (from.DamageDealt or 0) + dealt
+	end
+	if dealt > 0 then
+		-- Replicated hit info so each client can draw its own FX-settings-aware damage popup.
+		note.HitSeq = (note.HitSeq or 0) + 1
+		note.Model:SetAttribute("LastHit", dealt)
+		note.Model:SetAttribute("HitBy", if from then from.Id else 0)
+		note.Model:SetAttribute("HitSeq", note.HitSeq)
+	end
 	if note.Hp <= 0 then
 		note.Alive = false
-		game_.Gold += note.Def.Gold + altoGoldBonus()
+		local killGold = note.Def.Gold + altoGoldBonus()
+		if game_.Endless then
+			killGold = Rules.EndlessKillGold(killGold, game_.EndlessRound)
+		end
+		game_.Gold += killGold
+		if note.Def.Trait == "splitter" then
+			local hard = difficultyId == "hard" or difficultyId == "maestro"
+			local count = if hard then (note.Def.SplitCountHard or 3) else (note.Def.SplitCount or 2)
+			for i = 1, count do
+				spawnNote(note.Def.SplitKind or "eighth", "normal", math.max(0, note.Distance - 0.5 + (i - 1) * 0.4))
+			end
+		end
 		game_.Dirty = true
 	else
-		note.HpGui.Enabled = true
+		note.HpGui.Enabled = note.Revealed
+		refreshNoteHp(note)
 		local frac = math.clamp(note.Hp / note.MaxHp, 0, 1)
-		note.HpFill.Size = UDim2.fromScale(frac, 1)
-		note.HpFill.BackgroundColor3 = if frac > 0.5 then Color3.fromRGB(111, 207, 90) elseif frac > 0.25 then P.Gold else P.Danger
+		if note.Def.Boss then
+			if not note.Phase66Done and frac <= 0.66 then
+				note.Phase66Done = true
+				spawnNote("eighth", "normal", math.max(0, note.Distance - 0.4))
+				spawnNote("eighth", "normal", note.Distance)
+				spawnNote("divisi", "normal", math.max(0, note.Distance + 0.4))
+				ringEffect(notePosition(note), 4.5, P.Crimson, 0.45)
+			elseif not note.Phase33Done and frac <= 0.33 then
+				note.Phase33Done = true
+				spawnNote("eighth", "normal", math.max(0, note.Distance - 0.4))
+				spawnNote("eighth", "normal", note.Distance)
+				spawnNote("divisi", "normal", math.max(0, note.Distance + 0.4))
+				ringEffect(notePosition(note), 5.0, P.GoldLight, 0.45)
+			end
+			game_.Dirty = true
+		end
 	end
 	return true
 end
@@ -1178,9 +2037,6 @@ local function spawnShot(from: Vector3, target: any, shot: { [string]: any })
 	table.insert(game_.Shots, shot)
 end
 
-local function flatDist(a: Vector3, b: Vector3): number
-	return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
-end
 
 local function nearestOther(from: Vector3, seen: { [any]: boolean }, range: number, preferDifferent: boolean, fromNote: any): any
 	local best = nil
@@ -1188,7 +2044,7 @@ local function nearestOther(from: Vector3, seen: { [any]: boolean }, range: numb
 	local bestDiff = nil
 	local bestDiffD = range
 	for _, note in game_.Notes do
-		if note.Alive and not seen[note] then
+		if note.Alive and note.Revealed and not seen[note] then
 			local d = (notePosition(note) - from).Magnitude
 			if d <= bestD then
 				bestD = d
@@ -1255,6 +2111,15 @@ local function shotArrived(shot: any)
 		-- Baritone Foundation: knock Folk notes back along the path.
 		if (shot.KnockbackFolk or 0) > 0 and hit.Alive and hit.Style == "folk" then
 			hit.Distance = math.max(0, hit.Distance - shot.KnockbackFolk)
+		end
+		-- Beatboxer Tempo Lock: every 4th hit knocks target back along the path.
+		if from and from.Voice == "beatboxer" and hit.Alive then
+			from.ShotCount = (from.ShotCount or 0) + 1
+			if from.ShotCount % 4 == 0 then
+				local kb = if hit.Def.Boss then 0.4 else 1.2
+				hit.Distance = math.max(0, hit.Distance - kb)
+				floatText(notePosition(hit), "BEAT", Color3.fromRGB(160, 220, 255))
+			end
 		end
 	end
 
@@ -1348,6 +2213,7 @@ end
 
 local function refreshStats(singer: any)
 	singer.Stats = Config.Stats(singer.Voice, singer.Left, singer.Right)
+	singer.RevealGhost = singer.Stats.RevealGhost == true
 end
 
 local function sellValue(singer: any): number
@@ -1367,6 +2233,20 @@ local function damageMultiplier(singer: any): number
 	return mult
 end
 
+local function upgradeDiscountFor(singer: any): number
+	for _, other in game_.Singers do
+		if other ~= singer then
+			local passive = (Config.Passives :: any)[other.Voice]
+			if passive and passive.Id == "sight_reading" then
+				if flatDist(singer.Position, other.Position) <= Config.SightReadingRadius then
+					return Config.SightReadingDiscount
+				end
+			end
+		end
+	end
+	return 1
+end
+
 local function fireRateMultiplier(singer: any): number
 	local mult = 1
 	for _, other in game_.Singers do
@@ -1376,6 +2256,27 @@ local function fireRateMultiplier(singer: any): number
 			end
 		end
 	end
+	-- Quartet Synergy: +10% attack speed per unique nearby singer type (up to +40%).
+	local passive = (Config.Passives :: any)[singer.Voice]
+	if passive and passive.Id == "quartet" then
+		local seen: { [string]: boolean } = { [singer.Voice] = true }
+		local unique = 0
+		for _, other in game_.Singers do
+			if not seen[other.Voice] and flatDist(singer.Position, other.Position) <= singer.Stats.Range then
+				seen[other.Voice] = true
+				unique += 1
+			end
+		end
+		mult += math.min(0.40, unique * 0.10)
+	end
+	-- Drumroll: +12% attack speed per consecutive shot on the same note (up to +60%).
+	if passive and passive.Id == "drumroll" then
+		mult += math.min(0.60, (singer.DrumrollStacks or 0) * 0.12)
+	end
+	-- Cutoff active ability boost.
+	if game_.CutoffBoostTimer > 0 then
+		mult += 0.30
+	end
 	return mult
 end
 
@@ -1384,7 +2285,7 @@ local function pickTarget(singer: any): any
 	local bestScore = -math.huge
 	local range = singer.Stats.Range
 	for _, note in game_.Notes do
-		if note.Alive then
+		if note.Alive and note.Revealed then
 			local distance = flatDist(notePosition(note), singer.Position)
 			if distance <= range then
 				local score
@@ -1419,10 +2320,26 @@ local rankMultiplier: (string) -> number
 
 local function updateSingers(dt: number)
 	for _, singer in game_.Singers do
+		if (singer.SilenceTimer or 0) > 0 then
+			singer.SilenceTimer = math.max(0, singer.SilenceTimer - dt)
+			if singer.SilenceTimer <= 0 then
+				game_.Dirty = true
+			end
+			continue
+		end
 		singer.Cooldown -= dt
 		if singer.Cooldown <= 0 then
 			local target = pickTarget(singer)
 			if target then
+				local passive = (Config.Passives :: any)[singer.Voice]
+				if passive and passive.Id == "drumroll" then
+					if singer.LastTargetId == target.Id then
+						singer.DrumrollStacks = math.min(5, (singer.DrumrollStacks or 0) + 1)
+					else
+						singer.LastTargetId = target.Id
+						singer.DrumrollStacks = 0
+					end
+				end
 				local stats = singer.Stats
 				local dmg = stats.Damage * damageMultiplier(singer) * rankMultiplier(singer.Voice)
 				local splash = stats.Splash or 0
@@ -1525,7 +2442,13 @@ local function beginWave(): boolean
 		return false
 	end
 	game_.Started = true
-	local wave = stage.Waves[game_.WaveIndex]
+	local wave
+	if game_.Endless then
+		game_.EndlessRound += 1
+		wave = Rules.BuildEndlessWave(game_.EndlessRound)
+	else
+		wave = waves[game_.WaveIndex]
+	end
 	game_.Queue = flattenWave(wave)
 	game_.SpawnGap = wave.SpawnGap
 	game_.SpawnTimer = 0
@@ -1538,13 +2461,30 @@ end
 local function onStageCleared()
 	local idx = game_.StageIndex
 	game_.Cleared[idx] = true
-	if idx + 1 <= #Levels.Stages and game_.UnlockedStage < idx + 1 then
-		game_.UnlockedStage = idx + 1
-	end
-	if idx == #Levels.Stages and not game_.AndyUnlocked then
-		game_.AndyUnlocked = true
-		game_.AndyJustUnlocked = true
-		tutorialEvent("andy")
+	local st = Levels.Stages[idx]
+	if st and st.Campaign == "carol_act1" then
+		local nextMov = (st.MovementNumber or 1) + 1
+		if nextMov <= Levels.CarolAct1Count and game_.UnlockedCarolAct1 < nextMov then
+			game_.UnlockedCarolAct1 = nextMov
+		end
+		-- Clearing the Act I finale (Movement 16) opens Act II Movement 17.
+		if (st.MovementNumber or 1) >= Levels.CarolAct1Count and game_.UnlockedCarolAct2 < Levels.CarolAct2Start then
+			game_.UnlockedCarolAct2 = Levels.CarolAct2Start
+		end
+	elseif st and st.Campaign == "carol_act2" then
+		local maxAct2 = Levels.CarolAct2Start + Levels.CarolAct2Count - 1
+		if idx < maxAct2 and game_.UnlockedCarolAct2 < idx + 1 then
+			game_.UnlockedCarolAct2 = idx + 1
+		end
+	else
+		if idx + 1 <= Levels.PlaytestCount and game_.UnlockedStage < idx + 1 then
+			game_.UnlockedStage = idx + 1
+		end
+		if idx == Levels.PlaytestCount and not game_.AndyUnlocked then
+			game_.AndyUnlocked = true
+			game_.AndyJustUnlocked = true
+			tutorialEvent("andy")
+		end
 	end
 end
 
@@ -1562,14 +2502,43 @@ local function tickDirector(dt: number, rawDt: number)
 			local clearedWave = game_.WaveIndex
 			local bonus = Rules.WaveClearGold(clearedWave)
 			game_.Gold += bonus
-			game_.Profile.Tickets += Gacha.WaveClearTickets
 			game_.WaveClearGold = bonus
-			game_.WaveClearTickets = Gacha.WaveClearTickets
+			game_.WaveClearTickets = 0
 			game_.WaveClearSeq += 1
-			if game_.WaveIndex >= #stage.Waves then
+			if game_.Endless then
+				-- Endless never ends in victory: keep going until the notes take the Home Base.
+				game_.WaveIndex += 1
+				game_.Phase = "between"
+				if game_.Speed == 2 then
+					game_.AutoNext = true
+					game_.BetweenTimer = Rules.AutoNextDelay
+				else
+					game_.AutoNext = false
+					game_.BetweenTimer = 0
+				end
+			elseif game_.WaveIndex >= #waves then
 				game_.Phase = "won"
-				game_.Profile.Tickets += Gacha.VictoryTickets
-				game_.WaveClearTickets += Gacha.VictoryTickets
+				game_.StoryWaves = #waves
+				local clearedStage = Levels.Stages[game_.StageIndex]
+				local isTutorial = clearedStage ~= nil and (clearedStage.Campaign or "playtest") == "playtest"
+				local comboKey = Rules.ClearComboKey(if clearedStage then (clearedStage.Id or game_.StageIndex) else game_.StageIndex, difficultyId, game_.Modifiers)
+				if typeof(game_.Profile.ClearedCombos) ~= "table" then
+					game_.Profile.ClearedCombos = {}
+				end
+				local alreadyCleared = game_.Profile.ClearedCombos[comboKey] == true
+				local baseTickets = Config.MatchTicketReward(stage.MapTier or "easy", difficultyId)
+				local matchTickets, clearKind = Rules.ClearTicketAward(baseTickets, isTutorial, alreadyCleared)
+				game_.Profile.ClearedCombos[comboKey] = true
+				game_.Profile.Tickets += matchTickets
+				game_.WaveClearTickets = matchTickets
+				game_.ClearTicketKind = clearKind
+				game_.ClearTicketReward = matchTickets
+				game_.TutorialGiftTickets = 0
+				if isTutorial and game_.StageIndex == Levels.PlaytestCount and game_.Profile.TutorialGiftClaimed ~= true then
+					game_.Profile.TutorialGiftClaimed = true
+					game_.Profile.Tickets += Config.TUTORIAL_CLEAR_TICKET_GIFT
+					game_.TutorialGiftTickets = Config.TUTORIAL_CLEAR_TICKET_GIFT
+				end
 				onStageCleared()
 			else
 				game_.WaveIndex += 1
@@ -1621,6 +2590,12 @@ local function snapshot(): { [string]: any }
 			Range = singer.Stats.Range,
 			AuraRange = singer.Stats.AuraRange,
 			DamageMult = damageMultiplier(singer),
+			UpgradeDiscount = upgradeDiscountFor(singer),
+			Rarity = (Gacha.RarityOf(singer.Voice) or { Id = "ensemble" }).Id,
+			Silenced = (singer.SilenceTimer or 0) > 0,
+			RevealGhost = singer.RevealGhost == true,
+			DamageDealt = math.floor((singer.DamageDealt or 0) + 0.5),
+			RankMult = rankMultiplier(singer.Voice),
 		})
 	end
 	local unlocked = {}
@@ -1637,15 +2612,44 @@ local function snapshot(): { [string]: any }
 	for i = 1, #Levels.Stages do
 		cleared[i] = game_.Cleared[i] == true
 	end
+	local abilities = {}
+	for _, ab in Config.Abilities do
+		local placed = false
+		for _, singer in game_.Singers do
+			if table.find(ab.Voices, singer.Voice) then
+				placed = true
+				break
+			end
+		end
+		if placed then
+			local cd = math.max(0, game_.AbilityCooldowns[ab.Id] or 0)
+			table.insert(abilities, {
+				Id = ab.Id,
+				Name = ab.Name,
+				Cooldown = cd,
+				MaxCooldown = ab.Cooldown,
+				Ready = cd <= 0,
+				Color = ab.Color,
+			})
+		end
+	end
+	local boss: any = nil
+	for _, note in game_.Notes do
+		if note.Alive and note.Def.Boss then
+			boss = { Name = note.Def.Name, Hp = math.ceil(note.Hp), MaxHp = note.MaxHp }
+			break
+		end
+	end
 	return {
 		StageIndex = game_.StageIndex,
 		StageName = stage.Name,
 		StageCount = #Levels.Stages,
-		TotalWaves = #stage.Waves,
+		TotalWaves = #waves,
 		Gold = game_.Gold,
 		Lives = game_.Lives,
 		Phase = game_.Phase,
-		Wave = if game_.Started then math.min(game_.WaveIndex, #stage.Waves) else 0,
+		Wave = if game_.Started then math.min(game_.WaveIndex, #waves) else 0,
+		Difficulty = difficultyId,
 		BetweenTimer = math.max(0, game_.BetweenTimer),
 		AutoNext = game_.AutoNext,
 		Speed = game_.Speed,
@@ -1653,7 +2657,22 @@ local function snapshot(): { [string]: any }
 		SelectedId = game_.SelectedId,
 		Toast = game_.Toast,
 		ToastSeq = game_.ToastSeq,
-		UnlockedStage = if game_.UnlockAll then #Levels.Stages else game_.UnlockedStage,
+		UnlockedStage = if game_.UnlockAll then Levels.PlaytestCount else game_.UnlockedStage,
+		UnlockedCarolAct1 = if game_.UnlockAll then Levels.CarolAct1Count else game_.UnlockedCarolAct1,
+		UnlockedCarolAct2 = if game_.UnlockAll then (Levels.CarolAct2Start + Levels.CarolAct2Count - 1) else game_.UnlockedCarolAct2,
+		ClearTicketKind = game_.ClearTicketKind,
+		ClearTicketReward = game_.ClearTicketReward,
+		Endless = game_.Endless == true,
+		EndlessRound = game_.EndlessRound,
+		StoryWaves = if game_.StoryWaves > 0 then game_.StoryWaves else #waves,
+		EndlessHpMult = if game_.Endless then Rules.EndlessScaling(game_.EndlessRound).HpMult else 1,
+		EndlessSpeedMult = if game_.Endless then Rules.EndlessScaling(game_.EndlessRound).SpeedMult else 1,
+		EndlessEligible = game_.Phase == "won" and not game_.Endless and Rules.CanEnterEndless(stage),
+		Campaign = stage.Campaign or "playtest",
+		MapTier = stage.MapTier,
+		MovementNumber = stage.MovementNumber,
+		BoardCols = stageBoard().Cols,
+		BoardRows = stageBoard().Rows,
 		Cleared = cleared,
 		AndyUnlocked = game_.AndyUnlocked or game_.UnlockAll,
 		AndyJustUnlocked = game_.AndyJustUnlocked,
@@ -1671,8 +2690,12 @@ local function snapshot(): { [string]: any }
 		WaveClearSeq = game_.WaveClearSeq,
 		WaveClearGold = game_.WaveClearGold,
 		WaveClearTickets = game_.WaveClearTickets,
+		TutorialGiftTickets = game_.TutorialGiftTickets,
+		TutorialGiftClaimed = game_.Profile.TutorialGiftClaimed == true,
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
+		Abilities = abilities,
+		Boss = boss,
 	}
 end
 
@@ -1706,16 +2729,17 @@ local function onPlace(player: Player, voice: any, x: any, z: any)
 		toast(Rules.PlacementMessage("locked"))
 		return
 	end
-	local issue = Rules.PlacementIssue(Config.Board, stage, x, z, singerPositions())
+	local issue = Rules.PlacementIssue(stageBoard(), stage, x, z, singerPositions())
 	if issue then
 		toast(Rules.PlacementMessage(issue))
 		return
 	end
-	if game_.Gold < def.Cost then
+	if game_.Gold < Config.ScaledCost(def.Cost, difficultyId) then
 		toast("Not enough gold for " .. def.Name .. ".")
 		return
 	end
-	game_.Gold -= def.Cost
+	local placeCost = Config.ScaledCost(def.Cost, difficultyId)
+	game_.Gold -= placeCost
 	local id = newId()
 	local at = Vector3.new(x, Config.LawnTop, z)
 	local rig = SingerModels.Create(voice)
@@ -1731,11 +2755,12 @@ local function onPlace(player: Player, voice: any, x: any, z: any)
 		Left = 0,
 		Right = 0,
 		Targeting = def.DefaultTargeting,
-		Invested = def.Cost,
+		Invested = placeCost,
 		Cooldown = 0.2,
 		CrescendoStreak = 0,
 		Model = model,
 		Rig = rig,
+		DamageDealt = 0,
 		FaceYaw = nil,
 		Clock = math.random() * 3,
 		Stats = nil,
@@ -1762,7 +2787,9 @@ local function onUpgrade(player: Player, id: any, path: any)
 		return
 	end
 	local tier = if path == "left" then singer.Left else singer.Right
-	local cost = Config.UpgradeCost(path, tier) :: number
+	local rarity = Gacha.RarityOf(singer.Voice)
+	local baseCost = Config.UpgradeCost(path, tier, if rarity then rarity.Id else "ensemble") :: number
+	local cost = Config.ScaledCost(baseCost, difficultyId, upgradeDiscountFor(singer))
 	if game_.Gold < cost then
 		toast("Not enough gold for that upgrade.")
 		return
@@ -1850,6 +2877,9 @@ local function clearDynamic()
 	game_.Singers = {}
 	game_.Shots = {}
 	game_.Effects = {}
+	game_.ToccataZones = {}
+	game_.AbilityCooldowns = {}
+	game_.CutoffBoostTimer = 0
 end
 
 local function loadStage(index: number)
@@ -1857,10 +2887,17 @@ local function loadStage(index: number)
 	rebuildPath()
 	clearDynamic()
 	buildWorld(index)
-	game_.Gold = stage.Gold
-	game_.Lives = stage.Lives
+	local tier = mapTier()
+	game_.Gold = if tier and stage.Gold == nil then tier.StartGold else stage.Gold
+	game_.Lives = if tier and stage.Lives == nil then tier.Lives else stage.Lives
 	game_.Phase = "ready"
 	game_.WaveIndex = 1
+	game_.TutorialGiftTickets = 0
+	game_.ClearTicketKind = ""
+	game_.ClearTicketReward = 0
+	game_.Endless = false
+	game_.EndlessRound = 0
+	game_.StoryWaves = 0
 	game_.Started = false
 	game_.Queue = {}
 	game_.SpawnTimer = 0
@@ -1873,18 +2910,56 @@ local function loadStage(index: number)
 	game_.Dirty = true
 end
 
+-- Continue in Endless: resume a cleared eligible stage (the Insane rounds for now)
+-- with every placed singer, upgrade, gold and remaining life intact.
+local function onEnterEndless(_player: Player)
+	if game_.Phase ~= "won" or game_.Endless then
+		return
+	end
+	if not Rules.CanEnterEndless(stage) then
+		toast("Endless Mode is not available on this stage.")
+		return
+	end
+	game_.Endless = true
+	game_.EndlessRound = 0
+	if game_.StoryWaves <= 0 then
+		game_.StoryWaves = #waves
+	end
+	game_.Phase = "between"
+	game_.Queue = {}
+	game_.SpawnTimer = 0
+	game_.SelectedId = nil
+	-- Respect the normal between-round flow: 2x auto-continues, 1x waits for Start.
+	if game_.Speed == 2 then
+		game_.AutoNext = true
+		game_.BetweenTimer = Rules.AutoNextDelay
+	else
+		game_.AutoNext = false
+		game_.BetweenTimer = 0
+	end
+	toast("Endless Mode! The notes grow stronger every round.")
+	game_.Dirty = true
+end
+
 local function onRestart(player: Player)
 	loadStage(game_.StageIndex)
 end
 
-local function onSelectStage(player: Player, index: any)
+local function onSelectStage(player: Player, index: any, difficultyArg: any)
+	if typeof(difficultyArg) == "string" then
+		for _, d in Config.Difficulties do
+			if d.Id == difficultyArg then
+				difficultyId = difficultyArg
+			end
+		end
+	end
 	if typeof(index) ~= "number" or index ~= math.floor(index) then
 		return
 	end
 	if index < 1 or index > #Levels.Stages then
 		return
 	end
-	if not game_.UnlockAll and index > game_.UnlockedStage then
+	if not isStageUnlocked(index) then
 		toast("Clear the earlier stages to unlock this one.")
 		return
 	end
@@ -1958,7 +3033,123 @@ remote("RestartGame").OnServerEvent:Connect(onRestart)
 remote("SelectStage").OnServerEvent:Connect(onSelectStage)
 remote("SetUnlockAll").OnServerEvent:Connect(onUnlockAll)
 remote("PullAudition").OnServerEvent:Connect(onPull)
+local function abilityUnlocked(ab: any): boolean
+	for _, singer in game_.Singers do
+		if table.find(ab.Voices, singer.Voice) then
+			return true
+		end
+	end
+	return false
+end
+
+local function updateAbilities(dt: number)
+	if game_.CutoffBoostTimer > 0 then
+		game_.CutoffBoostTimer = math.max(0, game_.CutoffBoostTimer - dt)
+	end
+	for id, cd in game_.AbilityCooldowns do
+		if cd > 0 then
+			game_.AbilityCooldowns[id] = math.max(0, cd - dt)
+		end
+	end
+	for i = #game_.ToccataZones, 1, -1 do
+		local zone = game_.ToccataZones[i]
+		zone.Life -= dt
+		zone.PulseTimer -= dt
+		if zone.PulseTimer <= 0 then
+			zone.PulseTimer = zone.PulseInterval
+			ringEffect(zone.Position, zone.Radius, Color3.fromRGB(190, 96, 235), 0.35)
+			for _, note in game_.Notes do
+				if note.Alive and flatDist(notePosition(note), zone.Position) <= zone.Radius then
+					damageNote(note, zone.Damage, zone.Owner, false)
+				end
+			end
+		end
+		if zone.Life <= 0 then
+			if zone.Part and zone.Part.Parent then
+				zone.Part:Destroy()
+			end
+			table.remove(game_.ToccataZones, i)
+		end
+	end
+end
+
+local function onTriggerAbility(player: Player, abilityId: any)
+	if not isPlaying() or typeof(abilityId) ~= "string" then
+		return
+	end
+	local ab = Config.Ability(abilityId)
+	if not ab or not abilityUnlocked(ab) then
+		return
+	end
+	if (game_.AbilityCooldowns[ab.Id] or 0) > 0 then
+		return
+	end
+	game_.AbilityCooldowns[ab.Id] = ab.Cooldown
+	if ab.Id == "cutoff" then
+		game_.CutoffBoostTimer = ab.BoostDuration or 4.0
+		for _, note in game_.Notes do
+			if note.Alive then
+				applyStun(note, ab.FreezeDuration or 2.5)
+				ringEffect(notePosition(note), 2.5, P.Ice, 0.4)
+			end
+		end
+		toast("Cutoff! All notes frozen and choir boosted.")
+	elseif ab.Id == "high_c" then
+		for _, note in game_.Notes do
+			if note.Alive then
+				if note.FermataPaused then
+					note.FermataPaused = false
+					note.FermataTimer = 0
+					local ring = note.Model:FindFirstChild("FermataRing")
+					if ring and ring:IsA("BasePart") then
+						ring.Transparency = 0.85
+					end
+				end
+				ringEffect(notePosition(note), 3.2, P.GoldLight, 0.45)
+				damageNote(note, ab.Damage or 140, abilityOwner(ab.Voices), true)
+			end
+		end
+		toast("High C Shatter!")
+	elseif ab.Id == "toccata" then
+		local count = ab.ZoneCount or 3
+		local targets: { Vector3 } = {}
+		for _, note in game_.Notes do
+			if note.Alive and #targets < count then
+				table.insert(targets, notePosition(note))
+			end
+		end
+		while #targets < count do
+			local frac = (#targets + 1) / (count + 1)
+			table.insert(targets, (pointAt(pathLength * frac)))
+		end
+		for _, pos in targets do
+			local pad = uprightCylinder({
+				Name = "ToccataZone",
+				Height = 0.2,
+				Diameter = (ab.Radius or 5.5) * 2,
+				CFrame = CFrame.new(pos.X, Config.LawnTop + 0.14, pos.Z) * CFrame.Angles(0, 0, math.rad(90)),
+				Color = Color3.fromRGB(190, 96, 235),
+				Material = Enum.Material.Neon,
+				Transparency = 0.65,
+			}, fxFolder)
+			table.insert(game_.ToccataZones, {
+				Position = pos,
+				Radius = ab.Radius or 5.5,
+				Damage = ab.PulseDamage or 26,
+				PulseInterval = ab.PulseInterval or 0.5,
+				PulseTimer = 0,
+				Life = ab.Duration or 5.0,
+				Part = pad,
+				Owner = abilityOwner(ab.Voices),
+			})
+		end
+		toast("Toccata resonant chords active!")
+	end
+	game_.Dirty = true
+end
+
 remote("EquipLoadout").OnServerEvent:Connect(onEquip)
+remote("TriggerAbility").OnServerEvent:Connect(onTriggerAbility)
 getState.OnServerInvoke = function()
 	return snapshot()
 end
@@ -1974,6 +3165,7 @@ RunService.Heartbeat:Connect(function(rawDt)
 	local dt = math.min(rawDt, 0.1) * game_.Speed
 	if isPlaying() then
 		tickDirector(dt, math.min(rawDt, 0.1))
+		updateAbilities(dt)
 		updateSingers(dt)
 		updateShots(dt)
 		updateNotes(dt)
@@ -1999,3 +3191,58 @@ RunService.Heartbeat:Connect(function(rawDt)
 end)
 
 print("Parting Notes: tutorial stages 1 to 5 (Checkpoint 2) ready.")
+
+--------------------------------------------------------------------------------
+-- Audition Tickets for Robux (Developer Products)
+--------------------------------------------------------------------------------
+
+local processedReceipts: { [string]: boolean } = {}
+
+local function onBuyTickets(_player: Player, packId: any)
+	if typeof(packId) ~= "string" then
+		return
+	end
+	local pack = Config.TicketPackById(packId)
+	if not pack then
+		return
+	end
+	if typeof(pack.ProductId) == "number" and pack.ProductId > 0 then
+		local ok = pcall(function()
+			MarketplaceService:PromptProductPurchase(_player, pack.ProductId)
+		end)
+		if not ok then
+			toast("Could not open the Robux purchase prompt. Please try again.")
+		end
+	else
+		toast(Config.TICKETS_NOT_LINKED)
+	end
+end
+remote("BuyTickets").OnServerEvent:Connect(onBuyTickets)
+remote("EnterEndless").OnServerEvent:Connect(onEnterEndless)
+
+local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
+	local pack = Config.TicketPackByProductId(receiptInfo.ProductId)
+	if not pack then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local purchaseId = tostring(receiptInfo.PurchaseId)
+	if processedReceipts[purchaseId] then
+		-- Already granted this session: acknowledge again without granting twice.
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	local buyer = Players:GetPlayerByUserId(receiptInfo.PlayerId)
+	if not buyer then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	processedReceipts[purchaseId] = true
+	game_.Profile.Tickets += pack.Tickets
+	toast("Thank you! +" .. tostring(pack.Tickets) .. " Audition Tickets added.")
+	broadcast()
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+-- Bind the receipt handler (guarded so headless test harnesses without ProcessReceipt still load).
+pcall(function()
+	MarketplaceService.ProcessReceipt = processReceipt
+	_G.PNProcessReceipt = processReceipt
+end)

@@ -10,6 +10,15 @@
 -- The rig faces its local -Z, like every Roblox character.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Gacha: any = nil
+do
+	local ok, mod = pcall(function()
+		return require(ReplicatedStorage:WaitForChild("PartingNotes"):WaitForChild("Gacha"))
+	end)
+	if ok then
+		Gacha = mod
+	end
+end
 local Config = require(ReplicatedStorage:WaitForChild("PartingNotes"):WaitForChild("Config"))
 local P = Config.Palette
 
@@ -279,15 +288,47 @@ local function addClothing(model: Model, voice: string, spec: BodySpec)
 	pants.Parent = model
 end
 
-local function face(details: { Detail }, model: Model, s: number, skin: Color3, mouthW: number): BasePart
-	-- Eyes with tiny white highlights, on the front (-Z) of the head.
+local function face(details: { Detail }, model: Model, s: number, skin: Color3, mouthW: number, voice: string?): BasePart
+	local look: any = if voice then (Config.APPEARANCE :: any)[voice] else nil
+	local irisColor: Color3 = if look and look.EyeColor then look.EyeColor else EYE
+	local browColor: Color3 = if look and look.HairColor then look.HairColor else Color3.fromRGB(60, 40, 30)
+	-- Big Roblox-style eyes on the front (-Z) of the head: white sclera, colored iris, dark pupil, catchlight.
 	for _, sx in { -1, 1 } do
-		table.insert(details, { Part = ball("Eye", Vector3.new(0.2, 0.26, 0.1) * s, EYE, model), Body = "Head", Offset = CFrame.new(sx * 0.24 * s, 0.08 * s, -0.58 * s) })
-		table.insert(details, { Part = ball("EyeHighlight", Vector3.new(0.07, 0.07, 0.05) * s, Color3.new(1, 1, 1), model), Body = "Head", Offset = CFrame.new(sx * 0.24 * s + 0.04 * s, 0.13 * s, -0.63 * s) })
+		local side = if sx < 0 then "Left" else "Right"
+		local sclera = ball(side .. "Eye", Vector3.new(0.34, 0.4, 0.16) * s, Color3.new(1, 1, 1), model)
+		sclera.Material = Enum.Material.SmoothPlastic
+		table.insert(details, { Part = sclera, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.56 * s) })
+		local iris = ball(side .. "Iris", Vector3.new(0.22, 0.27, 0.1) * s, irisColor, model)
+		table.insert(details, { Part = iris, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.07 * s, -0.63 * s) })
+		local pupil = ball(side .. "Pupil", Vector3.new(0.11, 0.14, 0.06) * s, Color3.fromRGB(18, 14, 14), model)
+		table.insert(details, { Part = pupil, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.07 * s, -0.67 * s) })
+		local glint = ball(side .. "Catchlight", Vector3.new(0.08, 0.08, 0.05) * s, Color3.new(1, 1, 1), model)
+		glint.Material = Enum.Material.Neon
+		table.insert(details, { Part = glint, Body = "Head", Offset = CFrame.new(sx * 0.25 * s + 0.05 * s, 0.14 * s, -0.69 * s) })
+		-- Keep the old names too so anything looking for "Eye" still finds one.
+		sclera:SetAttribute("EyeBase", true)
 	end
-	-- Singing mouth: opens into an O while singing.
+	-- Expressive brows angled slightly toward the nose, in the hair color. Bass already has its own brows.
+	if voice ~= "bass" then
+		for _, sx in { -1, 1 } do
+			local side = if sx < 0 then "Left" else "Right"
+			local brow = block(side .. "Brow", Vector3.new(0.36, 0.08, 0.07) * s, browColor, model)
+			table.insert(details, { Part = brow, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.36 * s, -0.58 * s) * CFrame.Angles(0, 0, math.rad(sx * 8)) })
+		end
+	else
+		for _, d in details do
+			if d.Part.Name == "Eyebrow" then
+				d.Part.Name = "BassBrow"
+			end
+		end
+	end
+	-- Cheerful smile: a shallow curve made of a center and two raised corners. Opens into an O while singing.
 	local mouth = ball("Mouth", Vector3.new(mouthW, 0.08, 0.08) * s, MOUTH_COLOR, model)
 	table.insert(details, { Part = mouth, Body = "Head", Offset = CFrame.new(0, -0.3 * s, -0.6 * s) })
+	for _, sx in { -1, 1 } do
+		local corner = ball(if sx < 0 then "SmileLeft" else "SmileRight", Vector3.new(0.08, 0.07, 0.06) * s, MOUTH_COLOR, model)
+		table.insert(details, { Part = corner, Body = "Head", Offset = CFrame.new(sx * (mouthW / 2 + 0.02) * s, -0.26 * s, -0.59 * s) })
+	end
 	return mouth
 end
 
@@ -394,13 +435,15 @@ local function buildBassDetails(model: Model, s: number, details: { Detail })
 	table.insert(details, { Part = block("HairPart", Vector3.new(0.05, 0.1, 1.2) * s, Color3.fromRGB(120, 100, 84), model), Body = "Head", Offset = CFrame.new(-0.25 * s, 0.82 * s, 0) })
 	for _, sx in { -1, 1 } do
 		table.insert(details, { Part = block("Eyebrow", Vector3.new(0.34, 0.07, 0.06) * s, HAIR_BASS, model), Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.28 * s, -0.6 * s) * CFrame.Angles(0, 0, math.rad(sx * -6)) })
-		local rim = uprightCylinder("GlassRim", 0.05 * s, 0.46 * s, BRASS, model)
-		rim.Material = Enum.Material.Metal
-		-- Cylinder axis along local X after UPRIGHT; turn it to face forward.
-		table.insert(details, { Part = rim, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.64 * s) * CFrame.Angles(0, math.rad(90), 0) * UPRIGHT })
+		-- Open frame of four thin bars so the new eyes show through the glasses.
+		for _, edge in { { 0, 0.21, 0.46, 0.045 }, { 0, -0.21, 0.46, 0.045 }, { -0.21, 0, 0.045, 0.46 }, { 0.21, 0, 0.045, 0.46 } } do
+			local rim = block("GlassRim", Vector3.new(edge[3], edge[4], 0.04) * s, BRASS, model)
+			rim.Material = Enum.Material.Metal
+			table.insert(details, { Part = rim, Body = "Head", Offset = CFrame.new(sx * 0.25 * s + edge[1] * s, 0.08 * s + edge[2] * s, -0.72 * s) })
+		end
 		local lens = uprightCylinder("Lens", 0.02 * s, 0.4 * s, Color3.fromRGB(210, 230, 240), model)
 		lens.Transparency = 0.7
-		table.insert(details, { Part = lens, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.64 * s) * CFrame.Angles(0, math.rad(90), 0) * UPRIGHT })
+		table.insert(details, { Part = lens, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.64 * s) * UPRIGHT * CFrame.Angles(0, math.rad(90), 0) })
 		table.insert(details, { Part = block("GlassArm", Vector3.new(0.04, 0.04, 0.7) * s, BRASS, model), Body = "Head", Offset = CFrame.new(sx * 0.62 * s, 0.12 * s, -0.25 * s) })
 	end
 	table.insert(details, { Part = block("GlassBridge", Vector3.new(0.14, 0.04, 0.04) * s, BRASS, model), Body = "Head", Offset = CFrame.new(0, 0.1 * s, -0.66 * s) })
@@ -514,12 +557,15 @@ local function buildAndyDetails(model: Model, s: number, details: { Detail })
 	table.insert(details, { Part = ball("HairCap", Vector3.new(1.5, 0.85, 1.5) * s, Color3.fromRGB(60, 56, 58), model), Body = "Head", Offset = CFrame.new(0, 0.42 * s, 0.06 * s) })
 	for _, sx in { -1, 1 } do
 		table.insert(details, { Part = ball("SilverTemple", Vector3.new(0.22, 0.5, 0.9) * s, SILVER, model), Body = "Head", Offset = CFrame.new(sx * 0.66 * s, 0.18 * s, 0.05 * s) })
-		local rim = uprightCylinder("GlassRim", 0.05 * s, 0.44 * s, SILVER, model)
-		rim.Material = Enum.Material.Metal
-		table.insert(details, { Part = rim, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.64 * s) * CFrame.Angles(0, math.rad(90), 0) * UPRIGHT })
+		-- Open frame of four thin bars so the new eyes show through the glasses.
+		for _, edge in { { 0, 0.21, 0.46, 0.045 }, { 0, -0.21, 0.46, 0.045 }, { -0.21, 0, 0.045, 0.46 }, { 0.21, 0, 0.045, 0.46 } } do
+			local rim = block("GlassRim", Vector3.new(edge[3], edge[4], 0.04) * s, SILVER, model)
+			rim.Material = Enum.Material.Metal
+			table.insert(details, { Part = rim, Body = "Head", Offset = CFrame.new(sx * 0.25 * s + edge[1] * s, 0.08 * s + edge[2] * s, -0.72 * s) })
+		end
 		local lens = uprightCylinder("Lens", 0.02 * s, 0.38 * s, Color3.fromRGB(210, 230, 240), model)
 		lens.Transparency = 0.7
-		table.insert(details, { Part = lens, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.64 * s) * CFrame.Angles(0, math.rad(90), 0) * UPRIGHT })
+		table.insert(details, { Part = lens, Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.08 * s, -0.64 * s) * UPRIGHT * CFrame.Angles(0, math.rad(90), 0) })
 	end
 	table.insert(details, { Part = block("GlassBridge", Vector3.new(0.14, 0.04, 0.04) * s, SILVER, model), Body = "Head", Offset = CFrame.new(0, 0.1 * s, -0.66 * s) })
 	-- Conductor's baton in the right hand.
@@ -674,6 +720,364 @@ local VOICES: { [string]: VoiceLook } = {
 }
 
 
+
+-- Generic looks for the collectible characters added to reach 40. Driven by Config.APPEARANCE.
+local function addHair(details: { Detail }, model: Model, s: number, style: string, color: Color3)
+	if style == "bald" then
+		return
+	end
+	local capH = if style == "short" then 0.8 elseif style == "curly" then 1.2 else 1.0
+	table.insert(details, { Part = ball("HairCap", Vector3.new(1.5, capH, 1.5) * s, color, model), Body = "Head", Offset = CFrame.new(0, 0.4 * s, 0.08 * s) })
+	if style == "long" then
+		for _, sx in { -1, 1 } do
+			table.insert(details, { Part = ball("LongHair", Vector3.new(0.4, 1.5, 0.8) * s, color, model), Body = "Head", Offset = CFrame.new(sx * 0.68 * s, -0.35 * s, 0.15 * s) })
+		end
+		table.insert(details, { Part = ball("BackHair", Vector3.new(1.3, 1.6, 0.5) * s, color, model), Body = "Head", Offset = CFrame.new(0, -0.3 * s, 0.55 * s) })
+	elseif style == "bun" then
+		table.insert(details, { Part = ball("Bun", Vector3.new(0.75, 0.75, 0.75) * s, color, model), Body = "Head", Offset = CFrame.new(0, 0.95 * s, 0.35 * s) })
+	elseif style == "ponytail" then
+		table.insert(details, { Part = ball("Ponytail", Vector3.new(0.45, 1.3, 0.45) * s, color, model), Body = "Head", Offset = CFrame.new(0, 0.1 * s, 0.85 * s) * CFrame.Angles(math.rad(20), 0, 0) })
+	elseif style == "curly" then
+		for i = 0, 7 do
+			local a = i * math.pi / 4
+			table.insert(details, { Part = ball("Curl", Vector3.new(0.55, 0.55, 0.55) * s, color, model), Body = "Head", Offset = CFrame.new(math.sin(a) * 0.62 * s, 0.62 * s, math.cos(a) * 0.55 * s + 0.05 * s) })
+		end
+	elseif style == "mohawk" then
+		table.insert(details, { Part = block("Mohawk", Vector3.new(0.22, 0.6, 1.3) * s, color, model), Body = "Head", Offset = CFrame.new(0, 0.95 * s, 0.05 * s) })
+	end
+end
+
+local function addHat(details: { Detail }, model: Model, s: number, hat: string, accent: Color3)
+	if hat == "tophat" then
+		table.insert(details, { Part = uprightCylinder("HatBrim", 0.08 * s, 2.0 * s, Color3.fromRGB(24, 22, 24), model), Body = "Head", Offset = CFrame.new(0, 0.72 * s, 0) * UPRIGHT })
+		table.insert(details, { Part = uprightCylinder("TopHat", 0.9 * s, 1.3 * s, Color3.fromRGB(24, 22, 24), model), Body = "Head", Offset = CFrame.new(0, 1.2 * s, 0) * UPRIGHT })
+		table.insert(details, { Part = uprightCylinder("HatBand", 0.18 * s, 1.34 * s, accent, model), Body = "Head", Offset = CFrame.new(0, 0.86 * s, 0) * UPRIGHT })
+	elseif hat == "beret" then
+		table.insert(details, { Part = ball("Beret", Vector3.new(1.6, 0.45, 1.6) * s, accent, model), Body = "Head", Offset = CFrame.new(0.12 * s, 0.82 * s, 0.05 * s) * CFrame.Angles(0, 0, math.rad(-10)) })
+		table.insert(details, { Part = ball("BeretStem", Vector3.new(0.14, 0.2, 0.14) * s, accent, model), Body = "Head", Offset = CFrame.new(0.12 * s, 1.05 * s, 0.05 * s) })
+	elseif hat == "crown" or hat == "tiara" then
+		local n = if hat == "crown" then 8 else 5
+		local r = 0.62 * s
+		for i = 0, n - 1 do
+			local a = i * math.pi * 2 / n
+			if hat == "tiara" and math.cos(a) < -0.2 then
+				continue
+			end
+			local spike = block("CrownPoint", Vector3.new(0.12, if hat == "crown" then 0.4 else 0.3, 0.08) * s, P.GoldLight, model)
+			spike.Material = Enum.Material.Metal
+			table.insert(details, { Part = spike, Body = "Head", Offset = CFrame.new(math.sin(a) * r, 0.95 * s, -math.cos(a) * r) * CFrame.Angles(0, a, 0) })
+		end
+		local band = uprightCylinder("CrownBand", 0.12 * s, 1.3 * s, P.Gold, model)
+		band.Material = Enum.Material.Metal
+		table.insert(details, { Part = band, Body = "Head", Offset = CFrame.new(0, 0.78 * s, 0) * UPRIGHT })
+	elseif hat == "hood" then
+		table.insert(details, { Part = ball("Hood", Vector3.new(1.75, 1.6, 1.7) * s, accent, model), Body = "Head", Offset = CFrame.new(0, 0.2 * s, 0.2 * s) })
+	elseif hat == "headphones" then
+		for _, sx in { -1, 1 } do
+			local cup = uprightCylinder("HeadphoneCup", 0.22 * s, 0.6 * s, Color3.fromRGB(30, 30, 34), model)
+			table.insert(details, { Part = cup, Body = "Head", Offset = CFrame.new(sx * 0.72 * s, 0.05 * s, 0) * CFrame.Angles(0, 0, math.rad(90)) * UPRIGHT })
+		end
+		table.insert(details, { Part = block("HeadphoneBand", Vector3.new(1.5, 0.12, 0.18) * s, Color3.fromRGB(30, 30, 34), model), Body = "Head", Offset = CFrame.new(0, 0.78 * s, 0) })
+	elseif hat == "cap" then
+		table.insert(details, { Part = ball("Cap", Vector3.new(1.5, 0.7, 1.5) * s, accent, model), Body = "Head", Offset = CFrame.new(0, 0.62 * s, 0.05 * s) })
+		table.insert(details, { Part = block("CapBrim", Vector3.new(1.1, 0.08, 0.6) * s, accent, model), Body = "Head", Offset = CFrame.new(0, 0.5 * s, -0.85 * s) })
+	elseif hat == "headband" or hat == "bow" then
+		table.insert(details, { Part = uprightCylinder("Headband", 0.12 * s, 1.32 * s, accent, model), Body = "Head", Offset = CFrame.new(0, 0.5 * s, 0) * UPRIGHT })
+		if hat == "bow" then
+			for _, sx in { -1, 1 } do
+				table.insert(details, { Part = ball("BowLoop", Vector3.new(0.4, 0.3, 0.18) * s, accent, model), Body = "Head", Offset = CFrame.new(sx * 0.25 * s, 0.85 * s, -0.35 * s) })
+			end
+		end
+	elseif hat == "flower" then
+		for i = 0, 4 do
+			local a = i * math.pi * 2 / 5
+			table.insert(details, { Part = ball("FlowerPetal", Vector3.new(0.22, 0.22, 0.1) * s, accent, model), Body = "Head", Offset = CFrame.new(0.5 * s + math.cos(a) * 0.16 * s, 0.62 * s + math.sin(a) * 0.16 * s, -0.45 * s) })
+		end
+	end
+end
+
+local function addGlasses(details: { Detail }, model: Model, s: number, kind: string)
+	local rimColor = if kind == "sun" then Color3.fromRGB(20, 20, 22) else BRASS
+	for _, sx in { -1, 1 } do
+		-- Open square frame of four thin bars, so the eye stays visible through the middle.
+		local cx = sx * 0.25 * s
+		for _, edge in { { 0, 0.2, 0.44, 0.045 }, { 0, -0.2, 0.44, 0.045 }, { -0.2, 0, 0.045, 0.44 }, { 0.2, 0, 0.045, 0.44 } } do
+			local rim = block("GlassRim", Vector3.new(edge[3], edge[4], 0.04) * s, rimColor, model)
+			rim.Material = Enum.Material.Metal
+			table.insert(details, { Part = rim, Body = "Head", Offset = CFrame.new(cx + edge[1] * s, 0.08 * s + edge[2] * s, -0.72 * s) })
+		end
+		if kind == "sun" then
+			local lens = block("SunglassLens", Vector3.new(0.36, 0.36, 0.02) * s, Color3.fromRGB(30, 30, 36), model)
+			lens.Transparency = 0.55
+			table.insert(details, { Part = lens, Body = "Head", Offset = CFrame.new(cx, 0.08 * s, -0.72 * s) })
+		end
+	end
+	table.insert(details, { Part = block("GlassBridge", Vector3.new(0.14, 0.04, 0.04) * s, rimColor, model), Body = "Head", Offset = CFrame.new(0, 0.1 * s, -0.72 * s) })
+end
+
+local WOOD_PROP = Color3.fromRGB(120, 76, 40)
+
+local function prop(details: { Detail }, p: BasePart, offset: CFrame)
+	table.insert(details, { Part = p, Body = "ROOT_FIXED", Offset = offset })
+end
+
+local function addProp(details: { Detail }, model: Model, kind: string, accent: Color3, feetY: number)
+	local front = -1.7
+	if kind == "violin" or kind == "cello" then
+		local big = if kind == "cello" then 1.6 else 1
+		local body = block("StringBody", Vector3.new(0.7, 1.1, 0.25) * big, WOOD_PROP, model)
+		body.Material = Enum.Material.Wood
+		local y = feetY + (if kind == "cello" then 1.4 else 3.6)
+		prop(details, body, CFrame.new(1.25, y, -0.9) * CFrame.Angles(0, math.rad(-20), math.rad(if kind == "cello" then 0 else 50)))
+		local neck = block("StringNeck", Vector3.new(0.14, 1.0, 0.1) * big, Color3.fromRGB(40, 28, 20), model)
+		prop(details, neck, CFrame.new(1.25 + (if kind == "cello" then 0 else 0.6), y + 0.9 * big, -0.9) * CFrame.Angles(0, math.rad(-20), math.rad(if kind == "cello" then 0 else 50)))
+		if kind == "cello" then
+			prop(details, block("CelloPin", Vector3.new(0.06, 0.8, 0.06), BRASS, model), CFrame.new(1.25, feetY + 0.3, -0.9))
+		end
+	elseif kind == "harp" then
+		local frame1 = block("HarpPillar", Vector3.new(0.18, 4.2, 0.18), P.Gold, model)
+		prop(details, frame1, CFrame.new(1.7, feetY + 2.1, -0.6))
+		prop(details, block("HarpNeck", Vector3.new(0.2, 0.2, 2.2), P.Gold, model), CFrame.new(1.7, feetY + 4.1, 0.3) * CFrame.Angles(math.rad(-20), 0, 0))
+		prop(details, block("HarpBoard", Vector3.new(0.25, 4.0, 0.3), WOOD_PROP, model), CFrame.new(1.7, feetY + 2.0, 1.2) * CFrame.Angles(math.rad(18), 0, 0))
+		for i = 0, 5 do
+			prop(details, block("HarpString", Vector3.new(0.03, 3.2 - i * 0.3, 0.03), P.Cream, model), CFrame.new(1.7, feetY + 2.2, -0.3 + i * 0.25))
+		end
+	elseif kind == "horn" or kind == "trumpet" then
+		local len = if kind == "horn" then 1.8 else 1.6
+		local tube = uprightCylinder("BrassTube", len, 0.22, BRASS, model)
+		tube.Material = Enum.Material.Metal
+		prop(details, tube, CFrame.new(0.9, feetY + 3.4, -1.3) * CFrame.Angles(math.rad(90), 0, 0) * UPRIGHT)
+		local bell = uprightCylinder("BrassBell", 0.5, if kind == "horn" then 1.3 else 0.8, BRASS, model)
+		bell.Material = Enum.Material.Metal
+		prop(details, bell, CFrame.new(0.9, feetY + 3.4, -1.3 - len / 2) * UPRIGHT * CFrame.Angles(0, 0, 0))
+	elseif kind == "flute" or kind == "clarinet" then
+		local color = if kind == "flute" then SILVER else Color3.fromRGB(24, 22, 22)
+		local tube = block("WindTube", Vector3.new(2.2, 0.14, 0.14), color, model)
+		tube.Material = Enum.Material.Metal
+		prop(details, tube, CFrame.new(0.7, feetY + 3.9, -0.9) * CFrame.Angles(0, math.rad(if kind == "flute" then 0 else -60), math.rad(if kind == "flute" then 0 else -30)))
+	elseif kind == "timpani" or kind == "beatbox" then
+		local drum = uprightCylinder("Drum", 1.4, 2.2, if kind == "timpani" then BRASS else accent, model)
+		drum.Material = if kind == "timpani" then Enum.Material.Metal else Enum.Material.SmoothPlastic
+		prop(details, drum, CFrame.new(0, feetY + 0.7, front - 0.3) * UPRIGHT)
+		prop(details, uprightCylinder("DrumHead", 0.08, 2.1, P.Cream, model), CFrame.new(0, feetY + 1.42, front - 0.3) * UPRIGHT)
+	elseif kind == "organ" or kind == "harpsichord" or kind == "piano" then
+		local case = block("KeyboardCase", Vector3.new(3.2, if kind == "organ" then 3.6 else 1.0, 1.6), if kind == "harpsichord" then Color3.fromRGB(110, 40, 40) else Color3.fromRGB(30, 24, 22), model)
+		case.Material = Enum.Material.Wood
+		prop(details, case, CFrame.new(0, feetY + (if kind == "organ" then 1.8 else 2.4), front - 0.4))
+		prop(details, block("Keys", Vector3.new(2.8, 0.12, 0.5), P.Cream, model), CFrame.new(0, feetY + (if kind == "organ" then 2.6 else 2.95), front + 0.3))
+		if kind == "organ" then
+			for i = -2, 2 do
+				prop(details, uprightCylinder("OrganPipe", 2.4 + math.abs(i) * -0.3 + 0.6, 0.3, SILVER, model), CFrame.new(i * 0.5, feetY + 4.6, front - 0.9) * UPRIGHT)
+			end
+		end
+	elseif kind == "book" or kind == "score" or kind == "clipboard" then
+		local cover = block("Book", Vector3.new(1.3, 0.12, 0.9), if kind == "clipboard" then Color3.fromRGB(90, 60, 36) else accent, model)
+		prop(details, cover, CFrame.new(0.9, feetY + 3.0, -1.1) * CFrame.Angles(math.rad(-30), 0, 0))
+		prop(details, block("BookPages", Vector3.new(1.2, 0.06, 0.8), P.Cream, model), CFrame.new(0.9, feetY + 3.08, -1.1) * CFrame.Angles(math.rad(-30), 0, 0))
+	elseif kind == "baton" then
+		prop(details, block("Baton", Vector3.new(0.08, 0.08, 1.6), P.Cream, model), CFrame.new(1.3, feetY + 4.2, -0.6) * CFrame.Angles(math.rad(-40), 0, 0))
+	elseif kind == "mic" then
+		prop(details, uprightCylinder("MicStand", 3.4, 0.1, Color3.fromRGB(40, 40, 44), model), CFrame.new(0, feetY + 1.7, front) * UPRIGHT)
+		prop(details, ball("MicHead", Vector3.new(0.4, 0.5, 0.4), SILVER, model), CFrame.new(0, feetY + 3.6, front))
+	elseif kind == "lute" or kind == "guitar" then
+		local body = ball("LuteBody", Vector3.new(1.2, 1.4, 0.5), WOOD_PROP, model)
+		prop(details, body, CFrame.new(0.6, feetY + 2.6, -1.0) * CFrame.Angles(0, 0, math.rad(-30)))
+		prop(details, block("LuteNeck", Vector3.new(0.16, 1.4, 0.12), Color3.fromRGB(50, 34, 22), model), CFrame.new(1.2, feetY + 3.6, -1.0) * CFrame.Angles(0, 0, math.rad(-30)))
+	elseif kind == "scroll" then
+		local roll = uprightCylinder("Scroll", 1.6, 0.4, P.Parchment, model)
+		prop(details, roll, CFrame.new(1.1, feetY + 3.0, -0.9) * CFrame.Angles(0, 0, math.rad(90)))
+	end
+end
+
+local function addOutfitAccent(details: { Detail }, model: Model, s: number, kind: string, accent: Color3)
+	if kind == "scarf" then
+		table.insert(details, { Part = uprightCylinder("Scarf", 0.35 * s, 1.7 * s, accent, model), Body = "UpperTorso", Offset = CFrame.new(0, 0.85 * s, 0) * UPRIGHT })
+		table.insert(details, { Part = block("ScarfTail", Vector3.new(0.35, 1.2, 0.12) * s, accent, model), Body = "UpperTorso", Offset = CFrame.new(0.3 * s, 0.1 * s, -0.6 * s) })
+	elseif kind == "rose" then
+		table.insert(details, { Part = ball("RoseLapel", Vector3.new(0.3, 0.3, 0.16) * s, Color3.fromRGB(190, 30, 50), model), Body = "UpperTorso", Offset = CFrame.new(-0.55 * s, 0.45 * s, -0.55 * s) })
+	elseif kind == "bowtie" then
+		for _, sx in { -1, 1 } do
+			table.insert(details, { Part = block("BowTie", Vector3.new(0.3, 0.2, 0.1) * s, accent, model), Body = "UpperTorso", Offset = CFrame.new(sx * 0.18 * s, 0.8 * s, -0.55 * s) })
+		end
+	elseif kind == "stole" then
+		for _, sx in { -1, 1 } do
+			table.insert(details, { Part = block("Stole", Vector3.new(0.35, 2.0, 0.1) * s, accent, model), Body = "UpperTorso", Offset = CFrame.new(sx * 0.4 * s, -0.1 * s, -0.56 * s) })
+		end
+	end
+end
+
+local function genericDetails(voice: string): (Model, number, { Detail }) -> ()
+	return function(model: Model, s: number, details: { Detail })
+		local look: any = (Config.APPEARANCE :: any)[voice] or {}
+		local accent: Color3 = look.Accent or P.Gold
+		addHair(details, model, s, look.HairStyle or "short", look.HairColor or Color3.fromRGB(60, 40, 30))
+		addHat(details, model, s, look.HatStyle or "", accent)
+		if look.Glasses and look.Glasses ~= "" then
+			addGlasses(details, model, s, look.Glasses)
+		end
+		addOutfitAccent(details, model, s, look.OutfitAccent or "", accent)
+		addProp(details, model, look.PropType or "", accent, PLINTH_HEIGHT)
+	end
+end
+
+local function registerGenericVoices()
+	for _, id in Config.AllVoices do
+		if not VOICES[id] then
+			local look: any = (Config.APPEARANCE :: any)[id] or {}
+			local def: any = Config.Singers[id] or {}
+			local outfit: Color3 = look.Outfit or def.Color or P.Wine
+			VOICES[id] = {
+				Name = def.Name or id,
+				Scale = look.Scale or 1,
+				Width = look.Width or 1,
+				Skin = look.Skin or SKIN,
+				Torso = outfit,
+				Arms = look.Sleeves or outfit,
+				Legs = look.Legs or outfit:Lerp(Color3.new(0, 0, 0), 0.35),
+				Accent = look.Accent or P.Gold,
+				Resonance = look.Accent or P.GoldLight,
+				Flash = look.Accent or P.GoldLight,
+				MouthWidth = 0.26,
+				Details = genericDetails(id),
+			}
+		end
+	end
+end
+
+-- Richer shared outfit, hair and face detail for every singer (in-match rigs and
+-- Roster / Gacha viewport portraits both go through SingerModels.Create).
+local DETAIL_CREAM = Color3.fromRGB(246, 240, 226)
+local DETAIL_SOLE = Color3.fromRGB(28, 24, 22)
+local DETAIL_SHOE = Color3.fromRGB(46, 34, 28)
+local DETAIL_BLUSH = Color3.fromRGB(236, 140, 140)
+local CAROL_SINGERS: { [string]: boolean } = { cantor = true, gospel = true, madrigal = true, balladeer = true, choirmaster = true }
+
+local function addRichDetails(details: { Detail }, model: Model, s: number, w: number, voice: string)
+	local look: any = (Config.APPEARANCE :: any)[voice] or {}
+	local accent: Color3 = look.Accent or P.Gold
+	local hair: Color3 = look.HairColor or Color3.fromRGB(60, 40, 30)
+	local style: string = look.HairStyle or "short"
+	local rarity = if Gacha then (Gacha :: any).RarityOf(voice) else nil
+	local rarityId: string = if rarity then rarity.Id else "ensemble"
+	local fancy = rarityId == "principal" or rarityId == "maestro"
+	local trimmed = fancy or rarityId == "soloist"
+	local function add(part: BasePart, body: string, offset: CFrame)
+		part:SetAttribute("RichDetail", true)
+		table.insert(details, { Part = part, Body = body, Offset = offset })
+	end
+	local front = -0.5 * s
+
+	-- Tailored lapels: two angled panels opening from the collar.
+	for _, sx in { -1, 1 } do
+		local lapel = wedge(sideName(sx) .. "Lapel", Vector3.new(0.07 * s, 0.95 * s, 0.5 * s), accent:Lerp(Color3.new(0, 0, 0), 0.35), model)
+		add(lapel, "UpperTorso", CFrame.new(sx * 0.42 * w * s, 0.28 * s, front - 0.035 * s) * CFrame.Angles(0, if sx < 0 then math.pi else 0, 0))
+	end
+	-- Cream shirt front and collar points.
+	add(block("ShirtFront", Vector3.new(0.5 * s, 0.9 * s, 0.05 * s), DETAIL_CREAM, model), "UpperTorso", CFrame.new(0, 0.3 * s, front - 0.025 * s))
+	for _, sx in { -1, 1 } do
+		add(wedge(sideName(sx) .. "CollarPoint", Vector3.new(0.05 * s, 0.26 * s, 0.3 * s), DETAIL_CREAM, model), "UpperTorso", CFrame.new(sx * 0.2 * s, 0.66 * s, front - 0.03 * s) * CFrame.Angles(0, if sx < 0 then 0 else math.pi, 0))
+	end
+	-- Voice accent neckwear: bow tie for higher voices, necktie for lower voices.
+	local bow = voice == "soprano" or voice == "alto" or voice == "mezzo" or voice == "boysoprano" or voice == "countertenor" or voice == "primadonna" or voice == "falsettist"
+	if look.OutfitAccent ~= "bowtie" then
+		if bow then
+			for _, sx in { -1, 1 } do
+				add(block(sideName(sx) .. "BowWing", Vector3.new(0.22 * s, 0.16 * s, 0.06 * s), accent, model), "UpperTorso", CFrame.new(sx * 0.14 * s, 0.62 * s, front - 0.06 * s))
+			end
+			add(block("BowKnot", Vector3.new(0.09 * s, 0.12 * s, 0.07 * s), accent:Lerp(Color3.new(0, 0, 0), 0.25), model), "UpperTorso", CFrame.new(0, 0.62 * s, front - 0.065 * s))
+		else
+			add(block("TieKnot", Vector3.new(0.14 * s, 0.12 * s, 0.06 * s), accent, model), "UpperTorso", CFrame.new(0, 0.64 * s, front - 0.06 * s))
+			add(block("Necktie", Vector3.new(0.16 * s, 0.62 * s, 0.05 * s), accent, model), "UpperTorso", CFrame.new(0, 0.28 * s, front - 0.055 * s))
+		end
+	end
+	-- Gold buttons down the shirt front.
+	for i = 0, 2 do
+		local btn = ball("GoldButton", Vector3.new(0.09, 0.09, 0.05) * s, P.GoldLight, model)
+		btn.Material = Enum.Material.Metal
+		add(btn, "UpperTorso", CFrame.new(0.16 * s, (0.36 - i * 0.24) * s, front - 0.06 * s))
+	end
+	-- Sleeve cuffs.
+	for _, sx in { -1, 1 } do
+		local n = sideName(sx)
+		add(block(n .. "Cuff", Vector3.new(1.06, 0.16, 1.06) * s, DETAIL_CREAM, model), n .. "LowerArm", CFrame.new(0, -0.26 * s, 0))
+	end
+	-- Waist belt with a brass buckle.
+	add(block("WaistBelt", Vector3.new(2 * w + 0.06, 0.18, 1.06) * s, Color3.fromRGB(52, 34, 24), model), "LowerTorso", CFrame.new(0, 0.1 * s, 0))
+	local buckle = block("BeltBuckle", Vector3.new(0.26, 0.2, 0.05) * s, P.GoldLight, model)
+	buckle.Material = Enum.Material.Metal
+	add(buckle, "LowerTorso", CFrame.new(0, 0.1 * s, -0.55 * s))
+	-- Sculpted shoes with soles, attached to each foot.
+	for _, sx in { -1, 1 } do
+		local n = sideName(sx)
+		add(block(n .. "Shoe", Vector3.new(1.06, 0.26, 1.22) * s, DETAIL_SHOE, model), n .. "Foot", CFrame.new(0, -0.02 * s, -0.1 * s))
+		add(block(n .. "ShoeSole", Vector3.new(1.1, 0.07, 1.28) * s, DETAIL_SOLE, model), n .. "Foot", CFrame.new(0, -0.115 * s, -0.1 * s))
+	end
+
+	-- Hair layers matched to the style: bangs, side locks, and extra volume.
+	if style ~= "bald" then
+		for i, bx in { -0.3, 0, 0.3 } do
+			local bang = ball("Bang", Vector3.new(0.42, 0.3, 0.22) * s, hair, model)
+			add(bang, "Head", CFrame.new(bx * s, (if i == 2 then 0.5 else 0.54) * s, -0.6 * s))
+		end
+		if style == "short" or style == "curly" or style == "mohawk" then
+			for _, sx in { -1, 1 } do
+				add(ball(sideName(sx) .. "SideLock", Vector3.new(0.2, 0.55, 0.5) * s, hair, model), "Head", CFrame.new(sx * 0.66 * s, 0.12 * s, -0.12 * s))
+			end
+		end
+		if style == "long" or style == "ponytail" then
+			for _, sx in { -1, 1 } do
+				add(ball(sideName(sx) .. "FaceFramingLock", Vector3.new(0.22, 0.9, 0.3) * s, hair, model), "Head", CFrame.new(sx * 0.62 * s, -0.05 * s, -0.3 * s))
+			end
+		end
+		if style == "bun" then
+			add(ball("BunWrap", Vector3.new(0.86, 0.2, 0.86) * s, accent, model), "Head", CFrame.new(0, 0.78 * s, 0.35 * s))
+		elseif style == "curly" then
+			add(ball("CurlCrown", Vector3.new(0.6, 0.5, 0.6) * s, hair, model), "Head", CFrame.new(0, 0.95 * s, 0.05 * s))
+		elseif style == "ponytail" then
+			add(ball("PonytailTie", Vector3.new(0.5, 0.16, 0.5) * s, accent, model), "Head", CFrame.new(0, 0.42 * s, 0.72 * s))
+		end
+	end
+	-- Warm cheek blush.
+	for _, sx in { -1, 1 } do
+		local blush = ball(sideName(sx) .. "Blush", Vector3.new(0.2, 0.1, 0.05) * s, DETAIL_BLUSH, model)
+		blush.Transparency = 0.35
+		add(blush, "Head", CFrame.new(sx * 0.42 * s, -0.12 * s, -0.56 * s))
+	end
+
+	-- Rarity trim: gold collar trim for Soloist and up, epaulettes for Principal and Maestro.
+	if trimmed then
+		for _, sx in { -1, 1 } do
+			local trim = block(sideName(sx) .. "CollarTrim", Vector3.new(0.06, 0.5, 0.04) * s, P.GoldLight, model)
+			trim.Material = Enum.Material.Metal
+			add(trim, "UpperTorso", CFrame.new(sx * 0.62 * w * s, 0.42 * s, front - 0.075 * s) * CFrame.Angles(0, 0, math.rad(sx * 22)))
+		end
+	end
+	if fancy then
+		for _, sx in { -1, 1 } do
+			local ep = block(sideName(sx) .. "Epaulette", Vector3.new(0.7, 0.12, 0.8) * s, P.GoldLight, model)
+			ep.Material = Enum.Material.Metal
+			add(ep, sideName(sx) .. "UpperArm", CFrame.new(0, 0.36 * s, 0))
+			add(block(sideName(sx) .. "EpauletteFringe", Vector3.new(0.62, 0.16, 0.06) * s, P.Gold, model), sideName(sx) .. "UpperArm", CFrame.new(0, 0.24 * s, -0.4 * s))
+		end
+	end
+	-- Sheet music binder in the left hand for singers without a hand-held score.
+	local propKind = look.PropType or ""
+	if propKind ~= "score" and propKind ~= "book" then
+		add(block("MusicBinder", Vector3.new(0.7, 0.9, 0.08) * s, Color3.fromRGB(40, 36, 60), model), "LeftHand", CFrame.new(0, -0.1 * s, -0.56 * s) * CFrame.Angles(math.rad(-12), 0, 0))
+		add(block("MusicBinderPage", Vector3.new(0.6, 0.8, 0.02) * s, DETAIL_CREAM, model), "LeftHand", CFrame.new(0, -0.1 * s, -0.61 * s) * CFrame.Angles(math.rad(-12), 0, 0))
+	end
+	-- Seasonal Carol accents: a knit muffler and mittens.
+	if CAROL_SINGERS[voice] and look.OutfitAccent ~= "scarf" then
+		add(uprightCylinder("CarolMuffler", 0.3 * s, 1.6 * s, Color3.fromRGB(170, 32, 40), model), "UpperTorso", CFrame.new(0, 0.86 * s, 0) * UPRIGHT)
+		add(block("CarolMufflerTail", Vector3.new(0.32, 1.0, 0.1) * s, Color3.fromRGB(170, 32, 40), model), "UpperTorso", CFrame.new(-0.32 * s, 0.2 * s, front - 0.1 * s))
+	end
+	if CAROL_SINGERS[voice] then
+		for _, sx in { -1, 1 } do
+			add(ball(sideName(sx) .. "Mitten", Vector3.new(1.08, 0.36, 1.08) * s, Color3.fromRGB(40, 90, 60), model), sideName(sx) .. "Hand", CFrame.new())
+		end
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Public API
 --------------------------------------------------------------------------------
@@ -681,6 +1085,7 @@ local VOICES: { [string]: VoiceLook } = {
 -- Creates a singer rig. Options: Ghost = true for the placement preview.
 function SingerModels.Create(voice: string, options: { Ghost: boolean? }?): Rig
 	local ghost = options ~= nil and options.Ghost == true
+	registerGenericVoices()
 	if not VOICES[voice] then
 		voice = "soprano"
 	end
@@ -700,7 +1105,8 @@ function SingerModels.Create(voice: string, options: { Ghost: boolean? }?): Rig
 
 	local details: { Detail } = {}
 	look.Details(model, s, details)
-	local mouth: BasePart = face(details, model, s, spec.Skin, look.MouthWidth)
+	local mouth: BasePart = face(details, model, s, spec.Skin, look.MouthWidth, voice)
+	addRichDetails(details, model, s, look.Width, voice)
 
 	-- Concert riser plinth: layered walnut with a brushed brass rim and voice accent trim.
 	-- Placed so the feet stand on its top. It stays grounded while the body turns.

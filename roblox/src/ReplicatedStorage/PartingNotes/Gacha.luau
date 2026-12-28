@@ -6,10 +6,11 @@
 
 local Gacha = {}
 
-Gacha.StartTickets = 500
+Gacha.StartTickets = 0
 Gacha.PullCost = 100
 Gacha.FivePullCost = 450
-Gacha.WaveClearTickets = 15
+Gacha.WaveClearTickets = 0
+Gacha.WaveTicketReward = 0
 Gacha.VictoryTickets = 100
 Gacha.DuplicateRefund = 35
 Gacha.MaxRank = 5
@@ -38,6 +39,38 @@ Gacha.Characters = {
 	{ Id = "accompanist", Name = "Accompanist", Rarity = "principal", Core = false },
 	{ Id = "andy", Name = "Choir Andy", Rarity = "maestro", Core = true },
 	{ Id = "primadonna", Name = "Prima Donna", Rarity = "maestro", Core = false },
+	-- 31 collectible characters added to reach 40.
+	{ Id = "mezzo", Name = "Mezzo-Soprano", Rarity = "ensemble", Core = false },
+	{ Id = "frosh", Name = "Frosh Singer", Rarity = "ensemble", Core = false },
+	{ Id = "scholar", Name = "Choral Scholar", Rarity = "ensemble", Core = false },
+	{ Id = "boysoprano", Name = "Boy Soprano", Rarity = "ensemble", Core = false },
+	{ Id = "pageturner", Name = "Page Turner", Rarity = "ensemble", Core = false },
+	{ Id = "librarian", Name = "Music Librarian", Rarity = "ensemble", Core = false },
+	{ Id = "balladeer", Name = "Folk Balladeer", Rarity = "ensemble", Core = false },
+	{ Id = "madrigal", Name = "Madrigal Singer", Rarity = "ensemble", Core = false },
+	{ Id = "sectionleader", Name = "Section Leader", Rarity = "ensemble", Core = false },
+	{ Id = "scat", Name = "Scat Singer", Rarity = "ensemble", Core = false },
+	{ Id = "clarinetist", Name = "Clarinetist", Rarity = "ensemble", Core = false },
+	{ Id = "flutist", Name = "Flute Soloist", Rarity = "ensemble", Core = false },
+	{ Id = "lyrictenor", Name = "Lyric Tenor", Rarity = "soloist", Core = false },
+	{ Id = "beatboxer", Name = "Beatboxer", Rarity = "soloist", Core = false },
+	{ Id = "falsettist", Name = "Falsettist", Rarity = "soloist", Core = false },
+	{ Id = "gospel", Name = "Gospel Belter", Rarity = "soloist", Core = false },
+	{ Id = "barbershop", Name = "Barbershop Lead", Rarity = "soloist", Core = false },
+	{ Id = "cellist", Name = "Concert Cellist", Rarity = "soloist", Core = false },
+	{ Id = "violinist", Name = "First Violinist", Rarity = "soloist", Core = false },
+	{ Id = "trumpeter", Name = "Brass Trumpeter", Rarity = "soloist", Core = false },
+	{ Id = "stagemanager", Name = "Stage Manager", Rarity = "soloist", Core = false },
+	{ Id = "profundo", Name = "Basso Profundo", Rarity = "principal", Core = false },
+	{ Id = "cantor", Name = "Gregorian Cantor", Rarity = "principal", Core = false },
+	{ Id = "organist", Name = "Choir Organist", Rarity = "principal", Core = false },
+	{ Id = "harpsichordist", Name = "Harpsichordist", Rarity = "principal", Core = false },
+	{ Id = "harpist", Name = "Concert Harpist", Rarity = "principal", Core = false },
+	{ Id = "hornist", Name = "French Hornist", Rarity = "principal", Core = false },
+	{ Id = "timpanist", Name = "Timpanist", Rarity = "principal", Core = false },
+	{ Id = "concertmaster", Name = "Concertmaster", Rarity = "maestro", Core = false },
+	{ Id = "choirmaster", Name = "Choirmaster", Rarity = "maestro", Core = false },
+	{ Id = "grandorganist", Name = "Grand Organist", Rarity = "maestro", Core = false },
 }
 
 Gacha.DefaultLoadout = { "soprano", "alto", "tenor", "bass", "andy" }
@@ -50,6 +83,8 @@ export type Profile = {
 	SinceEpic: number,
 	Pulls: number,
 	Loadout: { string },
+	TutorialGiftClaimed: boolean,
+	ClearedCombos: { [string]: boolean },
 }
 
 function Gacha.RarityIndex(rarity: string): number
@@ -92,6 +127,8 @@ function Gacha.NewProfile(): Profile
 		SinceEpic = 0,
 		Pulls = 0,
 		Loadout = table.clone(Gacha.DefaultLoadout),
+		TutorialGiftClaimed = false,
+		ClearedCombos = {},
 	}
 end
 
