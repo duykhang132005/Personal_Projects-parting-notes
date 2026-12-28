@@ -16,6 +16,8 @@ local Config = require(pnFolder:WaitForChild("Config"))
 local Levels = require(pnFolder:WaitForChild("Levels"))
 local Rules = require(pnFolder:WaitForChild("Rules"))
 local SingerModels = require(pnFolder:WaitForChild("SingerModels"))
+local NoteModels = require(pnFolder:WaitForChild("NoteModels"))
+local Cosmetics = require(pnFolder:WaitForChild("Cosmetics"))
 local Gacha = require(pnFolder:WaitForChild("Gacha"))
 local P = Config.Palette
 
@@ -59,15 +61,6 @@ local function ball(props: { [string]: any }, parent: Instance?): Part
 	return part(props, parent)
 end
 
-local function weldTo(root: BasePart, piece: BasePart)
-	piece.Anchored = false
-	piece.Massless = true
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = root
-	weld.Part1 = piece
-	weld.Parent = piece
-end
-
 local function materialOf(name: string): Enum.Material
 	local ok, m = pcall(function()
 		return (Enum.Material :: any)[name]
@@ -101,6 +94,9 @@ local REMOTE_EVENTS = {
 	"StateUpdate",
 	"BuyTickets",
 	"EnterEndless",
+	"BuyCosmetic",
+	"EquipCosmetic",
+	"SetFavoriteSinger",
 }
 for _, name in REMOTE_EVENTS do
 	local ev = Instance.new("RemoteEvent")
@@ -1350,6 +1346,10 @@ local game_ = {
 	StoryWaves = 0,
 	PullSeq = 0,
 	PullResults = {} :: { any },
+	OwnedCosmetics = Cosmetics.NewOwned(),
+	EquippedCosmetics = Cosmetics.NewEquipped(),
+	FavoriteSinger = "soprano",
+	BestEndlessRound = 0,
 }
 
 local stage = Levels.Stages[1]
@@ -1492,106 +1492,16 @@ end
 --------------------------------------------------------------------------------
 
 local function buildNoteModel(def: any, style: string, id: number): (Model, BasePart, Frame, BillboardGui, TextLabel)
-	local model = Instance.new("Model")
-	model.Name = def.Name .. "Note"
-	model:SetAttribute("NoteId", id)
-
-	local s = def.Size
-	local color = def.Color
-	if style == "folk" then
-		color = def.Color:Lerp(P.Folk, 0.55)
-	elseif style == "jazz" then
-		color = def.Color:Lerp(P.Jazz, 0.45)
+	local kind = "quarter"
+	for key, noteDef in Config.Notes :: any do
+		if noteDef == def then
+			kind = key
+			break
+		end
 	end
+	local model, head = NoteModels.Create(kind, style, { Id = id, Display = false })
 	local trait = def.Trait
-	local head: BasePart
-	if trait == "healer" then
-		head = part({ Name = "Head", Size = Vector3.new(s * 0.65, s * 1.5, s * 0.65), Color = color, Material = Enum.Material.SmoothPlastic }, model)
-		local bar = part({ Name = "RestBar", Size = Vector3.new(s * 1.1, s * 0.35, s * 0.5), Color = Color3.fromHex("#7bf0b8"), Material = Enum.Material.Neon }, model)
-		bar.CFrame = head.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(28))
-		weldTo(head, bar)
-	elseif trait == "splitter" then
-		head = part({ Name = "Head", Size = Vector3.new(s * 1.35, s * 0.95, s * 0.85), Color = color }, model)
-		local leftBar = part({ Name = "DivisiL", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
-		leftBar.CFrame = head.CFrame * CFrame.new(-s * 0.45, s * 0.8, 0)
-		weldTo(head, leftBar)
-		local rightBar = part({ Name = "DivisiR", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
-		rightBar.CFrame = head.CFrame * CFrame.new(s * 0.45, s * 0.8, 0)
-		weldTo(head, rightBar)
-		local beam = part({ Name = "DivisiBeam", Size = Vector3.new(s * 1.1, 0.32, 0.36), Color = Color3.fromHex("#b6a0ff"), Material = Enum.Material.Neon }, model)
-		beam.CFrame = head.CFrame * CFrame.new(0, s * 1.6, 0)
-		weldTo(head, beam)
-	elseif trait == "accelerator" then
-		head = part({ Name = "Head", Size = Vector3.new(s * 1.3, s * 0.75, s * 1.1), Color = color, Material = Enum.Material.Neon }, model)
-		local fin = part({ Name = "CrescendoFin", Size = Vector3.new(s * 1.4, 0.26, 0.45), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-		fin.CFrame = head.CFrame * CFrame.new(0, s * 0.6, 0) * CFrame.Angles(0, 0, math.rad(16))
-		weldTo(head, fin)
-	elseif trait == "boss" then
-		head = ball({ Name = "Head", Size = Vector3.new(s * 1.4, s * 1.1, s * 1.25), Color = color, Material = Enum.Material.SmoothPlastic }, model)
-		for _, sx in { -1, 1 } do
-			local pillar = part({ Name = "BossPillar", Size = Vector3.new(0.55, s * 1.8, 0.55), Color = Color3.fromHex("#4a0a16") }, model)
-			pillar.CFrame = head.CFrame * CFrame.new(sx * s * 0.72, s * 0.75, 0)
-			weldTo(head, pillar)
-		end
-		local crown = uprightCylinder({ Name = "BossCrown", Height = 0.45, Diameter = s * 1.25, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-		crown.CFrame = head.CFrame * CFrame.new(0, s * 1.45, 0) * CFrame.Angles(0, 0, math.rad(90))
-		weldTo(head, crown)
-	else
-		head = ball({ Name = "Head", Size = Vector3.new(s * 1.25, s * 0.8, s), Color = color }, model)
-		if style == "folk" then
-			head.Material = Enum.Material.Wood
-		elseif style == "jazz" or trait == "syncopated" then
-			head.Material = Enum.Material.Neon
-		end
-		head.CFrame = CFrame.Angles(0, math.rad(-20), math.rad(if trait == "syncopated" then 22 else -18))
-
-		local stem = part({ Name = "Stem", Size = Vector3.new(0.16, s * 2.3, 0.16), Color = color }, model)
-		stem.CFrame = head.CFrame * CFrame.new(s * 0.55, s * 1.15, 0)
-		weldTo(head, stem)
-
-		if def.Flag then
-			local flag = part({ Name = "Flag", Size = Vector3.new(0.14, s * 0.9, s * 0.55), Color = color }, model)
-			flag.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.9, s * 0.28) * CFrame.Angles(math.rad(20), 0, 0)
-			weldTo(head, flag)
-			if trait == "syncopated" then
-				local flag2 = part({ Name = "Flag2", Size = Vector3.new(0.14, s * 0.7, s * 0.5), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-				flag2.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.4, s * 0.26) * CFrame.Angles(math.rad(20), 0, 0)
-				weldTo(head, flag2)
-			end
-		end
-
-		if trait == "fermata" then
-			local ring = uprightCylinder({ Name = "FermataRing", Height = 0.2, Diameter = s * 1.85, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-			ring.Transparency = 0.85
-			ring.CFrame = head.CFrame * CFrame.new(0, s * 1.15, 0) * CFrame.Angles(0, 0, math.rad(90))
-			weldTo(head, ring)
-		end
-	end
-	model.PrimaryPart = head
-
-	if trait == "stealth" then
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Transparency = 0.55
-			end
-		end
-	end
-
-	if style == "jazz" then
-		local sparkle = Instance.new("ParticleEmitter")
-		sparkle.Rate = 6
-		sparkle.Lifetime = NumberRange.new(0.4, 0.7)
-		sparkle.Speed = NumberRange.new(0.4, 1)
-		sparkle.Size = NumberSequence.new(0.22, 0)
-		sparkle.Color = ColorSequence.new(P.GoldLight, P.Jazz)
-		sparkle.LightEmission = 1
-		sparkle.Parent = head
-	elseif style == "folk" then
-		-- Armor band around the note head.
-		local band = uprightCylinder({ Name = "Armor", Height = 0.18, Diameter = s * 1.35, Color = Color3.fromRGB(90, 62, 38), Material = Enum.Material.Wood }, model)
-		band.CFrame = head.CFrame * CFrame.Angles(0, 0, math.rad(90))
-		weldTo(head, band)
-	end
+	local s = def.Size
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HpBar"
@@ -2452,6 +2362,9 @@ local function beginWave(): boolean
 	local wave
 	if game_.Endless then
 		game_.EndlessRound += 1
+		if game_.EndlessRound > game_.BestEndlessRound then
+			game_.BestEndlessRound = game_.EndlessRound
+		end
 		wave = Rules.BuildEndlessWave(game_.EndlessRound)
 	else
 		wave = waves[game_.WaveIndex]
@@ -2681,6 +2594,7 @@ local function snapshot(): { [string]: any }
 		BoardCols = stageBoard().Cols,
 		BoardRows = stageBoard().Rows,
 		Cleared = cleared,
+		ClearedCombos = table.clone(game_.Profile.ClearedCombos or {}),
 		AndyUnlocked = game_.AndyUnlocked or game_.UnlockAll,
 		AndyJustUnlocked = game_.AndyJustUnlocked,
 		UnlockAll = game_.UnlockAll,
@@ -2702,6 +2616,24 @@ local function snapshot(): { [string]: any }
 		TutorialComplete = tutorialDone(),
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
+		OwnedCosmetics = table.clone(game_.OwnedCosmetics),
+		EquippedCosmetics = table.clone(game_.EquippedCosmetics),
+		FavoriteSinger = game_.FavoriteSinger,
+		Stats = {
+			StagesCleared = (function()
+				local n = 0
+				for _, done in game_.Cleared do
+					if done then
+						n += 1
+					end
+				end
+				return n
+			end)(),
+			TotalStages = #Levels.Stages,
+			BestEndlessRound = game_.BestEndlessRound,
+			AuditionsPulled = game_.Profile.Pulls or 0,
+			CosmeticsOwned = Cosmetics.CountOwned(game_.OwnedCosmetics),
+		},
 		Abilities = abilities,
 		Boss = boss,
 	}
@@ -2980,6 +2912,11 @@ local function onSelectStage(player: Player, index: any, difficultyArg: any)
 end
 
 local function onUnlockAll(player: Player, value: any)
+	-- Live clients cannot toggle the dev unlock. The Lune harness calls this
+	-- handler with a plain table instead of a Player instance.
+	if typeof(player) ~= "table" then
+		return
+	end
 	game_.UnlockAll = value == true
 	if game_.UnlockAll then
 		game_.Profile.Tickets = math.max(game_.Profile.Tickets, Gacha.UnlockAllTickets)
@@ -3043,6 +2980,67 @@ rebuildPath()
 buildWorld(1)
 game_.Gold = stage.Gold
 game_.Lives = stage.Lives
+
+local function cosmeticCategory(category: any): string?
+	if category == "sfx" or category == "background" or category == "title" then
+		return category
+	end
+	return nil
+end
+
+local function onBuyCosmetic(player: Player, category: any, id: any)
+	local cat = cosmeticCategory(category)
+	if not cat or typeof(id) ~= "string" then
+		return
+	end
+	if not tutorialDone() then
+		toast("Complete Tutorial Stages 1 to 5 to unlock the Shop.")
+		return
+	end
+	local item = Cosmetics.Get(cat, id)
+	if not item then
+		return
+	end
+	if game_.OwnedCosmetics[id] then
+		toast("You already own " .. item.Name .. ".")
+		return
+	end
+	if game_.Profile.Tickets < item.Cost then
+		toast("Not enough Audition Tickets.")
+		return
+	end
+	game_.Profile.Tickets -= item.Cost
+	game_.OwnedCosmetics[id] = true
+	game_.EquippedCosmetics[Cosmetics.EquipKey[cat]] = id
+	game_.Dirty = true
+	toast(item.Name .. " purchased and equipped.")
+end
+
+local function onEquipCosmetic(player: Player, category: any, id: any)
+	local cat = cosmeticCategory(category)
+	if not cat or typeof(id) ~= "string" then
+		return
+	end
+	local item = Cosmetics.Get(cat, id)
+	if not item or not game_.OwnedCosmetics[id] then
+		toast("Buy that cosmetic first.")
+		return
+	end
+	game_.EquippedCosmetics[Cosmetics.EquipKey[cat]] = id
+	game_.Dirty = true
+end
+
+local function onSetFavoriteSinger(player: Player, singerId: any)
+	if typeof(singerId) ~= "string" or not Config.Singers[singerId] then
+		return
+	end
+	if not singerUnlocked(singerId) then
+		toast("Audition for that singer first.")
+		return
+	end
+	game_.FavoriteSinger = singerId
+	game_.Dirty = true
+end
 
 remote("PlaceSinger").OnServerEvent:Connect(onPlace)
 remote("UpgradeSinger").OnServerEvent:Connect(onUpgrade)
@@ -3244,6 +3242,9 @@ local function onBuyTickets(_player: Player, packId: any)
 end
 remote("BuyTickets").OnServerEvent:Connect(onBuyTickets)
 remote("EnterEndless").OnServerEvent:Connect(onEnterEndless)
+remote("BuyCosmetic").OnServerEvent:Connect(onBuyCosmetic)
+remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
+remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local pack = Config.TicketPackByProductId(receiptInfo.ProductId)

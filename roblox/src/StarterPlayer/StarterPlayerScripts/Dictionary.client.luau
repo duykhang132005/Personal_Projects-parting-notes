@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
 local Config = require(pnFolder:WaitForChild("Config"))
+local NoteModels = require(pnFolder:WaitForChild("NoteModels"))
 local P = Config.Palette
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -51,25 +52,14 @@ local function stroke(parent: Instance, color: Color3, thickness: number)
 end
 
 -- GameClient builds the HUD over several frames, so wait for each element by searching descendants.
-local function waitForDescendant(name: string, timeout: number): Instance?
-	local deadline = os.clock() + timeout
-	local found = gui:FindFirstChild(name, true)
-	while not found and os.clock() < deadline do
-		task.wait(0.1)
-		found = gui:FindFirstChild(name, true)
-	end
-	return found
-end
 
 --------------------------------------------------------------------------------
 -- Dictionary opener: the 4th Home screen mode card (GameClient names it HomeDictionary).
 -- The Guide moved into the Home header slot where this Dictionary button used to sit.
-local dictButton = waitForDescendant("HomeDictionary", 30)
-if dictButton and dictButton:IsA("GuiButton") then
-	dictButton:SetAttribute("Tip", "Enemy Dictionary: traits and weaknesses")
-else
-	warn("Parting Notes: HomeDictionary card not found; the Enemy Dictionary cannot be opened.")
-end
+-- The 3D Home Hub dictionary station fires this BindableEvent.
+local openDictionary = Instance.new("BindableEvent")
+openDictionary.Name = "OpenDictionary"
+openDictionary.Parent = gui
 
 -- Dictionary modal
 --------------------------------------------------------------------------------
@@ -208,16 +198,62 @@ for i, entry in Config.EnemyDictionary do
 	pad.PaddingLeft = UDim.new(0, 12)
 	pad.PaddingRight = UDim.new(0, 12)
 	pad.Parent = row
+	local rowMin = Instance.new("UISizeConstraint")
+	rowMin.MinSize = Vector2.new(0, 96)
+	rowMin.Parent = row
+	local portrait = Instance.new("ViewportFrame")
+	portrait.Name = "EnemyPortrait"
+	portrait.Position = UDim2.fromOffset(0, 0)
+	portrait.Size = UDim2.fromOffset(76, 76)
+	portrait.BackgroundColor3 = Color3.fromRGB(36, 24, 18)
+	portrait.BorderSizePixel = 0
+	portrait.Ambient = Color3.fromRGB(190, 170, 145)
+	portrait.LightColor = Color3.fromRGB(255, 226, 180)
+	portrait.LightDirection = Vector3.new(-0.6, -1, -0.8)
+	portrait.ZIndex = 64
+	portrait.Parent = row
+	corner(portrait, 8)
+	stroke(portrait, P.GoldMuted, 1)
+	local kind, style = NoteModels.ForDictionaryEntry(entry)
+	local world = Instance.new("WorldModel")
+	world.Name = "EnemyWorld"
+	world.Parent = portrait
+	local model = NoteModels.Create(kind, style, { Display = true })
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+		end
+	end
+	model.Parent = world
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 32
+	cam.Parent = portrait
+	portrait.CurrentCamera = cam
+	local cf, size = model:GetBoundingBox()
+	local center = cf.Position
+	local radius = math.max(size.X, size.Y, size.Z)
+	local dist = radius * 1.55 + 1.2
+	cam.CFrame = CFrame.lookAt(center + Vector3.new(radius * 0.35, radius * 0.25, -dist), center)
+
+	local body = frame({
+		Name = "EntryBody",
+		Position = UDim2.fromOffset(86, 0),
+		Size = UDim2.new(1, -86, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 64,
+	}, row)
 	local rowList = Instance.new("UIListLayout")
 	rowList.Padding = UDim.new(0, 4)
 	rowList.SortOrder = Enum.SortOrder.LayoutOrder
-	rowList.Parent = row
+	rowList.Parent = body
 	local head = frame({
 		Size = UDim2.new(1, 0, 0, 30),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 64,
-	}, row)
+	}, body)
 	local swatch = frame({
 		Name = "Swatch",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -262,7 +298,7 @@ for i, entry in Config.EnemyDictionary do
 		TextColor3 = P.Cream,
 		LayoutOrder = 2,
 		ZIndex = 64,
-	}, row)
+	}, body)
 	label({
 		Name = "EntryWeakness",
 		Size = UDim2.new(1, 0, 0, 0),
@@ -274,21 +310,19 @@ for i, entry in Config.EnemyDictionary do
 		TextColor3 = P.GoldLight,
 		LayoutOrder = 3,
 		ZIndex = 64,
-	}, row)
+	}, body)
 end
 
 local function setOpen(open: boolean)
 	overlay.Visible = open
 	gui:SetAttribute("DictionaryOpen", open)
 end
-if dictButton and dictButton:IsA("GuiButton") then
-	dictButton.Activated:Connect(function()
-		if gui:GetAttribute("TutorialComplete") == false then
-			return
-		end
-		setOpen(true)
-	end)
-end
+openDictionary.Event:Connect(function()
+	if gui:GetAttribute("TutorialComplete") == false then
+		return
+	end
+	setOpen(true)
+end)
 close.Activated:Connect(function()
 	setOpen(false)
 end)

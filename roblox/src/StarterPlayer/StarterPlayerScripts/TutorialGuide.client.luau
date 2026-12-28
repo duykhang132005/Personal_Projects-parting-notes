@@ -199,9 +199,19 @@ local function showLine()
 	dialogueText.Text = lines[lineIndex] or ""
 	nextButton.Text = if lineIndex >= #lines then "Got it" else "Next"
 end
+local function syncAndyOpen()
+	gui:SetAttribute("AndyGuideOpen", panel.Visible)
+end
+panel:GetPropertyChangedSignal("Visible"):Connect(syncAndyOpen)
+
 local function hide()
 	panel.Visible = false
 	currentKey = nil
+	syncAndyOpen()
+	local refreshHub = gui:FindFirstChild("RefreshHomeHub")
+	if refreshHub and refreshHub:IsA("BindableEvent") then
+		refreshHub:Fire()
+	end
 end
 local function startBeat(key: string, beatLines: { string }?)
 	if not beatLines or #beatLines == 0 or dismissed[key] then

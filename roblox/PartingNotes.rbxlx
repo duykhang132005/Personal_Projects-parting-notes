@@ -927,7 +927,7 @@ Config.TutorialDialogue = {
 	Badge = "Choir Companion",
 	HomeWelcome = {
 		"Welcome to Parting Notes! I am Choir Andy, your rehearsal companion.",
-		"Click Play Stages to start the 5-stage Tutorial first. Auditions, Roster, Dictionary, Guide, and A Christmas Carol unlock as soon as you finish Stage 5.",
+		"Click the glowing center stage podium, Play Story, to start the 5-stage Tutorial first. Auditions, Roster, Dictionary, Guide, and A Christmas Carol unlock as soon as you finish Stage 5.",
 		"Clearing all 5 tutorial stages also earns you a +450 Audition Tickets gift so you can roll your first singers!",
 	},
 	Stages = {
@@ -965,6 +965,112 @@ return Config
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Cosmetics</string>
+          <string name="Source"><![CDATA[-- Ticket cosmetics catalog: SFX themes, home stage backgrounds, and profile titles.
+-- Each category has a free default that every player owns and equips at the start.
+
+local Cosmetics = {}
+
+Cosmetics.Categories = { "sfx", "background", "title" }
+
+Cosmetics.EquipKey = {
+	sfx = "Sfx",
+	background = "Background",
+	title = "Title",
+}
+
+Cosmetics.Defaults = {
+	Sfx = "classic_choir",
+	Background = "sanders_crimson",
+	Title = "first_year",
+}
+
+-- SFX profiles reshape the existing uploaded clips: playback speed, volume, a harmonic
+-- layer (second voice at LayerSpeed), and an echo (delayed quieter repeat).
+Cosmetics.Items = {
+	sfx = {
+		{ Id = "classic_choir", Name = "Classic Choir", Cost = 0, Default = true, Description = "The natural choir sound.", Color = { 122, 18, 38 }, Speed = 1, Volume = 1, LayerSpeed = 0, LayerVolume = 0, EchoDelay = 0, EchoVolume = 0 },
+		{ Id = "baroque_harpsichord", Name = "Baroque Pluck", Cost = 150, Description = "Bright, crisp, higher register.", Color = { 214, 170, 70 }, Speed = 1.28, Volume = 0.95, LayerSpeed = 0, LayerVolume = 0, EchoDelay = 0, EchoVolume = 0 },
+		{ Id = "cathedral_organ", Name = "Cathedral Organ", Cost = 250, Description = "Deep warm lower register with a harmonic layer.", Color = { 92, 58, 120 }, Speed = 0.78, Volume = 1, LayerSpeed = 0.52, LayerVolume = 0.45, EchoDelay = 0.08, EchoVolume = 0.22 },
+		{ Id = "jazz_lounge", Name = "Jazz Lounge", Cost = 350, Description = "Punchy mid-register swing feel.", Color = { 150, 80, 200 }, Speed = 1.08, Volume = 1.05, LayerSpeed = 1.5, LayerVolume = 0.28, EchoDelay = 0.14, EchoVolume = 0.18 },
+		{ Id = "golden_maestro", Name = "Golden Maestro", Cost = 500, Description = "Sparkling dual-tone fanfare chime.", Color = { 232, 197, 71 }, Speed = 1.16, Volume = 1, LayerSpeed = 1.74, LayerVolume = 0.5, EchoDelay = 0.2, EchoVolume = 0.3 },
+	},
+	background = {
+		{ Id = "sanders_crimson", Name = "Sanders Crimson", Cost = 0, Default = true, Description = "Classic crimson curtains and warm gold.", Color = { 122, 18, 38 }, Curtain = { 122, 18, 38 }, CurtainAlt = { 92, 12, 28 }, Backdrop = { 28, 12, 16 }, Floor = { 34, 20, 16 }, Accent = { 222, 180, 80 }, Light = { 255, 214, 150 }, Beam = { 255, 220, 150 }, BeamTransparency = 0.88 },
+		{ Id = "winter_carol", Name = "Winter Carol", Cost = 200, Description = "Frosty midnight blue, silver-gold lights, winter glow.", Color = { 46, 78, 128 }, Curtain = { 28, 48, 92 }, CurtainAlt = { 18, 32, 68 }, Backdrop = { 12, 20, 40 }, Floor = { 28, 36, 52 }, Accent = { 214, 224, 236 }, Light = { 210, 226, 255 }, Beam = { 196, 216, 255 }, BeamTransparency = 0.82 },
+		{ Id = "sunset_yard", Name = "Harvard Yard Sunset", Cost = 300, Description = "Warm amber and rose twilight hall.", Color = { 196, 104, 62 }, Curtain = { 150, 62, 58 }, CurtainAlt = { 112, 42, 48 }, Backdrop = { 62, 28, 32 }, Floor = { 58, 32, 24 }, Accent = { 240, 176, 96 }, Light = { 255, 176, 112 }, Beam = { 255, 168, 120 }, BeamTransparency = 0.84 },
+		{ Id = "midnight_encore", Name = "Midnight Encore", Cost = 450, Description = "Deep indigo, dramatic spotlight beams, royal gold.", Color = { 36, 32, 88 }, Curtain = { 28, 24, 72 }, CurtainAlt = { 16, 14, 48 }, Backdrop = { 8, 8, 24 }, Floor = { 16, 14, 32 }, Accent = { 232, 197, 71 }, Light = { 255, 220, 140 }, Beam = { 255, 214, 120 }, BeamTransparency = 0.72 },
+	},
+	title = {
+		{ Id = "first_year", Name = "First-Year Chorister", Cost = 0, Default = true, Description = "Where every chorister begins.", Color = { 196, 184, 154 } },
+		{ Id = "section_leader", Name = "Section Leader", Cost = 100, Description = "Lead your section with confidence.", Color = { 90, 150, 110 } },
+		{ Id = "featured_soloist", Name = "Featured Soloist", Cost = 200, Description = "A featured voice of the concert.", Color = { 90, 130, 190 } },
+		{ Id = "glee_veteran", Name = "Glee Club Veteran", Cost = 350, Description = "Seasoned by many concerts.", Color = { 150, 80, 160 } },
+		{ Id = "grand_maestro", Name = "Grand Maestro", Cost = 600, Description = "The highest honor of the hall.", Color = { 222, 180, 80 } },
+	},
+}
+
+function Cosmetics.Get(category: string, id: string): any
+	local list = Cosmetics.Items[category]
+	if not list then
+		return nil
+	end
+	for _, item in list do
+		if item.Id == id then
+			return item
+		end
+	end
+	return nil
+end
+
+function Cosmetics.Color(rgb: { number }?): Color3
+	if not rgb then
+		return Color3.fromRGB(222, 180, 80)
+	end
+	return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+end
+
+function Cosmetics.NewOwned(): { [string]: boolean }
+	local owned = {}
+	for _, category in Cosmetics.Categories do
+		for _, item in Cosmetics.Items[category] do
+			if item.Default then
+				owned[item.Id] = true
+			end
+		end
+	end
+	return owned
+end
+
+function Cosmetics.NewEquipped(): { [string]: string }
+	return {
+		Sfx = Cosmetics.Defaults.Sfx,
+		Background = Cosmetics.Defaults.Background,
+		Title = Cosmetics.Defaults.Title,
+	}
+end
+
+function Cosmetics.CountOwned(owned: { [string]: boolean }?): number
+	local n = 0
+	if not owned then
+		return 0
+	end
+	for _, category in Cosmetics.Categories do
+		for _, item in Cosmetics.Items[category] do
+			if owned[item.Id] then
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+return Cosmetics
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
         <Properties>
           <string name="Name">Gacha</string>
           <string name="Source"><![CDATA[--!strict
@@ -1267,7 +1373,7 @@ return Gacha
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="6">
         <Properties>
           <string name="Name">Levels</string>
           <string name="Source"><![CDATA[--!strict
@@ -2928,7 +3034,7 @@ return Levels
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">Music</string>
           <string name="Source"><![CDATA[--!strict
@@ -3165,7 +3271,206 @@ return Music
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
+        <Properties>
+          <string name="Name">NoteModels</string>
+          <string name="Source"><![CDATA[-- Shared 3D musical-note enemy models.
+-- Used by the live server notes, the title splash formation, and the Enemy Dictionary portraits
+-- so every enemy note looks the same. Display models keep every part Anchored.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("PartingNotes"):WaitForChild("Config"))
+local P = Config.Palette
+
+local NoteModels = {}
+
+local function part(props: { [string]: any }, parent: Instance?): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for key, value in props do
+		(p :: any)[key] = value
+	end
+	p.Parent = parent
+	return p
+end
+
+local function uprightCylinder(props: { [string]: any }, parent: Instance?): Part
+	local height = props.Height or 1
+	local diameter = props.Diameter or 1
+	props.Height = nil
+	props.Diameter = nil
+	props.Shape = Enum.PartType.Cylinder
+	props.Size = Vector3.new(height, diameter, diameter)
+	local cf = props.CFrame or CFrame.new(props.Position or Vector3.zero)
+	props.CFrame = nil
+	props.Position = nil
+	local p = part(props, parent)
+	p.CFrame = cf * CFrame.Angles(0, 0, math.rad(90))
+	return p
+end
+
+local function ball(props: { [string]: any }, parent: Instance?): Part
+	props.Shape = Enum.PartType.Ball
+	return part(props, parent)
+end
+
+local function weldTo(root: BasePart, piece: BasePart, display: boolean)
+	if display then
+		piece.Anchored = true
+		return
+	end
+	piece.Anchored = false
+	piece.Massless = true
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = root
+	weld.Part1 = piece
+	weld.Parent = piece
+end
+
+-- kind is a Config.Notes key. style is "normal", "jazz", or "folk".
+-- Display = true keeps every piece anchored for splash art and ViewportFrames.
+function NoteModels.Create(kind: string, style: string?, options: { Display: boolean?, Id: number? }?): (Model, BasePart)
+	local def = (Config.Notes :: any)[kind] or Config.Notes.quarter
+	style = style or "normal"
+	local display = options ~= nil and options.Display == true
+	local id = if options and options.Id then options.Id else 0
+
+	local model = Instance.new("Model")
+	model.Name = def.Name .. "Note"
+	model:SetAttribute("NoteId", id)
+	model:SetAttribute("NoteKind", kind)
+	model:SetAttribute("NoteStyle", style)
+
+	local s = def.Size
+	local color = def.Color
+	if style == "folk" then
+		color = def.Color:Lerp(P.Folk, 0.55)
+	elseif style == "jazz" then
+		color = def.Color:Lerp(P.Jazz, 0.45)
+	end
+	local trait = def.Trait
+	local head: BasePart
+	if trait == "healer" then
+		head = part({ Name = "Head", Size = Vector3.new(s * 0.65, s * 1.5, s * 0.65), Color = color, Material = Enum.Material.SmoothPlastic }, model)
+		local bar = part({ Name = "RestBar", Size = Vector3.new(s * 1.1, s * 0.35, s * 0.5), Color = Color3.fromHex("#7bf0b8"), Material = Enum.Material.Neon }, model)
+		bar.CFrame = head.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(28))
+		weldTo(head, bar, display)
+	elseif trait == "splitter" then
+		head = part({ Name = "Head", Size = Vector3.new(s * 1.35, s * 0.95, s * 0.85), Color = color }, model)
+		local leftBar = part({ Name = "DivisiL", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
+		leftBar.CFrame = head.CFrame * CFrame.new(-s * 0.45, s * 0.8, 0)
+		weldTo(head, leftBar, display)
+		local rightBar = part({ Name = "DivisiR", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
+		rightBar.CFrame = head.CFrame * CFrame.new(s * 0.45, s * 0.8, 0)
+		weldTo(head, rightBar, display)
+		local beam = part({ Name = "DivisiBeam", Size = Vector3.new(s * 1.1, 0.32, 0.36), Color = Color3.fromHex("#b6a0ff"), Material = Enum.Material.Neon }, model)
+		beam.CFrame = head.CFrame * CFrame.new(0, s * 1.6, 0)
+		weldTo(head, beam, display)
+	elseif trait == "accelerator" then
+		head = part({ Name = "Head", Size = Vector3.new(s * 1.3, s * 0.75, s * 1.1), Color = color, Material = Enum.Material.Neon }, model)
+		local fin = part({ Name = "CrescendoFin", Size = Vector3.new(s * 1.4, 0.26, 0.45), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+		fin.CFrame = head.CFrame * CFrame.new(0, s * 0.6, 0) * CFrame.Angles(0, 0, math.rad(16))
+		weldTo(head, fin, display)
+	elseif trait == "boss" then
+		head = ball({ Name = "Head", Size = Vector3.new(s * 1.4, s * 1.1, s * 1.25), Color = color, Material = Enum.Material.SmoothPlastic }, model)
+		for _, sx in { -1, 1 } do
+			local pillar = part({ Name = "BossPillar", Size = Vector3.new(0.55, s * 1.8, 0.55), Color = Color3.fromHex("#4a0a16") }, model)
+			pillar.CFrame = head.CFrame * CFrame.new(sx * s * 0.72, s * 0.75, 0)
+			weldTo(head, pillar, display)
+		end
+		local crown = uprightCylinder({ Name = "BossCrown", Height = 0.45, Diameter = s * 1.25, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+		crown.CFrame = head.CFrame * CFrame.new(0, s * 1.45, 0) * CFrame.Angles(0, 0, math.rad(90))
+		weldTo(head, crown, display)
+	else
+		head = ball({ Name = "Head", Size = Vector3.new(s * 1.25, s * 0.8, s), Color = color }, model)
+		if style == "folk" then
+			head.Material = Enum.Material.Wood
+		elseif style == "jazz" or trait == "syncopated" then
+			head.Material = Enum.Material.Neon
+		end
+		head.CFrame = CFrame.Angles(0, math.rad(-20), math.rad(if trait == "syncopated" then 22 else -18))
+
+		local stem = part({ Name = "Stem", Size = Vector3.new(0.16, s * 2.3, 0.16), Color = color }, model)
+		stem.CFrame = head.CFrame * CFrame.new(s * 0.55, s * 1.15, 0)
+		weldTo(head, stem, display)
+
+		if def.Flag then
+			local flag = part({ Name = "Flag", Size = Vector3.new(0.14, s * 0.9, s * 0.55), Color = color }, model)
+			flag.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.9, s * 0.28) * CFrame.Angles(math.rad(20), 0, 0)
+			weldTo(head, flag, display)
+			if trait == "syncopated" then
+				local flag2 = part({ Name = "Flag2", Size = Vector3.new(0.14, s * 0.7, s * 0.5), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+				flag2.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.4, s * 0.26) * CFrame.Angles(math.rad(20), 0, 0)
+				weldTo(head, flag2, display)
+			end
+		end
+
+		if trait == "fermata" then
+			local ring = uprightCylinder({ Name = "FermataRing", Height = 0.2, Diameter = s * 1.85, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
+			ring.Transparency = 0.85
+			ring.CFrame = head.CFrame * CFrame.new(0, s * 1.15, 0) * CFrame.Angles(0, 0, math.rad(90))
+			weldTo(head, ring, display)
+		end
+	end
+	model.PrimaryPart = head
+
+	if trait == "stealth" then
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Transparency = 0.55
+			end
+		end
+	end
+
+	if style == "jazz" then
+		local sparkle = Instance.new("ParticleEmitter")
+		sparkle.Rate = 6
+		sparkle.Lifetime = NumberRange.new(0.4, 0.7)
+		sparkle.Speed = NumberRange.new(0.4, 1)
+		sparkle.Size = NumberSequence.new(0.22, 0)
+		sparkle.Color = ColorSequence.new(P.GoldLight, P.Jazz)
+		sparkle.LightEmission = 1
+		sparkle.Parent = head
+	elseif style == "folk" then
+		local band = uprightCylinder({ Name = "Armor", Height = 0.18, Diameter = s * 1.35, Color = Color3.fromRGB(90, 62, 38), Material = Enum.Material.Wood }, model)
+		band.CFrame = head.CFrame * CFrame.Angles(0, 0, math.rad(90))
+		weldTo(head, band, display)
+	end
+
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanCollide = false
+			if display then
+				d.Anchored = true
+			end
+		end
+	end
+	head.Anchored = true
+
+	return model, head
+end
+
+-- Map a Dictionary entry to the note kind and style used to build its portrait.
+function NoteModels.ForDictionaryEntry(entry: any): (string, string)
+	if entry.Id == "style_jazz" then
+		return "quarter", "jazz"
+	elseif entry.Id == "style_folk" then
+		return "quarter", "folk"
+	end
+	return entry.Id, "normal"
+end
+
+return NoteModels
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Rules</string>
           <string name="Source"><![CDATA[--!strict
@@ -3533,7 +3838,7 @@ return Rules
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">SingerModels</string>
           <string name="Source"><![CDATA[--!strict
@@ -5092,11 +5397,11 @@ return SingerModels
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="9">
+  <Item class="ServerScriptService" referent="11">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Script" referent="10">
+    <Item class="Script" referent="12">
       <Properties>
         <string name="Name">GameServer</string>
         <token name="RunContext">0</token>
@@ -5118,6 +5423,8 @@ local Config = require(pnFolder:WaitForChild("Config"))
 local Levels = require(pnFolder:WaitForChild("Levels"))
 local Rules = require(pnFolder:WaitForChild("Rules"))
 local SingerModels = require(pnFolder:WaitForChild("SingerModels"))
+local NoteModels = require(pnFolder:WaitForChild("NoteModels"))
+local Cosmetics = require(pnFolder:WaitForChild("Cosmetics"))
 local Gacha = require(pnFolder:WaitForChild("Gacha"))
 local P = Config.Palette
 
@@ -5161,15 +5468,6 @@ local function ball(props: { [string]: any }, parent: Instance?): Part
 	return part(props, parent)
 end
 
-local function weldTo(root: BasePart, piece: BasePart)
-	piece.Anchored = false
-	piece.Massless = true
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = root
-	weld.Part1 = piece
-	weld.Parent = piece
-end
-
 local function materialOf(name: string): Enum.Material
 	local ok, m = pcall(function()
 		return (Enum.Material :: any)[name]
@@ -5203,6 +5501,9 @@ local REMOTE_EVENTS = {
 	"StateUpdate",
 	"BuyTickets",
 	"EnterEndless",
+	"BuyCosmetic",
+	"EquipCosmetic",
+	"SetFavoriteSinger",
 }
 for _, name in REMOTE_EVENTS do
 	local ev = Instance.new("RemoteEvent")
@@ -6452,6 +6753,10 @@ local game_ = {
 	StoryWaves = 0,
 	PullSeq = 0,
 	PullResults = {} :: { any },
+	OwnedCosmetics = Cosmetics.NewOwned(),
+	EquippedCosmetics = Cosmetics.NewEquipped(),
+	FavoriteSinger = "soprano",
+	BestEndlessRound = 0,
 }
 
 local stage = Levels.Stages[1]
@@ -6594,106 +6899,16 @@ end
 --------------------------------------------------------------------------------
 
 local function buildNoteModel(def: any, style: string, id: number): (Model, BasePart, Frame, BillboardGui, TextLabel)
-	local model = Instance.new("Model")
-	model.Name = def.Name .. "Note"
-	model:SetAttribute("NoteId", id)
-
-	local s = def.Size
-	local color = def.Color
-	if style == "folk" then
-		color = def.Color:Lerp(P.Folk, 0.55)
-	elseif style == "jazz" then
-		color = def.Color:Lerp(P.Jazz, 0.45)
+	local kind = "quarter"
+	for key, noteDef in Config.Notes :: any do
+		if noteDef == def then
+			kind = key
+			break
+		end
 	end
+	local model, head = NoteModels.Create(kind, style, { Id = id, Display = false })
 	local trait = def.Trait
-	local head: BasePart
-	if trait == "healer" then
-		head = part({ Name = "Head", Size = Vector3.new(s * 0.65, s * 1.5, s * 0.65), Color = color, Material = Enum.Material.SmoothPlastic }, model)
-		local bar = part({ Name = "RestBar", Size = Vector3.new(s * 1.1, s * 0.35, s * 0.5), Color = Color3.fromHex("#7bf0b8"), Material = Enum.Material.Neon }, model)
-		bar.CFrame = head.CFrame * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, 0, math.rad(28))
-		weldTo(head, bar)
-	elseif trait == "splitter" then
-		head = part({ Name = "Head", Size = Vector3.new(s * 1.35, s * 0.95, s * 0.85), Color = color }, model)
-		local leftBar = part({ Name = "DivisiL", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
-		leftBar.CFrame = head.CFrame * CFrame.new(-s * 0.45, s * 0.8, 0)
-		weldTo(head, leftBar)
-		local rightBar = part({ Name = "DivisiR", Size = Vector3.new(0.32, s * 1.7, 0.32), Color = color }, model)
-		rightBar.CFrame = head.CFrame * CFrame.new(s * 0.45, s * 0.8, 0)
-		weldTo(head, rightBar)
-		local beam = part({ Name = "DivisiBeam", Size = Vector3.new(s * 1.1, 0.32, 0.36), Color = Color3.fromHex("#b6a0ff"), Material = Enum.Material.Neon }, model)
-		beam.CFrame = head.CFrame * CFrame.new(0, s * 1.6, 0)
-		weldTo(head, beam)
-	elseif trait == "accelerator" then
-		head = part({ Name = "Head", Size = Vector3.new(s * 1.3, s * 0.75, s * 1.1), Color = color, Material = Enum.Material.Neon }, model)
-		local fin = part({ Name = "CrescendoFin", Size = Vector3.new(s * 1.4, 0.26, 0.45), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-		fin.CFrame = head.CFrame * CFrame.new(0, s * 0.6, 0) * CFrame.Angles(0, 0, math.rad(16))
-		weldTo(head, fin)
-	elseif trait == "boss" then
-		head = ball({ Name = "Head", Size = Vector3.new(s * 1.4, s * 1.1, s * 1.25), Color = color, Material = Enum.Material.SmoothPlastic }, model)
-		for _, sx in { -1, 1 } do
-			local pillar = part({ Name = "BossPillar", Size = Vector3.new(0.55, s * 1.8, 0.55), Color = Color3.fromHex("#4a0a16") }, model)
-			pillar.CFrame = head.CFrame * CFrame.new(sx * s * 0.72, s * 0.75, 0)
-			weldTo(head, pillar)
-		end
-		local crown = uprightCylinder({ Name = "BossCrown", Height = 0.45, Diameter = s * 1.25, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-		crown.CFrame = head.CFrame * CFrame.new(0, s * 1.45, 0) * CFrame.Angles(0, 0, math.rad(90))
-		weldTo(head, crown)
-	else
-		head = ball({ Name = "Head", Size = Vector3.new(s * 1.25, s * 0.8, s), Color = color }, model)
-		if style == "folk" then
-			head.Material = Enum.Material.Wood
-		elseif style == "jazz" or trait == "syncopated" then
-			head.Material = Enum.Material.Neon
-		end
-		head.CFrame = CFrame.Angles(0, math.rad(-20), math.rad(if trait == "syncopated" then 22 else -18))
-
-		local stem = part({ Name = "Stem", Size = Vector3.new(0.16, s * 2.3, 0.16), Color = color }, model)
-		stem.CFrame = head.CFrame * CFrame.new(s * 0.55, s * 1.15, 0)
-		weldTo(head, stem)
-
-		if def.Flag then
-			local flag = part({ Name = "Flag", Size = Vector3.new(0.14, s * 0.9, s * 0.55), Color = color }, model)
-			flag.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.9, s * 0.28) * CFrame.Angles(math.rad(20), 0, 0)
-			weldTo(head, flag)
-			if trait == "syncopated" then
-				local flag2 = part({ Name = "Flag2", Size = Vector3.new(0.14, s * 0.7, s * 0.5), Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-				flag2.CFrame = head.CFrame * CFrame.new(s * 0.55 + 0.05, s * 1.4, s * 0.26) * CFrame.Angles(math.rad(20), 0, 0)
-				weldTo(head, flag2)
-			end
-		end
-
-		if trait == "fermata" then
-			local ring = uprightCylinder({ Name = "FermataRing", Height = 0.2, Diameter = s * 1.85, Color = P.GoldLight, Material = Enum.Material.Neon }, model)
-			ring.Transparency = 0.85
-			ring.CFrame = head.CFrame * CFrame.new(0, s * 1.15, 0) * CFrame.Angles(0, 0, math.rad(90))
-			weldTo(head, ring)
-		end
-	end
-	model.PrimaryPart = head
-
-	if trait == "stealth" then
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Transparency = 0.55
-			end
-		end
-	end
-
-	if style == "jazz" then
-		local sparkle = Instance.new("ParticleEmitter")
-		sparkle.Rate = 6
-		sparkle.Lifetime = NumberRange.new(0.4, 0.7)
-		sparkle.Speed = NumberRange.new(0.4, 1)
-		sparkle.Size = NumberSequence.new(0.22, 0)
-		sparkle.Color = ColorSequence.new(P.GoldLight, P.Jazz)
-		sparkle.LightEmission = 1
-		sparkle.Parent = head
-	elseif style == "folk" then
-		-- Armor band around the note head.
-		local band = uprightCylinder({ Name = "Armor", Height = 0.18, Diameter = s * 1.35, Color = Color3.fromRGB(90, 62, 38), Material = Enum.Material.Wood }, model)
-		band.CFrame = head.CFrame * CFrame.Angles(0, 0, math.rad(90))
-		weldTo(head, band)
-	end
+	local s = def.Size
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "HpBar"
@@ -7554,6 +7769,9 @@ local function beginWave(): boolean
 	local wave
 	if game_.Endless then
 		game_.EndlessRound += 1
+		if game_.EndlessRound > game_.BestEndlessRound then
+			game_.BestEndlessRound = game_.EndlessRound
+		end
 		wave = Rules.BuildEndlessWave(game_.EndlessRound)
 	else
 		wave = waves[game_.WaveIndex]
@@ -7783,6 +8001,7 @@ local function snapshot(): { [string]: any }
 		BoardCols = stageBoard().Cols,
 		BoardRows = stageBoard().Rows,
 		Cleared = cleared,
+		ClearedCombos = table.clone(game_.Profile.ClearedCombos or {}),
 		AndyUnlocked = game_.AndyUnlocked or game_.UnlockAll,
 		AndyJustUnlocked = game_.AndyJustUnlocked,
 		UnlockAll = game_.UnlockAll,
@@ -7804,6 +8023,24 @@ local function snapshot(): { [string]: any }
 		TutorialComplete = tutorialDone(),
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
+		OwnedCosmetics = table.clone(game_.OwnedCosmetics),
+		EquippedCosmetics = table.clone(game_.EquippedCosmetics),
+		FavoriteSinger = game_.FavoriteSinger,
+		Stats = {
+			StagesCleared = (function()
+				local n = 0
+				for _, done in game_.Cleared do
+					if done then
+						n += 1
+					end
+				end
+				return n
+			end)(),
+			TotalStages = #Levels.Stages,
+			BestEndlessRound = game_.BestEndlessRound,
+			AuditionsPulled = game_.Profile.Pulls or 0,
+			CosmeticsOwned = Cosmetics.CountOwned(game_.OwnedCosmetics),
+		},
 		Abilities = abilities,
 		Boss = boss,
 	}
@@ -8082,6 +8319,11 @@ local function onSelectStage(player: Player, index: any, difficultyArg: any)
 end
 
 local function onUnlockAll(player: Player, value: any)
+	-- Live clients cannot toggle the dev unlock. The Lune harness calls this
+	-- handler with a plain table instead of a Player instance.
+	if typeof(player) ~= "table" then
+		return
+	end
 	game_.UnlockAll = value == true
 	if game_.UnlockAll then
 		game_.Profile.Tickets = math.max(game_.Profile.Tickets, Gacha.UnlockAllTickets)
@@ -8145,6 +8387,67 @@ rebuildPath()
 buildWorld(1)
 game_.Gold = stage.Gold
 game_.Lives = stage.Lives
+
+local function cosmeticCategory(category: any): string?
+	if category == "sfx" or category == "background" or category == "title" then
+		return category
+	end
+	return nil
+end
+
+local function onBuyCosmetic(player: Player, category: any, id: any)
+	local cat = cosmeticCategory(category)
+	if not cat or typeof(id) ~= "string" then
+		return
+	end
+	if not tutorialDone() then
+		toast("Complete Tutorial Stages 1 to 5 to unlock the Shop.")
+		return
+	end
+	local item = Cosmetics.Get(cat, id)
+	if not item then
+		return
+	end
+	if game_.OwnedCosmetics[id] then
+		toast("You already own " .. item.Name .. ".")
+		return
+	end
+	if game_.Profile.Tickets < item.Cost then
+		toast("Not enough Audition Tickets.")
+		return
+	end
+	game_.Profile.Tickets -= item.Cost
+	game_.OwnedCosmetics[id] = true
+	game_.EquippedCosmetics[Cosmetics.EquipKey[cat]] = id
+	game_.Dirty = true
+	toast(item.Name .. " purchased and equipped.")
+end
+
+local function onEquipCosmetic(player: Player, category: any, id: any)
+	local cat = cosmeticCategory(category)
+	if not cat or typeof(id) ~= "string" then
+		return
+	end
+	local item = Cosmetics.Get(cat, id)
+	if not item or not game_.OwnedCosmetics[id] then
+		toast("Buy that cosmetic first.")
+		return
+	end
+	game_.EquippedCosmetics[Cosmetics.EquipKey[cat]] = id
+	game_.Dirty = true
+end
+
+local function onSetFavoriteSinger(player: Player, singerId: any)
+	if typeof(singerId) ~= "string" or not Config.Singers[singerId] then
+		return
+	end
+	if not singerUnlocked(singerId) then
+		toast("Audition for that singer first.")
+		return
+	end
+	game_.FavoriteSinger = singerId
+	game_.Dirty = true
+end
 
 remote("PlaceSinger").OnServerEvent:Connect(onPlace)
 remote("UpgradeSinger").OnServerEvent:Connect(onUpgrade)
@@ -8346,6 +8649,9 @@ local function onBuyTickets(_player: Player, packId: any)
 end
 remote("BuyTickets").OnServerEvent:Connect(onBuyTickets)
 remote("EnterEndless").OnServerEvent:Connect(onEnterEndless)
+remote("BuyCosmetic").OnServerEvent:Connect(onBuyCosmetic)
+remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
+remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local pack = Config.TicketPackByProductId(receiptInfo.ProductId)
@@ -8377,15 +8683,15 @@ end)
       </Properties>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="11">
+  <Item class="StarterPlayer" referent="13">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="12">
+    <Item class="StarterPlayerScripts" referent="14">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="LocalScript" referent="13">
+      <Item class="LocalScript" referent="15">
         <Properties>
           <string name="Name">Dictionary</string>
           <string name="Source"><![CDATA[-- Enemy Dictionary and the Stage 4 Ghost-note callout. Separate script to stay clear of GameClient local limits.
@@ -8393,6 +8699,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
 local Config = require(pnFolder:WaitForChild("Config"))
+local NoteModels = require(pnFolder:WaitForChild("NoteModels"))
 local P = Config.Palette
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -8441,25 +8748,14 @@ local function stroke(parent: Instance, color: Color3, thickness: number)
 end
 
 -- GameClient builds the HUD over several frames, so wait for each element by searching descendants.
-local function waitForDescendant(name: string, timeout: number): Instance?
-	local deadline = os.clock() + timeout
-	local found = gui:FindFirstChild(name, true)
-	while not found and os.clock() < deadline do
-		task.wait(0.1)
-		found = gui:FindFirstChild(name, true)
-	end
-	return found
-end
 
 --------------------------------------------------------------------------------
 -- Dictionary opener: the 4th Home screen mode card (GameClient names it HomeDictionary).
 -- The Guide moved into the Home header slot where this Dictionary button used to sit.
-local dictButton = waitForDescendant("HomeDictionary", 30)
-if dictButton and dictButton:IsA("GuiButton") then
-	dictButton:SetAttribute("Tip", "Enemy Dictionary: traits and weaknesses")
-else
-	warn("Parting Notes: HomeDictionary card not found; the Enemy Dictionary cannot be opened.")
-end
+-- The 3D Home Hub dictionary station fires this BindableEvent.
+local openDictionary = Instance.new("BindableEvent")
+openDictionary.Name = "OpenDictionary"
+openDictionary.Parent = gui
 
 -- Dictionary modal
 --------------------------------------------------------------------------------
@@ -8598,16 +8894,62 @@ for i, entry in Config.EnemyDictionary do
 	pad.PaddingLeft = UDim.new(0, 12)
 	pad.PaddingRight = UDim.new(0, 12)
 	pad.Parent = row
+	local rowMin = Instance.new("UISizeConstraint")
+	rowMin.MinSize = Vector2.new(0, 96)
+	rowMin.Parent = row
+	local portrait = Instance.new("ViewportFrame")
+	portrait.Name = "EnemyPortrait"
+	portrait.Position = UDim2.fromOffset(0, 0)
+	portrait.Size = UDim2.fromOffset(76, 76)
+	portrait.BackgroundColor3 = Color3.fromRGB(36, 24, 18)
+	portrait.BorderSizePixel = 0
+	portrait.Ambient = Color3.fromRGB(190, 170, 145)
+	portrait.LightColor = Color3.fromRGB(255, 226, 180)
+	portrait.LightDirection = Vector3.new(-0.6, -1, -0.8)
+	portrait.ZIndex = 64
+	portrait.Parent = row
+	corner(portrait, 8)
+	stroke(portrait, P.GoldMuted, 1)
+	local kind, style = NoteModels.ForDictionaryEntry(entry)
+	local world = Instance.new("WorldModel")
+	world.Name = "EnemyWorld"
+	world.Parent = portrait
+	local model = NoteModels.Create(kind, style, { Display = true })
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+		end
+	end
+	model.Parent = world
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 32
+	cam.Parent = portrait
+	portrait.CurrentCamera = cam
+	local cf, size = model:GetBoundingBox()
+	local center = cf.Position
+	local radius = math.max(size.X, size.Y, size.Z)
+	local dist = radius * 1.55 + 1.2
+	cam.CFrame = CFrame.lookAt(center + Vector3.new(radius * 0.35, radius * 0.25, -dist), center)
+
+	local body = frame({
+		Name = "EntryBody",
+		Position = UDim2.fromOffset(86, 0),
+		Size = UDim2.new(1, -86, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 64,
+	}, row)
 	local rowList = Instance.new("UIListLayout")
 	rowList.Padding = UDim.new(0, 4)
 	rowList.SortOrder = Enum.SortOrder.LayoutOrder
-	rowList.Parent = row
+	rowList.Parent = body
 	local head = frame({
 		Size = UDim2.new(1, 0, 0, 30),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 64,
-	}, row)
+	}, body)
 	local swatch = frame({
 		Name = "Swatch",
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -8652,7 +8994,7 @@ for i, entry in Config.EnemyDictionary do
 		TextColor3 = P.Cream,
 		LayoutOrder = 2,
 		ZIndex = 64,
-	}, row)
+	}, body)
 	label({
 		Name = "EntryWeakness",
 		Size = UDim2.new(1, 0, 0, 0),
@@ -8664,21 +9006,19 @@ for i, entry in Config.EnemyDictionary do
 		TextColor3 = P.GoldLight,
 		LayoutOrder = 3,
 		ZIndex = 64,
-	}, row)
+	}, body)
 end
 
 local function setOpen(open: boolean)
 	overlay.Visible = open
 	gui:SetAttribute("DictionaryOpen", open)
 end
-if dictButton and dictButton:IsA("GuiButton") then
-	dictButton.Activated:Connect(function()
-		if gui:GetAttribute("TutorialComplete") == false then
-			return
-		end
-		setOpen(true)
-	end)
-end
+openDictionary.Event:Connect(function()
+	if gui:GetAttribute("TutorialComplete") == false then
+		return
+	end
+	setOpen(true)
+end)
 close.Activated:Connect(function()
 	setOpen(false)
 end)
@@ -8790,7 +9130,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="14">
+      <Item class="LocalScript" referent="16">
         <Properties>
           <string name="Name">GameClient</string>
           <string name="Source"><![CDATA[local AUD: { [string]: any } = {}
@@ -9007,6 +9347,8 @@ local Config = require(pnFolder:WaitForChild("Config"))
 local Levels = require(pnFolder:WaitForChild("Levels"))
 local Rules = require(pnFolder:WaitForChild("Rules"))
 local SingerModels = require(pnFolder:WaitForChild("SingerModels"))
+local NoteModels = require(pnFolder:WaitForChild("NoteModels"))
+AUD.Cosmetics = require(pnFolder:WaitForChild("Cosmetics"))
 local Gacha = require(pnFolder:WaitForChild("Gacha"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local P = Config.Palette
@@ -9838,6 +10180,257 @@ local function singerCost(def: any): number
 	return Config.ScaledCost(def.Cost, activeDifficulty())
 end
 
+
+-- 3D splash-art backgrounds for Stage Select rows. Built lazily, a few rows per frame.
+AUD.StageSplashRows = {}
+AUD.StageSplashBuilt = {}
+AUD.StageSplashQueue = {}
+AUD.StageSplashRunning = false
+
+AUD.SplashRank = {
+	eighth = 1, quarter = 2, half = 3, whole = 4, rest = 3, syncopated = 5,
+	fermata = 5, divisi = 6, crescendo = 6, ghost = 7, boss_symphony = 9,
+}
+
+function AUD.FeaturedStageNote(stageDef: any): (string, string)
+	local bestKind, bestStyle, bestRank = "quarter", "normal", -1
+	if stageDef and stageDef.Waves then
+		for _, wave in stageDef.Waves do
+			for _, entry in wave.Entries or {} do
+				local kind = entry[1]
+				local style = entry[2] or "normal"
+				local rank = AUD.SplashRank[kind] or 2
+				if rank > bestRank then
+					bestKind, bestStyle, bestRank = kind, style, rank
+				end
+			end
+		end
+	end
+	return bestKind, bestStyle
+end
+
+function AUD.SplashPart(props: { [string]: any }, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+
+function AUD.BuildStageSplash(viewport: ViewportFrame, stageDef: any)
+	if not viewport or not stageDef then
+		return
+	end
+	local world = Instance.new("WorldModel")
+	world.Name = "StageSplashWorld"
+	world.Parent = viewport
+	local theme = Levels.Themes[stageDef.Theme] or Levels.Themes.lawn
+	local cols = stageDef.Cols or Levels.Cols
+	local rows = stageDef.Rows or Levels.Rows
+	local tile = 2
+	local width = cols * tile
+	local depth = rows * tile
+
+	viewport.Ambient = (theme.Lighting and theme.Lighting.Ambient) or Color3.fromRGB(150, 130, 110)
+	viewport.LightColor = Color3.fromRGB(255, 232, 196)
+	viewport.LightDirection = Vector3.new(-0.6, -1, -0.4)
+	viewport.BackgroundColor3 = theme.Ground
+
+	AUD.SplashPart({
+		Name = "SplashGround",
+		Size = Vector3.new(width + 8, 1, depth + 8),
+		Position = Vector3.new(0, -0.5, 0),
+		Color = theme.Floor,
+		Material = Enum.Material[theme.FloorMaterial] or Enum.Material.SmoothPlastic,
+	}, world)
+	AUD.SplashPart({
+		Name = "SplashBackdrop",
+		Size = Vector3.new(width + 10, 16, 1),
+		Position = Vector3.new(0, 8, -depth / 2 - 4),
+		Color = theme.Ground,
+	}, world)
+
+	local function cellAt(cell: { number }): Vector3
+		local x = (cell[1] - (cols - 1) / 2) * tile
+		local z = ((rows - 1) / 2 - cell[2]) * tile
+		return Vector3.new(x, 0.15, z)
+	end
+
+	local path = stageDef.PathCells or {}
+	for i = 1, #path - 1 do
+		local a = cellAt(path[i])
+		local b = cellAt(path[i + 1])
+		local mid = (a + b) / 2
+		local len = (b - a).Magnitude + tile * 0.9
+		local ribbon = AUD.SplashPart({
+			Name = "SplashPath",
+			Size = Vector3.new(tile * 0.85, 0.18, len),
+			Color = theme.Path,
+			Material = Enum.Material[theme.PathMaterial] or Enum.Material.SmoothPlastic,
+		}, world)
+		ribbon.CFrame = CFrame.lookAt(mid, b)
+	end
+	if #path > 0 then
+		local startAt = cellAt(path[1])
+		local beacon = AUD.SplashPart({
+			Name = "SplashStartBeacon",
+			Size = Vector3.new(0.7, 3.2, 0.7),
+			Position = startAt + Vector3.new(0, 1.6, 0),
+			Color = Color3.fromRGB(255, 214, 120),
+			Material = Enum.Material.Neon,
+		}, world)
+		beacon.Shape = Enum.PartType.Cylinder
+		beacon.CFrame = CFrame.new(beacon.Position) * CFrame.Angles(0, 0, math.rad(90))
+		local endAt = cellAt(path[#path])
+		AUD.SplashPart({
+			Name = "SplashHomeGate",
+			Size = Vector3.new(3.2, 3.4, 0.6),
+			Position = endAt + Vector3.new(0, 1.7, 0),
+			Color = Color3.fromRGB(122, 18, 38),
+			Material = Enum.Material.Fabric,
+		}, world)
+	end
+
+	local scenery = theme.Scenery or "garden"
+	local outdoor = theme.Outdoor == true or scenery == "garden"
+	for i = 1, 4 do
+		local x = -width / 2 + 3 + (i - 1) * (width / 4)
+		local z = -depth / 2 + 2 + (i % 2) * 2
+		if outdoor or string.find(scenery, "carol", 1, true) then
+			local trunk = AUD.SplashPart({ Name = "SplashPineTrunk", Size = Vector3.new(0.5, 1.6, 0.5), Position = Vector3.new(x, 0.8, z), Color = Color3.fromRGB(84, 56, 34) }, world)
+			local crown = AUD.SplashPart({ Name = "SplashPine", Size = Vector3.new(2.4, 3.4, 2.4), Position = Vector3.new(x, 3.1, z), Color = Color3.fromRGB(36, 84, 52) }, world)
+			crown.Shape = Enum.PartType.Ball
+			local snow = AUD.SplashPart({ Name = "SplashSnowCap", Size = Vector3.new(1.6, 0.5, 1.6), Position = Vector3.new(x, 4.4, z), Color = Color3.fromRGB(236, 242, 248) }, world)
+			snow.Shape = Enum.PartType.Ball
+			trunk.Material = Enum.Material.Wood
+		else
+			AUD.SplashPart({
+				Name = "SplashCurtain",
+				Size = Vector3.new(2.2, 8, 0.5),
+				Position = Vector3.new(x, 4, -depth / 2 - 3.2),
+				Color = Color3.fromRGB(122, 18, 38),
+				Material = Enum.Material.Fabric,
+			}, world)
+		end
+		if i <= 3 then
+			local lamp = AUD.SplashPart({
+				Name = "SplashLamp",
+				Size = Vector3.new(0.35, 4.2, 0.35),
+				Position = Vector3.new(x + 2, 2.1, depth / 2 - 1.5),
+				Color = Color3.fromRGB(40, 36, 34),
+			}, world)
+			local glow = AUD.SplashPart({
+				Name = "SplashLampGlow",
+				Size = Vector3.new(0.9, 0.9, 0.9),
+				Position = lamp.Position + Vector3.new(0, 2.3, 0),
+				Color = Color3.fromRGB(255, 214, 130),
+				Material = Enum.Material.Neon,
+			}, world)
+			glow.Shape = Enum.PartType.Ball
+		end
+	end
+
+	local kind, style = AUD.FeaturedStageNote(stageDef)
+	local note = NoteModels.Create(kind, style, { Display = true })
+	note.Name = "SplashFeaturedNote"
+	note:ScaleTo(1.6)
+	note.Parent = world
+	local noteAt = if #path > 0 then cellAt(path[math.max(1, math.floor(#path * 0.62))]) else Vector3.new(0, 0, 0)
+	note:PivotTo(CFrame.new(noteAt + Vector3.new(2.5, 2.4, 1.5)) * CFrame.Angles(0, math.rad(-25), 0))
+
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 38
+	cam.Parent = viewport
+	viewport.CurrentCamera = cam
+	local focus = Vector3.new(width * 0.08, 1.2, 0)
+	local eye = focus + Vector3.new(width * 0.42, depth * 0.55, depth * 0.85)
+	cam.CFrame = CFrame.lookAt(eye, focus)
+end
+
+function AUD.AttachStageSplash(row: GuiObject, stageIndex: number)
+	row.ClipsDescendants = true
+	local viewport = Instance.new("ViewportFrame")
+	viewport.Name = "StageSplash"
+	viewport.Size = UDim2.fromScale(1, 1)
+	viewport.BackgroundTransparency = 0
+	viewport.BackgroundColor3 = Color3.fromRGB(40, 32, 28)
+	viewport.Active = false
+	viewport.ZIndex = 1
+	viewport.Parent = row
+	corner(viewport, 8)
+	local scrim = Instance.new("Frame")
+	scrim.Name = "SplashScrim"
+	scrim.Size = UDim2.fromScale(1, 1)
+	scrim.BackgroundColor3 = Color3.fromRGB(18, 12, 10)
+	scrim.BackgroundTransparency = 0.25
+	scrim.BorderSizePixel = 0
+	scrim.Active = false
+	scrim.ZIndex = 2
+	scrim.Parent = row
+	corner(scrim, 8)
+	local grad = Instance.new("UIGradient")
+	grad.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.05),
+		NumberSequenceKeypoint.new(0.45, 0.55),
+		NumberSequenceKeypoint.new(0.78, 0.42),
+		NumberSequenceKeypoint.new(1, 0.18),
+	})
+	grad.Parent = scrim
+	for _, child in row:GetChildren() do
+		if child:IsA("GuiObject") and child ~= viewport and child ~= scrim and child.ZIndex < 3 then
+			child.ZIndex = 3
+		end
+	end
+	AUD.StageSplashRows[stageIndex] = { Row = row, Viewport = viewport, Scrim = scrim, StageIndex = stageIndex }
+end
+
+function AUD.QueueStageSplashes(which: string)
+	local first, last = 1, Levels.PlaytestCount
+	if which == "carol_act1" then
+		first = Levels.CarolAct1Start
+		last = Levels.CarolAct1Start + Levels.CarolAct1Count - 1
+	elseif which == "carol_act2" then
+		first = Levels.CarolAct2Start
+		last = Levels.CarolAct2Start + Levels.CarolAct2Count - 1
+	end
+	for i = first, last do
+		if not AUD.StageSplashBuilt[i] then
+			table.insert(AUD.StageSplashQueue, i)
+		end
+	end
+	if AUD.StageSplashRunning then
+		return
+	end
+	AUD.StageSplashRunning = true
+	task.spawn(function()
+		while #AUD.StageSplashQueue > 0 do
+			local built = 0
+			while built < 3 and #AUD.StageSplashQueue > 0 do
+				local idx = table.remove(AUD.StageSplashQueue, 1)
+				if idx and not AUD.StageSplashBuilt[idx] then
+					local entry = AUD.StageSplashRows[idx]
+					local stageDef = Levels.Stages[idx]
+					if entry and stageDef then
+						AUD.BuildStageSplash(entry.Viewport, stageDef)
+						AUD.StageSplashBuilt[idx] = true
+						built += 1
+					end
+				end
+			end
+			RunService.Heartbeat:Wait()
+		end
+		AUD.StageSplashRunning = false
+	end)
+end
+
 -- Stage Select modal
 --------------------------------------------------------------------------------
 
@@ -9860,6 +10453,18 @@ local stagesCard = frame({
 }, stagesOverlay)
 corner(stagesCard, 14)
 stroke(stagesCard, P.GoldMuted, 3)
+local stagesScale = Instance.new("UIScale")
+stagesScale.Parent = stagesCard
+local function layoutStages()
+	if camera then
+		local vp = camera.ViewportSize
+		stagesScale.Scale = math.min(1, (vp.X - 16) / 820, (vp.Y - 16) / 520)
+	end
+end
+layoutStages()
+if camera then
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutStages)
+end
 label({
 	Position = UDim2.fromOffset(0, 12),
 	Size = UDim2.new(1, 0, 0, 36),
@@ -9874,36 +10479,19 @@ local DF: { [string]: any } = {}
 do
 -- Run Difficulty picker (stacks on top of each map's difficulty tier).
 DF.difficultyButtons = {}
-DF.difficultyInfo = label({
-	Name = "DifficultyInfo",
-	Position = UDim2.fromOffset(20, 92),
-	Size = UDim2.new(1, -40, 0, 20),
-	Text = "",
-	Font = Enum.Font.Gotham,
-	TextSize = 13,
-	TextColor3 = P.Ink,
-	ZIndex = 17,
-}, stagesCard)
 DF.refreshDifficultyButtons = function()
 	for _, d in Config.Difficulties do
 		DF.difficultyButtons[d.Id].BackgroundColor3 = if d.Id == selectedDifficulty then P.Crimson else P.Wood
 	end
-	local d = Config.Difficulty(selectedDifficulty)
-	local waves = if d.WaveDelta > 0 then "+" .. tostring(d.WaveDelta) .. " waves" elseif d.WaveDelta < 0 then tostring(d.WaveDelta) .. " waves (min 4)" else "normal waves"
-	local tE = Config.MatchTicketReward("easy", selectedDifficulty)
-	local tM = Config.MatchTicketReward("medium", selectedDifficulty)
-	local tH = Config.MatchTicketReward("hard", selectedDifficulty)
-	local tI = Config.MatchTicketReward("insane", selectedDifficulty)
-	DF.difficultyInfo.Text = string.format("HP x%.2f, costs x%.2f, %s, spd x%.2f | Clear Tickets: E %d / M %d / H %d / I %d", d.HpMult, d.CostMult, waves, d.SpeedMult, tE, tM, tH, tI)
 	if CAM.RefreshRewards then
 		CAM.RefreshRewards()
 	end
 end
-label({ Position = UDim2.fromOffset(20, 56), Size = UDim2.fromOffset(102, 30), Text = "Run Mode", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 15, TextColor3 = P.Ink, ZIndex = 17 }, stagesCard)
+label({ Position = UDim2.fromOffset(20, 104), Size = UDim2.fromOffset(102, 30), Text = "Run Mode", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 15, TextColor3 = P.Ink, ZIndex = 17 }, stagesCard)
 for i, d in Config.Difficulties do
 	local b = button({
 		Name = "Difficulty" .. d.Name,
-		Position = UDim2.fromOffset(124 + (i - 1) * 168, 56),
+		Position = UDim2.fromOffset(124 + (i - 1) * 168, 104),
 		Size = UDim2.fromOffset(158, 30),
 		BackgroundColor3 = P.Wood,
 		Text = d.Name,
@@ -9924,19 +10512,19 @@ local stageNodes: { TextButton } = {}
 CAM.CarolCards = {}
 CAM.CarolAct2Cards = {}
 do
-	-- Campaign tabs: Playtest (5), Carol Act I (16), Carol Act II (14)
+	-- Campaign tabs: Tutorial (5), Carol Act I (16), Carol Act II (14)
 	local activeCampaignTab = "playtest"
 	local campaignTabButtons: { [string]: TextButton } = {}
 	local tabDefs = {
-		{ Id = "playtest", Name = "TabPlaytest", Text = "Playtest (5)" },
+		{ Id = "playtest", Name = "TabPlaytest", Text = "Tutorial" },
 		{ Id = "carol_act1", Name = "TabCarolAct1", Text = "Carol Act I (16)" },
 		{ Id = "carol_act2", Name = "TabCarolAct2", Text = "Carol Act II (14)" },
 	}
 	for i, td in tabDefs do
 		local tb = button({
 			Name = td.Name,
-			Position = UDim2.fromOffset(20 + (i - 1) * 264, 120),
-			Size = UDim2.fromOffset(252, 34),
+			Position = UDim2.fromOffset(20 + (i - 1) * 264, 50),
+			Size = UDim2.fromOffset(252, 46),
 			BackgroundColor3 = if td.Id == activeCampaignTab then P.Crimson else P.Wood,
 			Text = td.Text,
 			TextSize = 15,
@@ -9946,58 +10534,124 @@ do
 		campaignTabButtons[td.Id] = tb
 	end
 
-	-- Pane 1: Playtest (Stages 1..5)
-	local playtestPane = frame({
-		Name = "PlaytestPane",
-		Position = UDim2.fromOffset(20, 164),
-		Size = UDim2.new(1, -40, 1, -230),
-		BackgroundTransparency = 1,
-		Visible = true,
-		ZIndex = 17,
-	}, stagesCard)
-	frame({
-		Position = UDim2.fromOffset(70, 118),
-		Size = UDim2.fromOffset(640, 6),
-		BackgroundColor3 = P.PanelEdge,
-		ZIndex = 17,
-	}, playtestPane)
+	-- Pane 1: Tutorial (Stages 1..5), vertical episode list
+	local playtestPane = Instance.new("ScrollingFrame")
+	playtestPane.Name = "PlaytestPane"
+	playtestPane.Position = UDim2.fromOffset(20, 146)
+	playtestPane.Size = UDim2.new(1, -40, 1, -214)
+	playtestPane.BackgroundColor3 = Color3.fromRGB(240, 232, 214)
+	playtestPane.BorderSizePixel = 0
+	playtestPane.ScrollBarThickness = 8
+	playtestPane.CanvasSize = UDim2.fromOffset(0, Levels.PlaytestCount * 80 + 12)
+	playtestPane.Visible = true
+	playtestPane.ZIndex = 17
+	playtestPane.Parent = stagesCard
+	corner(playtestPane, 10)
 
+	CAM.TutorialCards = {}
 	for i = 1, Levels.PlaytestCount do
 		local st = Levels.Stages[i]
 		local node = button({
 			Name = "Stage" .. i,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromOffset(70 + (i - 1) * 160, 121),
-			Size = UDim2.fromOffset(64, 64),
-			BackgroundColor3 = P.Wood,
-			Text = tostring(i),
-			TextSize = 26,
+			Position = UDim2.fromOffset(8, 6 + (i - 1) * 80),
+			Size = UDim2.new(1, -24, 0, 72),
+			BackgroundColor3 = Color3.fromRGB(252, 247, 236),
+			Text = "",
 			ZIndex = 18,
 		}, playtestPane)
-		corner(node, 32)
-		stroke(node, P.GoldMuted, 2)
-		label({
-			AnchorPoint = Vector2.new(0.5, 0),
-			Position = UDim2.new(0.5, 0, 1, 8),
-			Size = UDim2.fromOffset(144, 42),
-			Text = st.Name,
-			TextWrapped = true,
-			TextSize = 15,
-			TextColor3 = P.Ink,
-			ZIndex = 18,
+		corner(node, 8)
+		stroke(node, P.PanelEdge, 1.5)
+		local num = label({
+			Name = "RoundBadge",
+			Position = UDim2.fromOffset(10, 14),
+			Size = UDim2.fromOffset(78, 44),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = P.Wood,
+			Text = "Round " .. tostring(i),
+			TextSize = 14,
+			TextColor3 = P.Cream,
+			ZIndex = 19,
 		}, node)
+		corner(num, 8)
+		label({
+			Name = "StageTitle",
+			Position = UDim2.fromOffset(98, 8),
+			Size = UDim2.new(1, -330, 0, 28),
+			Text = st.Name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = Enum.Font.GothamBold,
+			TextSize = 18,
+			TextColor3 = Color3.fromRGB(255, 244, 220),
+			ZIndex = 19,
+		}, node)
+		label({
+			Name = "StageSub",
+			Position = UDim2.fromOffset(98, 38),
+			Size = UDim2.new(1, -330, 0, 24),
+			Text = tostring(#st.Waves) .. " waves",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = Enum.Font.Gotham,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(243, 236, 214),
+			ZIndex = 19,
+		}, node)
+		local reward = label({
+			Name = "RewardBadge",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -108, 0, 10),
+			Size = UDim2.fromOffset(118, 24),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = P.GoldLight,
+			Text = if i == Levels.PlaytestCount then "Gift +" .. tostring(Config.TUTORIAL_CLEAR_TICKET_GIFT) else "+" .. tostring(Config.MatchTicketReward(st.MapTier or "easy", selectedDifficulty)) .. " Tickets",
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = P.Ink,
+			ZIndex = 19,
+		}, node)
+		corner(reward, 6)
+		local clearedBadge = label({
+			Name = "ClearedBadge",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -108, 1, -10),
+			Size = UDim2.fromOffset(78, 24),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(36, 128, 72),
+			Text = "Cleared",
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(255, 252, 244),
+			Visible = false,
+			ZIndex = 19,
+		}, node)
+		corner(clearedBadge, 6)
+		local playLbl = label({
+			Name = "PlayLabel",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(84, 40),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = P.Crimson,
+			Text = "Play",
+			Font = Enum.Font.GothamBold,
+			TextSize = 16,
+			TextColor3 = P.Cream,
+			ZIndex = 19,
+		}, node)
+		corner(playLbl, 8)
 		stageNodes[i] = node
+		CAM.TutorialCards[i] = { Button = node, ClearedBadge = clearedBadge, Play = playLbl, Reward = reward }
+		AUD.AttachStageSplash(node, i)
 	end
 
 	-- Pane 2: A Christmas Carol Act I (Movements 1..16, stage indices 6..21)
 	local carolAct1Pane = Instance.new("ScrollingFrame")
 	carolAct1Pane.Name = "CarolAct1List"
-	carolAct1Pane.Position = UDim2.fromOffset(20, 164)
-	carolAct1Pane.Size = UDim2.new(1, -40, 1, -230)
+	carolAct1Pane.Position = UDim2.fromOffset(20, 146)
+	carolAct1Pane.Size = UDim2.new(1, -40, 1, -214)
 	carolAct1Pane.BackgroundColor3 = Color3.fromRGB(240, 232, 214)
 	carolAct1Pane.BorderSizePixel = 0
 	carolAct1Pane.ScrollBarThickness = 8
-	carolAct1Pane.CanvasSize = UDim2.fromOffset(0, Levels.CarolAct1Count * 76 + 12)
+	carolAct1Pane.CanvasSize = UDim2.fromOffset(0, Levels.CarolAct1Count * 80 + 12)
 	carolAct1Pane.Visible = false
 	carolAct1Pane.ZIndex = 17
 	carolAct1Pane.Parent = stagesCard
@@ -10009,8 +10663,8 @@ do
 		local tier = Config.MapTier(st.MapTier)
 		local card = button({
 			Name = "CarolStage" .. m,
-			Position = UDim2.fromOffset(8, 6 + (m - 1) * 76),
-			Size = UDim2.new(1, -24, 0, 68),
+			Position = UDim2.fromOffset(8, 6 + (m - 1) * 80),
+			Size = UDim2.new(1, -24, 0, 72),
 			BackgroundColor3 = Color3.fromRGB(252, 247, 236),
 			Text = "",
 			ZIndex = 18,
@@ -10023,7 +10677,7 @@ do
 			Text = "M" .. tostring(m) .. ". " .. st.Name,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextSize = 17,
-			TextColor3 = P.Crimson,
+			TextColor3 = Color3.fromRGB(255, 244, 220),
 			ZIndex = 19,
 		}, card)
 		label({
@@ -10033,8 +10687,8 @@ do
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextWrapped = true,
 			Font = Enum.Font.Gotham,
-			TextSize = 12,
-			TextColor3 = P.Ink,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(243, 236, 214),
 			ZIndex = 19,
 		}, card)
 		local tierBadge = label({
@@ -10076,18 +10730,46 @@ do
 			TextColor3 = P.Wood,
 			ZIndex = 19,
 		}, card)
-		CAM.CarolCards[m] = { Button = card, Status = statusLbl, Reward = rewardLbl, StageIndex = idx, MapTier = st.MapTier or "easy" }
+		local clearedBadge = label({
+			Name = "ClearedBadge",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -128, 1, -8),
+			Size = UDim2.fromOffset(78, 24),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(36, 128, 72),
+			Text = "Cleared",
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(255, 252, 244),
+			Visible = false,
+			ZIndex = 19,
+		}, card)
+		corner(clearedBadge, 6)
+		local endlessBtn = button({
+			Name = "EndlessButton",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -12, 1, -6),
+			Size = UDim2.fromOffset(92, 28),
+			BackgroundColor3 = Color3.fromRGB(92, 52, 140),
+			Text = "Endless",
+			TextSize = 14,
+			Visible = false,
+			ZIndex = 20,
+		}, card)
+		corner(endlessBtn, 6)
+		CAM.CarolCards[m] = { Button = card, Status = statusLbl, Reward = rewardLbl, ClearedBadge = clearedBadge, Endless = endlessBtn, StageIndex = idx, MapTier = st.MapTier or "easy" }
+		AUD.AttachStageSplash(card, idx)
 	end
 
 	-- Pane 3: A Christmas Carol Act II (Movements 17..30, stage indices 22..35)
 	local carolAct2Pane = Instance.new("ScrollingFrame")
 	carolAct2Pane.Name = "CarolAct2List"
-	carolAct2Pane.Position = UDim2.fromOffset(20, 164)
-	carolAct2Pane.Size = UDim2.new(1, -40, 1, -230)
+	carolAct2Pane.Position = UDim2.fromOffset(20, 146)
+	carolAct2Pane.Size = UDim2.new(1, -40, 1, -214)
 	carolAct2Pane.BackgroundColor3 = Color3.fromRGB(240, 232, 214)
 	carolAct2Pane.BorderSizePixel = 0
 	carolAct2Pane.ScrollBarThickness = 8
-	carolAct2Pane.CanvasSize = UDim2.fromOffset(0, Levels.CarolAct2Count * 76 + 12)
+	carolAct2Pane.CanvasSize = UDim2.fromOffset(0, Levels.CarolAct2Count * 80 + 12)
 	carolAct2Pane.Visible = false
 	carolAct2Pane.ZIndex = 17
 	carolAct2Pane.Parent = stagesCard
@@ -10100,8 +10782,8 @@ do
 		local tier = Config.MapTier(st.MapTier)
 		local card = button({
 			Name = "CarolAct2Stage" .. movNum,
-			Position = UDim2.fromOffset(8, 6 + (m - 1) * 76),
-			Size = UDim2.new(1, -24, 0, 68),
+			Position = UDim2.fromOffset(8, 6 + (m - 1) * 80),
+			Size = UDim2.new(1, -24, 0, 72),
 			BackgroundColor3 = Color3.fromRGB(252, 247, 236),
 			Text = "",
 			ZIndex = 18,
@@ -10114,7 +10796,7 @@ do
 			Text = "M" .. tostring(movNum) .. ". " .. st.Name,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextSize = 17,
-			TextColor3 = P.Crimson,
+			TextColor3 = Color3.fromRGB(255, 244, 220),
 			ZIndex = 19,
 		}, card)
 		label({
@@ -10124,8 +10806,8 @@ do
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextWrapped = true,
 			Font = Enum.Font.Gotham,
-			TextSize = 12,
-			TextColor3 = P.Ink,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(243, 236, 214),
 			ZIndex = 19,
 		}, card)
 		local rewardLbl = label({
@@ -10167,41 +10849,87 @@ do
 			TextColor3 = P.Wood,
 			ZIndex = 19,
 		}, card)
-		CAM.CarolAct2Cards[m] = { Button = card, Status = statusLbl, Reward = rewardLbl, StageIndex = idx, MapTier = st.MapTier or "easy" }
+		local clearedBadge = label({
+			Name = "ClearedBadge",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -128, 1, -8),
+			Size = UDim2.fromOffset(78, 24),
+			BackgroundTransparency = 0,
+			BackgroundColor3 = Color3.fromRGB(36, 128, 72),
+			Text = "Cleared",
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = Color3.fromRGB(255, 252, 244),
+			Visible = false,
+			ZIndex = 19,
+		}, card)
+		corner(clearedBadge, 6)
+		local endlessBtn = button({
+			Name = "EndlessButton",
+			AnchorPoint = Vector2.new(1, 1),
+			Position = UDim2.new(1, -12, 1, -6),
+			Size = UDim2.fromOffset(92, 28),
+			BackgroundColor3 = Color3.fromRGB(92, 52, 140),
+			Text = "Endless",
+			TextSize = 14,
+			Visible = false,
+			ZIndex = 20,
+		}, card)
+		corner(endlessBtn, 6)
+		CAM.CarolAct2Cards[m] = { Button = card, Status = statusLbl, Reward = rewardLbl, ClearedBadge = clearedBadge, Endless = endlessBtn, StageIndex = idx, MapTier = st.MapTier or "easy" }
+		AUD.AttachStageSplash(card, idx)
 	end
 
 	CAM.RefreshRewards = function()
-		for _, item in CAM.CarolCards do
-			if item.Reward then
-				item.Reward.Text = "+" .. tostring(Config.MatchTicketReward(item.MapTier, selectedDifficulty)) .. " Tix"
-			end
-		end
-		for _, item in CAM.CarolAct2Cards do
-			if item.Reward then
-				item.Reward.Text = "+" .. tostring(Config.MatchTicketReward(item.MapTier, selectedDifficulty)) .. " Tix"
-			end
+		if AUD.RefreshStageRewards then
+			AUD.RefreshStageRewards()
 		end
 	end
 
 	local function setCampaignTab(which: string)
 		activeCampaignTab = which
+		CAM.ActiveCampaignTab = which
 		playtestPane.Visible = which == "playtest"
 		carolAct1Pane.Visible = which == "carol_act1"
 		carolAct2Pane.Visible = which == "carol_act2"
-		for id, tb in campaignTabButtons do
-			tb.BackgroundColor3 = if id == which then P.Crimson else P.Wood
+		if AUD.QueueStageSplashes then
+			AUD.QueueStageSplashes(which)
 		end
 	end
 	CAM.CampaignTabButtons = campaignTabButtons
 	CAM.SetCampaignTab = setCampaignTab
+	if AUD.QueueStageSplashes then
+		AUD.QueueStageSplashes("playtest")
+	end
 	for id, tb in campaignTabButtons do
 		tb.Activated:Connect(function()
 			if (id == "carol_act1" or id == "carol_act2") and AUD.TutorialLocked() then
-				if AUD.ShowToast then AUD.ShowToast("Finish Tutorial Stages 1 to 5 to unlock A Christmas Carol.") end
+				if AUD.ShowToast then AUD.ShowToast("Finish Tutorial") end
 				setCampaignTab("playtest")
+				if AUD.RefreshStages then
+					AUD.RefreshStages()
+				end
+				return
+			end
+			if id == "carol_act2" and state and state.UnlockAll ~= true and (state.UnlockedCarolAct2 or (Levels.CarolAct2Start - 1)) < Levels.CarolAct2Start then
+				if AUD.ShowToast then AUD.ShowToast("Clear Act I #16") end
+				setCampaignTab("carol_act1")
+				if AUD.RefreshStages then
+					AUD.RefreshStages()
+				end
 				return
 			end
 			setCampaignTab(id)
+			if AUD.RefreshStages then
+				AUD.RefreshStages()
+			end
+		end)
+		tb.MouseEnter:Connect(function()
+			if (id == "carol_act1" or id == "carol_act2") and AUD.TutorialLocked() then
+				if AUD.ShowToast then AUD.ShowToast("Finish Tutorial") end
+			elseif id == "carol_act2" and state and state.UnlockAll ~= true and (state.UnlockedCarolAct2 or (Levels.CarolAct2Start - 1)) < Levels.CarolAct2Start then
+				if AUD.ShowToast then AUD.ShowToast("Clear Act I #16") end
+			end
 		end)
 	end
 
@@ -10237,18 +10965,6 @@ do
 		CAM.Reset(CAM.ActiveStage())
 	end)
 end
-
-local unlockAllButton = button({
-	Name = "UnlockAll",
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 20, 1, -18),
-	Size = UDim2.fromOffset(190, 40),
-	BackgroundColor3 = P.Wood,
-	Text = "Unlock All (Test): Off",
-	TextSize = 15,
-	ZIndex = 17,
-}, stagesCard)
-corner(unlockAllButton, 8)
 
 local stagesClose = button({
 	Name = "CloseStages",
@@ -10347,6 +11063,90 @@ for i = 1, AUD.SfxMaxVoices do
 end
 AUD.SfxCursor = 1
 
+AUD.SfxTheme = "classic_choir"
+AUD.BackgroundTheme = "sanders_crimson"
+
+function AUD.SfxProfile(themeId: string?): any
+	return AUD.Cosmetics.Get("sfx", themeId or AUD.SfxTheme or "classic_choir") or AUD.Cosmetics.Get("sfx", "classic_choir")
+end
+
+function AUD.PlayThemedSound(soundId: string, vol: number, profile: any, speedJitter: number)
+	local speed = (profile.Speed or 1) * speedJitter
+	local chosen: Sound? = nil
+	for _, s in AUD.SfxPool do
+		if not s.IsPlaying then
+			chosen = s
+			break
+		end
+	end
+	if not chosen then
+		chosen = AUD.SfxPool[AUD.SfxCursor]
+		AUD.SfxCursor = (AUD.SfxCursor % AUD.SfxMaxVoices) + 1
+	end
+	if chosen then
+		chosen.SoundId = soundId
+		chosen.Volume = vol * (profile.Volume or 1)
+		chosen.PlaybackSpeed = speed
+		pcall(function()
+			chosen:Play()
+		end)
+	end
+	if (profile.LayerVolume or 0) > 0 and (profile.LayerSpeed or 0) > 0 then
+		local layer: Sound? = nil
+		for _, s in AUD.SfxPool do
+			if not s.IsPlaying and s ~= chosen then
+				layer = s
+				break
+			end
+		end
+		if layer then
+			layer.SoundId = soundId
+			layer.Volume = vol * profile.LayerVolume
+			layer.PlaybackSpeed = profile.LayerSpeed * speedJitter
+			pcall(function()
+				layer:Play()
+			end)
+		end
+	end
+	if (profile.EchoVolume or 0) > 0 and (profile.EchoDelay or 0) > 0 then
+		task.delay(profile.EchoDelay, function()
+			local echo: Sound? = nil
+			for _, s in AUD.SfxPool do
+				if not s.IsPlaying then
+					echo = s
+					break
+				end
+			end
+			if echo then
+				echo.SoundId = soundId
+				echo.Volume = vol * profile.EchoVolume
+				echo.PlaybackSpeed = speed * 0.98
+				pcall(function()
+					echo:Play()
+				end)
+			end
+		end)
+	end
+end
+
+function AUD.PreviewSfxTheme(themeId: string)
+	if muted then
+		return
+	end
+	local soundId = AUD.Music.ResolveSfxId("ability", AUD.IsStudio())
+	if soundId == "" then
+		soundId = AUD.Music.ResolveSfxId("upgrade", AUD.IsStudio())
+	end
+	if soundId == "" then
+		return
+	end
+	local vol = Config.EffectiveSfxVolume(AUD.MasterVolume, true)
+	if vol <= 0.001 then
+		vol = 0.6
+	end
+	AUD.PlayThemedSound(soundId, vol, AUD.SfxProfile(themeId), 1)
+end
+
 function AUD.PlaySfx(key: string, volScale: number?)
 	if muted or AUD.Settings.Fx ~= true then
 		return
@@ -10366,25 +11166,7 @@ function AUD.PlaySfx(key: string, volScale: number?)
 	end
 	AUD.SfxLast[key] = now
 	-- Pick a free voice from the pool, or recycle in round-robin.
-	local chosen: Sound? = nil
-	for _, s in AUD.SfxPool do
-		if not s.IsPlaying then
-			chosen = s
-			break
-		end
-	end
-	if not chosen then
-		chosen = AUD.SfxPool[AUD.SfxCursor]
-		AUD.SfxCursor = (AUD.SfxCursor % AUD.SfxMaxVoices) + 1
-	end
-	if chosen then
-		chosen.SoundId = soundId
-		chosen.Volume = vol
-		chosen.PlaybackSpeed = 0.94 + math.random() * 0.12
-		pcall(function()
-			chosen:Play()
-		end)
-	end
+	AUD.PlayThemedSound(soundId, vol, AUD.SfxProfile(AUD.SfxTheme), 0.94 + math.random() * 0.12)
 end
 
 function AUD.ApplyVolumes()
@@ -10678,6 +11460,9 @@ local function modalOpen(): boolean
 		or guide
 		or gui:GetAttribute("TicketShopOpen") == true
 		or gui:GetAttribute("DictionaryOpen") == true
+		or gui:GetAttribute("ShopOpen") == true
+		or gui:GetAttribute("ProfileOpen") == true
+		or gui:GetAttribute("AndyGuideOpen") == true
 end
 
 -- Where a screen point meets the floor (y = 0). Returns nil if it misses.
@@ -11086,53 +11871,201 @@ local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string,
 	end
 end
 
+
+function AUD.ApplyDefaultStageTab()
+	if not CAM.SetCampaignTab then
+		return
+	end
+	if AUD.TutorialLocked() then
+		CAM.SetCampaignTab("playtest")
+		return
+	end
+	local act2Open = state and (state.UnlockAll == true or (state.UnlockedCarolAct2 or (Levels.CarolAct2Start - 1)) >= Levels.CarolAct2Start)
+	local act1Cleared = true
+	if state then
+		for m = 1, Levels.CarolAct1Count do
+			if not (state.Cleared and state.Cleared[Levels.CarolAct1Start + m - 1] == true) then
+				act1Cleared = false
+			end
+		end
+	end
+	if act2Open and act1Cleared then
+		local act2Cleared = true
+		for m = 1, Levels.CarolAct2Count do
+			if not (state.Cleared and state.Cleared[Levels.CarolAct2Start + m - 1] == true) then
+				act2Cleared = false
+			end
+		end
+		CAM.SetCampaignTab(if act2Cleared then "carol_act1" else "carol_act2")
+	else
+		CAM.SetCampaignTab("carol_act1")
+	end
+end
+
+
+function AUD.RefreshStageSplashLooks()
+	if not state or not AUD.StageSplashRows then
+		return
+	end
+	local unlockedCarol = if state.UnlockAll then Levels.CarolAct1Count else (state.UnlockedCarolAct1 or 1)
+	local unlockedAct2 = if state.UnlockAll then (Levels.CarolAct2Start + Levels.CarolAct2Count - 1) else (state.UnlockedCarolAct2 or (Levels.CarolAct2Start - 1))
+	for idx, entry in AUD.StageSplashRows do
+		local unlocked = true
+		if idx <= Levels.PlaytestCount then
+			unlocked = idx <= (state.UnlockedStage or 1)
+		elseif idx < Levels.CarolAct2Start then
+			unlocked = (idx - Levels.CarolAct1Start + 1) <= unlockedCarol and not AUD.TutorialLocked()
+		else
+			unlocked = idx <= unlockedAct2 and not AUD.TutorialLocked()
+		end
+		local cleared = state.Cleared and state.Cleared[idx] == true
+		entry.Viewport.ImageTransparency = if unlocked then 0 else 0.45
+		if cleared then
+			entry.Scrim.BackgroundColor3 = Color3.fromRGB(16, 64, 36)
+		elseif not unlocked then
+			entry.Scrim.BackgroundColor3 = Color3.fromRGB(10, 8, 8)
+			entry.Scrim.BackgroundTransparency = 0.08
+		else
+			entry.Scrim.BackgroundColor3 = Color3.fromRGB(18, 12, 10)
+			entry.Scrim.BackgroundTransparency = 0.25
+		end
+	end
+end
+
+
+function AUD.RefreshStageRewards()
+	if not AUD.StageTicketPayout then
+		return
+	end
+	local tutorialDone = not AUD.TutorialLocked()
+	if CAM.TutorialCards then
+		for i, card in CAM.TutorialCards do
+			if not tutorialDone then
+				if i == Levels.PlaytestCount then
+					card.Reward.Visible = true
+					card.Reward.Text = "Gift +" .. tostring(Config.TUTORIAL_CLEAR_TICKET_GIFT)
+				else
+					card.Reward.Visible = false
+				end
+			else
+				card.Reward.Visible = true
+				card.Reward.Text = "+" .. tostring(AUD.StageTicketPayout(i, selectedDifficulty)) .. " Tickets"
+			end
+		end
+	end
+	for _, list in { CAM.CarolCards, CAM.CarolAct2Cards } do
+		if list then
+			for _, item in list do
+				if item.Reward then
+					item.Reward.Text = "+" .. tostring(AUD.StageTicketPayout(item.StageIndex, selectedDifficulty)) .. " Tickets"
+				end
+			end
+		end
+	end
+end
+
+function AUD.StageTicketPayout(stageIndex: number, runDifficulty: string): number
+	local st = Levels.Stages[stageIndex]
+	if not st then
+		return 0
+	end
+	local base = Config.MatchTicketReward(st.MapTier or "easy", runDifficulty)
+	local isTutorial = (st.Campaign or "playtest") == "playtest"
+	local combos = state and state.ClearedCombos
+	local key = Rules.ClearComboKey(st.Id or stageIndex, runDifficulty, nil)
+	local already = typeof(combos) == "table" and combos[key] == true
+	local tickets = Rules.ClearTicketAward(base, isTutorial, already)
+	return tickets
+end
+
 local function refreshStages()
+	AUD.RefreshStages = refreshStages
 	if not state then
 		return
 	end
 	local locked = AUD.TutorialLocked()
 	gui:SetAttribute("TutorialComplete", not locked)
+	local act2Locked = locked or (state.UnlockAll ~= true and (state.UnlockedCarolAct2 or (Levels.CarolAct2Start - 1)) < Levels.CarolAct2Start)
 	if CAM.CampaignTabButtons then
+		local tut = CAM.CampaignTabButtons["playtest"]
 		local c1 = CAM.CampaignTabButtons["carol_act1"]
 		local c2 = CAM.CampaignTabButtons["carol_act2"]
+		local tutCleared = true
+		for i = 1, Levels.PlaytestCount do
+			if not (state.Cleared and state.Cleared[i] == true) then
+				tutCleared = false
+			end
+		end
+		local act1Cleared = true
+		for m = 1, Levels.CarolAct1Count do
+			if not (state.Cleared and state.Cleared[Levels.CarolAct1Start + m - 1] == true) then
+				act1Cleared = false
+			end
+		end
+		local act2Cleared = true
+		for m = 1, Levels.CarolAct2Count do
+			if not (state.Cleared and state.Cleared[Levels.CarolAct2Start + m - 1] == true) then
+				act2Cleared = false
+			end
+		end
+		local active = CAM.ActiveCampaignTab or "playtest"
+		if tut then
+			tut.Text = if tutCleared then "Tutorial  ·  Cleared" else "Tutorial"
+			tut.BackgroundColor3 = if tutCleared then Color3.fromRGB(36, 128, 72) elseif active == "playtest" then P.Crimson else P.Wood
+			tut.TextColor3 = P.Cream
+		end
 		if c1 then
-			c1.Text = if locked then "Carol Act I (Locked)" else "Carol Act I (16)"
+			c1.Text = if locked then "Carol Act I  ·  Finish Tutorial" elseif act1Cleared then "Carol Act I  ·  Cleared" else "Carol Act I"
 			c1.AutoButtonColor = not locked
 			if locked then
 				c1.BackgroundColor3 = Color3.fromRGB(48, 42, 40)
 				c1.TextColor3 = Color3.fromRGB(150, 142, 134)
+			elseif act1Cleared then
+				c1.BackgroundColor3 = Color3.fromRGB(36, 128, 72)
+				c1.TextColor3 = P.Cream
 			else
+				c1.BackgroundColor3 = if active == "carol_act1" then P.Crimson else P.Wood
 				c1.TextColor3 = P.Cream
 			end
 		end
 		if c2 then
-			c2.Text = if locked then "Carol Act II (Locked)" else "Carol Act II (14)"
-			c2.AutoButtonColor = not locked
-			if locked then
+			c2.Text = if locked then "Carol Act II  ·  Finish Tutorial" elseif act2Locked then "Carol Act II  ·  Clear Act I #16" elseif act2Cleared then "Carol Act II  ·  Cleared" else "Carol Act II"
+			c2.AutoButtonColor = not act2Locked
+			if act2Locked then
 				c2.BackgroundColor3 = Color3.fromRGB(48, 42, 40)
 				c2.TextColor3 = Color3.fromRGB(150, 142, 134)
+			elseif act2Cleared then
+				c2.BackgroundColor3 = Color3.fromRGB(36, 128, 72)
+				c2.TextColor3 = P.Cream
 			else
+				c2.BackgroundColor3 = if active == "carol_act2" then P.Crimson else P.Wood
 				c2.TextColor3 = P.Cream
 			end
 		end
 		if locked and CAM.SetCampaignTab then
 			CAM.SetCampaignTab("playtest")
+		elseif act2Locked and CAM.ActiveCampaignTab == "carol_act2" and CAM.SetCampaignTab then
+			CAM.SetCampaignTab("carol_act1")
 		end
 	end
 	for i, node in stageNodes do
 		local unlocked = i <= (state.UnlockedStage or 1)
 		local cleared = state.Cleared and state.Cleared[i] == true
-		if i == state.StageIndex then
-			node.BackgroundColor3 = P.Crimson
-		elseif cleared then
-			node.BackgroundColor3 = Color3.fromRGB(46, 122, 62)
+		node.Text = ""
+		if cleared then
+			node.BackgroundColor3 = Color3.fromRGB(232, 248, 234)
 		elseif unlocked then
-			node.BackgroundColor3 = P.Wood
+			node.BackgroundColor3 = Color3.fromRGB(252, 247, 236)
 		else
-			node.BackgroundColor3 = Color3.fromRGB(70, 64, 58)
+			node.BackgroundColor3 = Color3.fromRGB(224, 218, 208)
 		end
-		node.Text = if cleared then tostring(i) .. " *" elseif not unlocked then "Lock" else tostring(i)
 		node.AutoButtonColor = unlocked
+		local card = CAM.TutorialCards and CAM.TutorialCards[i]
+		if card then
+			card.ClearedBadge.Visible = cleared
+			card.Play.Text = if unlocked then "Play" else "Locked"
+			card.Play.BackgroundColor3 = if unlocked then P.Crimson else Color3.fromRGB(112, 104, 96)
+		end
 	end
 	local unlockedCarol = if state.UnlockAll then Levels.CarolAct1Count else (state.UnlockedCarolAct1 or 1)
 	for m, item in CAM.CarolCards do
@@ -11140,11 +12073,11 @@ local function refreshStages()
 		local cleared = state.Cleared and state.Cleared[item.StageIndex] == true
 		if item.StageIndex == state.StageIndex then
 			item.Button.BackgroundColor3 = Color3.fromRGB(255, 236, 214)
-			item.Status.Text = if cleared then "Playing *" else "Playing"
+			item.Status.Text = "Play"
 			item.Status.TextColor3 = P.Crimson
 		elseif cleared then
 			item.Button.BackgroundColor3 = Color3.fromRGB(232, 248, 234)
-			item.Status.Text = "Cleared *"
+			item.Status.Text = "Play"
 			item.Status.TextColor3 = Color3.fromRGB(46, 122, 62)
 		elseif unlocked then
 			item.Button.BackgroundColor3 = Color3.fromRGB(252, 247, 236)
@@ -11156,18 +12089,24 @@ local function refreshStages()
 			item.Status.TextColor3 = Color3.fromRGB(112, 104, 96)
 		end
 		item.Button.AutoButtonColor = unlocked
+		if item.ClearedBadge then
+			item.ClearedBadge.Visible = cleared
+		end
+		if item.Endless then
+			item.Endless.Visible = cleared and m == Levels.CarolAct1Count
+		end
 	end
 	local unlockedAct2 = if state.UnlockAll then (Levels.CarolAct2Start + Levels.CarolAct2Count - 1) else (state.UnlockedCarolAct2 or (Levels.CarolAct2Start - 1))
-	for _, item in CAM.CarolAct2Cards do
+	for m, item in CAM.CarolAct2Cards do
 		local unlocked = item.StageIndex <= unlockedAct2
 		local cleared = state.Cleared and state.Cleared[item.StageIndex] == true
 		if item.StageIndex == state.StageIndex then
 			item.Button.BackgroundColor3 = Color3.fromRGB(255, 236, 214)
-			item.Status.Text = if cleared then "Playing *" else "Playing"
+			item.Status.Text = "Play"
 			item.Status.TextColor3 = P.Crimson
 		elseif cleared then
 			item.Button.BackgroundColor3 = Color3.fromRGB(232, 248, 234)
-			item.Status.Text = "Cleared *"
+			item.Status.Text = "Play"
 			item.Status.TextColor3 = Color3.fromRGB(46, 122, 62)
 		elseif unlocked then
 			item.Button.BackgroundColor3 = Color3.fromRGB(252, 247, 236)
@@ -11179,12 +12118,77 @@ local function refreshStages()
 			item.Status.TextColor3 = Color3.fromRGB(112, 104, 96)
 		end
 		item.Button.AutoButtonColor = unlocked
+		if item.ClearedBadge then
+			item.ClearedBadge.Visible = cleared
+		end
+		if item.Endless then
+			item.Endless.Visible = cleared and m == Levels.CarolAct2Count
+		end
 	end
-	unlockAllButton.Text = if state.UnlockAll then "Unlock All (Test): On" else "Unlock All (Test): Off"
-	unlockAllButton.BackgroundColor3 = if state.UnlockAll then Color3.fromRGB(46, 122, 62) else P.Wood
+	if AUD.RefreshStageSplashLooks then
+		AUD.RefreshStageSplashLooks()
+	end
+	if AUD.RefreshStageRewards then
+		AUD.RefreshStageRewards()
+	end
+end
+
+function AUD.ApplyBackgroundTheme(themeId: string?)
+	local theme = AUD.Cosmetics.Get("background", themeId or AUD.BackgroundTheme or "sanders_crimson") or AUD.Cosmetics.Get("background", "sanders_crimson")
+	local diorama = AUD.Diorama
+	if not theme or not diorama then
+		return
+	end
+	AUD.BackgroundTheme = theme.Id
+	for _, d in diorama:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Name == "CurtainFold" or d.Name == "Valance" or d.Name == "SideDrape" then
+				d.Color = AUD.Cosmetics.Color(if d.Name == "CurtainFold" and d:GetAttribute("CurtainAlt") == true then theme.CurtainAlt else theme.Curtain)
+			elseif d.Name == "DioramaBackWall" then
+				d.Color = AUD.Cosmetics.Color(theme.Backdrop)
+			elseif d.Name == "DioramaFloor" then
+				d.Color = AUD.Cosmetics.Color(theme.Floor)
+			elseif d.Name == "ValanceTrim" or d.Name == "RiserTrim" or d.Name == "GoldColumn" or d.Name == "NoteStem" or d.Name == "NoteHead" then
+				d.Color = AUD.Cosmetics.Color(theme.Accent)
+			elseif d.Name == "SpotBeam" then
+				d.Color = AUD.Cosmetics.Color(theme.Beam)
+				d.Transparency = theme.BeamTransparency or 0.88
+			elseif d.Name == "SpotLamp" then
+				d.Color = AUD.Cosmetics.Color(theme.Light)
+			elseif d:GetAttribute("HubAccent") == true then
+				local accent = AUD.Cosmetics.Color(theme.Accent)
+				d.Color = accent
+				d:SetAttribute("HubAccentColor", accent)
+			end
+		elseif d:IsA("SpotLight") then
+			d.Color = AUD.Cosmetics.Color(theme.Light)
+		end
+	end
+end
+
+function AUD.ApplyEquippedCosmetics(s: any)
+	if not s then
+		return
+	end
+	local equipped = s.EquippedCosmetics
+	if equipped then
+		if typeof(equipped.Sfx) == "string" then
+			AUD.SfxTheme = equipped.Sfx
+		end
+		if typeof(equipped.Background) == "string" and equipped.Background ~= AUD.BackgroundTheme then
+			AUD.ApplyBackgroundTheme(equipped.Background)
+		elseif AUD.Diorama and not AUD.BackgroundApplied then
+			AUD.ApplyBackgroundTheme(equipped.Background or AUD.BackgroundTheme)
+			AUD.BackgroundApplied = true
+		end
+	end
 end
 
 function refresh()
+	AUD.ApplyEquippedCosmetics(state)
+	if AUD.RefreshHomeHub then
+		AUD.RefreshHomeHub()
+	end
 	if not state then
 		return
 	end
@@ -11516,7 +12520,8 @@ layoutAuditions()
 if camera then
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutAuditions)
 end
-label({
+AUD.ModalTitle = label({
+	Name = "AuditionsTitle",
 	Position = UDim2.fromOffset(20, 10),
 	Size = UDim2.fromOffset(300, 40),
 	Text = "Auditions",
@@ -11546,32 +12551,17 @@ local auditionsClose = button({
 }, auditionsCard)
 corner(auditionsClose, 8)
 
-local tabAuditions = button({
-	Position = UDim2.fromOffset(20, 56),
-	Size = UDim2.fromOffset(180, 34),
-	BackgroundColor3 = P.Crimson,
-	Text = "Auditions",
-	ZIndex = 20,
-}, auditionsCard)
-corner(tabAuditions, 8)
-local tabRoster = button({
-	Position = UDim2.fromOffset(208, 56),
-	Size = UDim2.fromOffset(200, 34),
-	BackgroundColor3 = P.Wood,
-	Text = "Roster & Loadout",
-	ZIndex = 20,
-}, auditionsCard)
-corner(tabRoster, 8)
-
+-- Auditions and Roster are separate screens opened from their own Home cards.
+-- The old sub-tab bar is gone, so each screen starts just under the header.
 local auditionsTab = frame({
-	Position = UDim2.fromOffset(20, 100),
-	Size = UDim2.new(1, -40, 1, -116),
+	Position = UDim2.fromOffset(20, 58),
+	Size = UDim2.new(1, -40, 1, -74),
 	BackgroundTransparency = 1,
 	ZIndex = 20,
 }, auditionsCard)
 local rosterTab = frame({
-	Position = UDim2.fromOffset(20, 100),
-	Size = UDim2.new(1, -40, 1, -116),
+	Position = UDim2.fromOffset(20, 58),
+	Size = UDim2.new(1, -40, 1, -74),
 	BackgroundTransparency = 1,
 	Visible = false,
 	ZIndex = 20,
@@ -12366,13 +13356,13 @@ local rosterFilter = "all"
 local rosterPortraitsBuilt = false
 
 -- Battle deck bar pinned at the top.
-label({ Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(110, 58), Text = "Battle Deck", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 16, TextColor3 = P.Ink, ZIndex = 20 }, rosterTab)
+label({ Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(110, 34), Text = "Battle Deck", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 16, TextColor3 = P.Ink, ZIndex = 20 }, rosterTab)
 local slotButtons = {}
 for i = 1, 5 do
 	local b = button({
 		Name = "DeckSlot" .. i,
 		Position = UDim2.fromOffset(112 + (i - 1) * 134, 0),
-		Size = UDim2.fromOffset(126, 58),
+		Size = UDim2.fromOffset(126, 34),
 		BackgroundColor3 = P.Wood,
 		Text = tostring(i),
 		TextSize = 15,
@@ -12386,8 +13376,8 @@ end
 
 local rosterCount = label({
 	Name = "RosterCount",
-	Position = UDim2.fromOffset(0, 64),
-	Size = UDim2.fromOffset(150, 30),
+	Position = UDim2.fromOffset(0, 42),
+	Size = UDim2.fromOffset(310, 30),
 	Text = "0 / 40 Collected",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextSize = 16,
@@ -12395,17 +13385,35 @@ local rosterCount = label({
 	ZIndex = 21,
 }, rosterTab)
 
+-- Rarity filters sit on the right so "Collected, showing" on the left is never covered.
+AUD.RarityBar = Instance.new("Frame")
+AUD.RarityBar.Name = "RarityFilters"
+AUD.RarityBar.AnchorPoint = Vector2.new(1, 0)
+AUD.RarityBar.Position = UDim2.new(1, 0, 0, 42)
+AUD.RarityBar.Size = UDim2.fromOffset(456, 30)
+AUD.RarityBar.BackgroundTransparency = 1
+AUD.RarityBar.BorderSizePixel = 0
+AUD.RarityBar.ZIndex = 21
+AUD.RarityBar.Parent = rosterTab
+AUD.RarityList = Instance.new("UIListLayout")
+AUD.RarityList.FillDirection = Enum.FillDirection.Horizontal
+AUD.RarityList.HorizontalAlignment = Enum.HorizontalAlignment.Right
+AUD.RarityList.VerticalAlignment = Enum.VerticalAlignment.Center
+AUD.RarityList.SortOrder = Enum.SortOrder.LayoutOrder
+AUD.RarityList.Padding = UDim.new(0, 6)
+AUD.RarityList.Parent = AUD.RarityBar
+
 local rosterFilterButtons: { [string]: TextButton } = {}
 for i, f in { { "all", "All" }, { "ensemble", "Ensemble" }, { "soloist", "Soloist" }, { "principal", "Principal" }, { "maestro", "Maestro" } } do
 	local b = button({
 		Name = "Filter" .. f[2],
-		Position = UDim2.fromOffset(160 + (i - 1) * 92, 64),
-		Size = UDim2.fromOffset(86, 30),
+		Size = UDim2.fromOffset(if f[1] == "all" then 64 else 86, 30),
 		BackgroundColor3 = if f[1] == "all" then P.Crimson else P.Wood,
 		Text = f[2],
-		TextSize = 13,
+		TextSize = 14,
 		ZIndex = 21,
-	}, rosterTab)
+	}, AUD.RarityBar)
+	b.LayoutOrder = i
 	corner(b, 8)
 	rosterFilterButtons[f[1]] = b
 end
@@ -12417,7 +13425,7 @@ RF.LevelButtons = {}
 for i, f in { { "all", "All" }, { "owned", "Owned" }, { "unowned", "Unowned" } } do
 	local b = button({
 		Name = "OwnFilter" .. f[2],
-		Position = UDim2.fromOffset((i - 1) * 70, 98),
+		Position = UDim2.fromOffset((i - 1) * 70, 78),
 		Size = UDim2.fromOffset(66, 28),
 		BackgroundColor3 = if f[1] == "all" then P.Crimson else P.Wood,
 		Text = f[2],
@@ -12430,7 +13438,7 @@ end
 for i, f in { { "any", "Any Lv" }, { "0", "Lv 0" }, { "1", "Lv 1+" }, { "3", "Lv 3+" }, { "5", "Max (5)" } } do
 	local b = button({
 		Name = "LevelFilter" .. f[2],
-		Position = UDim2.fromOffset(222 + (i - 1) * 66, 98),
+		Position = UDim2.fromOffset(222 + (i - 1) * 66, 78),
 		Size = UDim2.fromOffset(62, 28),
 		BackgroundColor3 = if f[1] == "any" then P.Crimson else P.Wood,
 		Text = f[2],
@@ -12442,7 +13450,7 @@ for i, f in { { "any", "Any Lv" }, { "0", "Lv 0" }, { "1", "Lv 1+" }, { "3", "Lv
 end
 RF.SortButton = button({
 	Name = "RosterSort",
-	Position = UDim2.fromOffset(560, 98),
+	Position = UDim2.fromOffset(560, 78),
 	Size = UDim2.fromOffset(150, 28),
 	BackgroundColor3 = P.Wood,
 	Text = "Sort: Default",
@@ -12453,8 +13461,8 @@ corner(RF.SortButton, 14)
 
 local rosterScroll = Instance.new("ScrollingFrame")
 rosterScroll.Name = "RosterScroll"
-rosterScroll.Position = UDim2.fromOffset(0, 134)
-rosterScroll.Size = UDim2.new(1, 0, 1, -134)
+rosterScroll.Position = UDim2.fromOffset(0, 114)
+rosterScroll.Size = UDim2.new(1, 0, 1, -114)
 rosterScroll.BackgroundTransparency = 1
 rosterScroll.BorderSizePixel = 0
 rosterScroll.ScrollBarThickness = 6
@@ -12739,6 +13747,11 @@ local function buildRosterPortrait(view: ViewportFrame, id: string, tint: Color3
 end
 
 local function clearRosterPortraits()
+	-- Portraits are warmed during the loading screen and kept for the session,
+	-- so opening Roster later does not rebuild all 40 viewports.
+	if AUD.KeepRosterPortraits then
+		return
+	end
 	for _, rc in rosterCards do
 		for _, child in rc.View:GetChildren() do
 			if child:IsA("WorldModel") or child:IsA("Camera") then
@@ -12750,26 +13763,52 @@ local function clearRosterPortraits()
 	rosterPortraitsBuilt = false
 end
 
--- Built lazily the first time the Roster tab is shown while the modal is open.
-local function populateRosterPortraits()
-	if rosterPortraitsBuilt or not auditionsOverlay.Visible or not rosterTab.Visible then
+local function fillRosterPortrait(c: any)
+	local rc = rosterCards[c.Id]
+	if not rc then
 		return
 	end
-	rosterPortraitsBuilt = true
+	local splash = splashIdFor(c.Id)
+	if splash ~= "" then
+		rc.Image.Image = splash
+		rc.Image.Visible = true
+		rc.View.Visible = false
+	elseif rc.View:FindFirstChild("PortraitWorld") == nil then
+		rc.Image.Visible = false
+		rc.View.Visible = true
+		local rarity = Gacha.Character(c.Id)
+		buildRosterPortrait(rc.View, c.Id, RARITY_TINT[if rarity then rarity.Rarity else "ensemble"] or RARITY_TINT.ensemble)
+	end
+end
+
+-- Build roster portraits a few at a time so the loading screen stays smooth.
+function AUD.WarmRosterPortraits()
+	if rosterPortraitsBuilt or AUD.RosterWarmStarted then
+		return
+	end
+	AUD.RosterWarmStarted = true
+	AUD.KeepRosterPortraits = true
+	local built = 0
 	for _, c in Gacha.Characters do
-		local rc = rosterCards[c.Id]
-		local splash = splashIdFor(c.Id)
-		if splash ~= "" then
-			rc.Image.Image = splash
-			rc.Image.Visible = true
-			rc.View.Visible = false
-		else
-			rc.Image.Visible = false
-			rc.View.Visible = true
-			local rarity = Gacha.Character(c.Id)
-			buildRosterPortrait(rc.View, c.Id, RARITY_TINT[if rarity then rarity.Rarity else "ensemble"] or RARITY_TINT.ensemble)
+		fillRosterPortrait(c)
+		built += 1
+		if built % 4 == 0 then
+			task.wait()
 		end
 	end
+	rosterPortraitsBuilt = true
+	AUD.RosterWarmDone = true
+end
+
+-- Fallback if the player opens Roster before the loading warmup finishes.
+local function populateRosterPortraits()
+	if rosterPortraitsBuilt or AUD.RosterWarmStarted then
+		return
+	end
+	if not auditionsOverlay.Visible or not rosterTab.Visible then
+		return
+	end
+	AUD.WarmRosterPortraits()
 end
 
 local lastPullSeq = 0
@@ -12848,19 +13887,474 @@ end
 local function setAuditionsTab(which: string)
 	auditionsTab.Visible = which == "auditions"
 	rosterTab.Visible = which == "roster"
+	if AUD.ModalTitle then
+		AUD.ModalTitle.Text = if which == "roster" then "Roster & Loadout" else "Auditions"
+	end
 	if which == "roster" then
 		populateRosterPortraits()
-	else
-		clearRosterPortraits()
 	end
-	tabAuditions.BackgroundColor3 = if which == "auditions" then P.Crimson else P.Wood
-	tabRoster.BackgroundColor3 = if which == "roster" then P.Crimson else P.Wood
 end
+
+-- Interactive 3D Home Hub stations inside the concert hall diorama.
+function AUD.HubPart(props: { [string]: any }, parent: Instance): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for k, v in props do
+		(p :: any)[k] = v
+	end
+	p.Parent = parent
+	return p
+end
+
+function AUD.BuildHomeHub(diorama: Folder, base: Vector3)
+	local folder = Instance.new("Folder")
+	folder.Name = "HubStations"
+	folder.Parent = diorama
+	AUD.HubFolder = folder
+	AUD.HubStations = {}
+
+	local function station(id: string, title: string, caption: string, at: Vector3, hitSize: Vector3, lockedByTutorial: boolean)
+		local model = Instance.new("Model")
+		model.Name = "HubStation_" .. id
+		model.Parent = folder
+		local hit = AUD.HubPart({
+			Name = "HubHit_" .. id,
+			Size = hitSize,
+			Position = at,
+			Transparency = 1,
+		}, model)
+		hit.CanQuery = true
+		hit:SetAttribute("HubStation", id)
+		local bill = Instance.new("BillboardGui")
+		bill.Name = "HubSign_" .. id
+		bill.AlwaysOnTop = true
+		bill.Active = true
+		bill.Size = UDim2.fromOffset(168, 58)
+		bill.StudsOffset = Vector3.new(0, hitSize.Y / 2 + 1.6, 0)
+		bill.MaxDistance = 220
+		bill.Parent = hit
+		local pill = Instance.new("TextButton")
+		pill.Name = "HubPill"
+		pill.Size = UDim2.fromScale(1, 1)
+		pill.BackgroundColor3 = Color3.fromRGB(48, 28, 18)
+		pill.BackgroundTransparency = 0.08
+		pill.AutoButtonColor = false
+		pill.Text = ""
+		pill.ZIndex = 2
+		pill.Parent = bill
+		local pc = Instance.new("UICorner")
+		pc.CornerRadius = UDim.new(0, 12)
+		pc.Parent = pill
+		local ps = Instance.new("UIStroke")
+		ps.Color = Color3.fromRGB(222, 180, 80)
+		ps.Thickness = 2
+		ps.Parent = pill
+		local titleLabel = Instance.new("TextLabel")
+		titleLabel.Name = "HubTitle"
+		titleLabel.BackgroundTransparency = 1
+		titleLabel.Position = UDim2.fromOffset(6, 3)
+		titleLabel.Size = UDim2.new(1, -12, 0.52, 0)
+		titleLabel.Font = Enum.Font.GothamBold
+		titleLabel.TextSize = 18
+		titleLabel.TextColor3 = Color3.fromRGB(240, 213, 106)
+		titleLabel.Text = title
+		titleLabel.ZIndex = 3
+		titleLabel.Parent = pill
+		local cap = Instance.new("TextLabel")
+		cap.Name = "HubCaption"
+		cap.BackgroundTransparency = 1
+		cap.Position = UDim2.new(0, 6, 0.52, 0)
+		cap.Size = UDim2.new(1, -12, 0.44, 0)
+		cap.Font = Enum.Font.Gotham
+		cap.TextSize = 14
+		cap.TextColor3 = Color3.fromRGB(243, 239, 228)
+		cap.Text = caption
+		cap.ZIndex = 3
+		cap.Parent = pill
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "HubHighlight"
+		highlight.Enabled = false
+		highlight.FillTransparency = 0.72
+		highlight.OutlineTransparency = 0
+		highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		highlight.OutlineColor = Color3.fromRGB(255, 236, 150)
+		highlight.FillColor = Color3.fromRGB(255, 224, 120)
+		highlight.Adornee = model
+		highlight.Parent = model
+		local entry = {
+			Id = id,
+			Title = title,
+			Caption = caption,
+			Model = model,
+			Hit = hit,
+			Bill = bill,
+			Pill = pill,
+			TitleLabel = titleLabel,
+			CaptionLabel = cap,
+			Stroke = ps,
+			Highlight = highlight,
+			LockedByTutorial = lockedByTutorial,
+			Accents = {},
+		}
+		AUD.HubStations[id] = entry
+		pill.MouseEnter:Connect(function()
+			AUD.SetHubHover(id)
+		end)
+		pill.MouseLeave:Connect(function()
+			AUD.SetHubHover(nil)
+		end)
+		pill.Activated:Connect(function()
+			AUD.ActivateHubStation(id)
+		end)
+		return entry
+	end
+
+	local function prop(stationEntry: any, props: { [string]: any }): Part
+		local p = AUD.HubPart(props, stationEntry.Model)
+		return p
+	end
+
+	local function accent(stationEntry: any, part: BasePart)
+		part:SetAttribute("HubAccent", true)
+		table.insert(stationEntry.Accents, part)
+	end
+
+	local playAt = base + Vector3.new(0, 1.2, 5.5)
+	local play = station("play", "Play Story", "Conductor's podium", playAt, Vector3.new(11, 8, 8), false)
+	local podium = prop(play, { Name = "HubPodium", Size = Vector3.new(4.2, 1.6, 3.2), Position = playAt + Vector3.new(0, -0.6, 0), Color = Color3.fromRGB(92, 58, 30), Material = Enum.Material.Wood })
+	accent(play, podium)
+	local ring = prop(play, { Name = "HubPlayRing", Size = Vector3.new(0.18, 6.4, 6.4), Color = Color3.fromRGB(240, 213, 106), Material = Enum.Material.Neon })
+	ring.Shape = Enum.PartType.Cylinder
+	ring.CFrame = CFrame.new(playAt + Vector3.new(0, -1.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	accent(play, ring)
+	local spot = Instance.new("SpotLight")
+	spot.Face = Enum.NormalId.Bottom
+	spot.Angle = 40
+	spot.Range = 18
+	spot.Brightness = 4
+	spot.Color = Color3.fromRGB(255, 220, 140)
+	spot.Parent = podium
+	play.Spot = spot
+
+	local audAt = base + Vector3.new(-9.2, 2.2, 1.2)
+	local aud = station("auditions", "Auditions", "Mystery blind box", audAt, Vector3.new(10, 8, 7), true)
+	prop(aud, { Name = "HubPedestal", Size = Vector3.new(3.2, 2.4, 3.2), Position = audAt + Vector3.new(0, -1.4, 0), Color = Color3.fromRGB(92, 12, 28), Material = Enum.Material.Fabric })
+	local box = prop(aud, { Name = "HubMysteryBox", Size = Vector3.new(2.2, 2.2, 2.2), Position = audAt + Vector3.new(0, 0.8, 0), Color = Color3.fromRGB(222, 180, 80), Material = Enum.Material.Metal })
+	accent(aud, box)
+
+	local rosAt = base + Vector3.new(0, 4.6, -8.2)
+	local roster = station("roster", "Roster", "Choir risers", rosAt, Vector3.new(16, 9, 8), true)
+	local riserMark = prop(roster, { Name = "HubRosterMark", Size = Vector3.new(10, 0.16, 0.5), Position = rosAt + Vector3.new(0, -3.2, 2.4), Color = Color3.fromRGB(222, 180, 80), Material = Enum.Material.Neon })
+	accent(roster, riserMark)
+
+	local shopAt = base + Vector3.new(9.2, 2.2, 1.2)
+	local shop = station("shop", "Shop", "Cosmetics boutique", shopAt, Vector3.new(11, 8, 7), true)
+	prop(shop, { Name = "HubShopTable", Size = Vector3.new(5, 1.2, 2.6), Position = shopAt + Vector3.new(0, -1.2, 0), Color = Color3.fromRGB(92, 58, 30), Material = Enum.Material.Wood })
+	local swatchColors = { Color3.fromRGB(214, 80, 90), Color3.fromRGB(80, 140, 200), Color3.fromRGB(222, 180, 80) }
+	for i, col in swatchColors do
+		local sw = prop(shop, { Name = "HubSwatch", Size = Vector3.new(0.9, 1.4, 0.2), Position = shopAt + Vector3.new(-1.4 + (i - 1) * 1.2, 0.1, 0), Color = col, Material = Enum.Material.Fabric })
+		if i == 3 then
+			accent(shop, sw)
+		end
+	end
+	local chime = prop(shop, { Name = "HubChime", Size = Vector3.new(0.3, 2.4, 0.3), Position = shopAt + Vector3.new(2.1, 0.4, 0), Color = Color3.fromRGB(240, 213, 106), Material = Enum.Material.Neon })
+	accent(shop, chime)
+
+	local dictAt = base + Vector3.new(-8.4, 1.8, 12.4)
+	local dict = station("dictionary", "Dictionary", "Enemy notes", dictAt, Vector3.new(10, 8, 6), true)
+	prop(dict, { Name = "HubLectern", Size = Vector3.new(2.4, 2.6, 1.4), Position = dictAt + Vector3.new(0, -1.1, 0), Color = Color3.fromRGB(150, 112, 48), Material = Enum.Material.Metal })
+	local note = NoteModels.Create("eighth", "normal", { Display = true })
+	note.Name = "HubDictNote"
+	note:ScaleTo(0.7)
+	note.Parent = dict.Model
+	note:PivotTo(CFrame.new(dictAt + Vector3.new(0, 1.3, 0)))
+
+	local profAt = base + Vector3.new(8.4, 1.8, 12.4)
+	local profile = station("profile", "Profile", "Maestro portrait", profAt, Vector3.new(10, 8, 6), true)
+	prop(profile, { Name = "HubPlinth", Size = Vector3.new(2.8, 2.8, 2.2), Position = profAt + Vector3.new(0, -1.0, 0), Color = Color3.fromRGB(70, 48, 32), Material = Enum.Material.Marble })
+	local crest = prop(profile, { Name = "HubCrest", Size = Vector3.new(1.8, 1.8, 0.3), Position = profAt + Vector3.new(0, 1.1, 0), Color = Color3.fromRGB(222, 180, 80), Material = Enum.Material.Neon })
+	accent(profile, crest)
+
+	-- Icon props.
+	local score = prop(play, { Name = "HubScore", Size = Vector3.new(2.2, 0.08, 1.5), Position = playAt + Vector3.new(0, 0.55, 0.2), Color = Color3.fromRGB(243, 236, 214), Material = Enum.Material.SmoothPlastic })
+	score.CFrame = CFrame.new(score.Position) * CFrame.Angles(math.rad(-18), 0, 0)
+	local baton = prop(play, { Name = "HubBaton", Size = Vector3.new(0.12, 0.12, 1.8), Position = playAt + Vector3.new(0.7, 0.62, 0.1), Color = Color3.fromRGB(240, 213, 106), Material = Enum.Material.Neon })
+	accent(play, baton)
+
+	local ribbon = prop(aud, { Name = "HubRibbon", Size = Vector3.new(2.4, 0.28, 2.4), Position = audAt + Vector3.new(0, 0.8, 0), Color = Color3.fromRGB(240, 213, 106), Material = Enum.Material.Neon })
+	accent(aud, ribbon)
+	local stool = prop(aud, { Name = "HubAuditionStool", Size = Vector3.new(1.5, 1.6, 1.5), Position = audAt + Vector3.new(2.3, -1.3, 0.4), Color = Color3.fromRGB(122, 18, 38), Material = Enum.Material.Fabric })
+	stool.Shape = Enum.PartType.Cylinder
+	stool.CFrame = CFrame.new(stool.Position) * CFrame.Angles(0, 0, math.rad(90))
+
+	for step = 0, 2 do
+		local riser = prop(roster, { Name = "HubRosterRiser", Size = Vector3.new(12 - step * 1.6, 0.55, 2.2), Position = rosAt + Vector3.new(0, -3.6 + step * 0.55, -0.4 - step * 1.5), Color = if step == 2 then Color3.fromRGB(122, 18, 38) else Color3.fromRGB(92, 58, 30), Material = Enum.Material.Wood })
+		if step == 2 then
+			accent(roster, riser)
+		end
+	end
+
+	prop(shop, { Name = "HubRobeRack", Size = Vector3.new(4.2, 0.16, 0.16), Position = shopAt + Vector3.new(-0.4, 1.5, -0.8), Color = Color3.fromRGB(150, 112, 48), Material = Enum.Material.Metal })
+	local robeColors = { Color3.fromRGB(122, 18, 38), Color3.fromRGB(36, 72, 120), Color3.fromRGB(214, 176, 72) }
+	for i, col in robeColors do
+		prop(shop, { Name = "HubRobe", Size = Vector3.new(0.9, 2.2, 0.18), Position = shopAt + Vector3.new(-1.8 + (i - 1) * 1.3, 0.3, -0.8), Color = col, Material = Enum.Material.Fabric })
+	end
+
+	prop(dict, { Name = "HubCompendium", Size = Vector3.new(2.2, 0.16, 1.5), Position = dictAt + Vector3.new(0, 0.35, 0.1), Color = Color3.fromRGB(92, 48, 28), Material = Enum.Material.Fabric })
+	prop(dict, { Name = "HubPageLeft", Size = Vector3.new(0.95, 0.06, 1.3), Position = dictAt + Vector3.new(-0.5, 0.46, 0.1), Color = Color3.fromRGB(243, 236, 214), Material = Enum.Material.SmoothPlastic })
+	prop(dict, { Name = "HubPageRight", Size = Vector3.new(0.95, 0.06, 1.3), Position = dictAt + Vector3.new(0.5, 0.46, 0.1), Color = Color3.fromRGB(236, 226, 200), Material = Enum.Material.SmoothPlastic })
+
+	local cup = prop(profile, { Name = "HubTrophyCup", Size = Vector3.new(1.3, 1.5, 1.3), Position = profAt + Vector3.new(-0.5, 1.3, 0), Color = Color3.fromRGB(240, 213, 106), Material = Enum.Material.Neon })
+	cup.Shape = Enum.PartType.Cylinder
+	cup.CFrame = CFrame.new(cup.Position) * CFrame.Angles(0, 0, math.rad(90))
+	accent(profile, cup)
+	local plaque = prop(profile, { Name = "HubPlaque", Size = Vector3.new(1.6, 1.2, 0.16), Position = profAt + Vector3.new(0.9, 1.2, 0.2), Color = Color3.fromRGB(222, 180, 80), Material = Enum.Material.Metal })
+	accent(profile, plaque)
+
+	AUD.HubDictNote = note
+	AUD.HubDictNoteAt = dictAt + Vector3.new(0, 1.6, 0)
+	AUD.HubBase = base
+	AUD.HubRigs = {}
+	AUD.PlaceHubSinger("play", "andy", playAt + Vector3.new(3.3, -1.6, 0.6), math.pi)
+	AUD.PlaceHubSinger("auditions", "tenor", audAt + Vector3.new(-3.1, -2.6, 0.5), math.pi)
+	AUD.PlaceHubSinger("shop", "alto", shopAt + Vector3.new(3.3, -2.6, 0.5), math.pi)
+	AUD.PlaceHubSinger("dictionary", "bass", dictAt + Vector3.new(-3.0, -2.2, 0.4), math.pi)
+	AUD.RefreshHubCast()
+
+	if AUD.ApplyBackgroundTheme then
+		AUD.ApplyBackgroundTheme(AUD.BackgroundTheme)
+	end
+end
+
+function AUD.PlaceHubSinger(stationId: string, voice: string, at: Vector3, yaw: number)
+	local st = AUD.HubStations and AUD.HubStations[stationId]
+	if not st then
+		return
+	end
+	local rig = SingerModels.Create(voice)
+	rig.Model.Name = "HubSinger_" .. stationId .. "_" .. voice
+	rig.Model.Parent = st.Model
+	for _, d in rig.Model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CanQuery = false
+			d.Anchored = true
+		end
+	end
+	SingerModels.PlaceAt(rig, at, yaw)
+	AUD.HubRigs = AUD.HubRigs or {}
+	table.insert(AUD.HubRigs, { Rig = rig, At = at, Yaw = yaw, Phase = #AUD.HubRigs * 1.1, NextSing = 1, Station = stationId })
+end
+
+function AUD.ClearHubStationSingers(stationId: string)
+	local kept = {}
+	for _, r in AUD.HubRigs or {} do
+		if r.Station == stationId then
+			r.Rig.Model:Destroy()
+		else
+			table.insert(kept, r)
+		end
+	end
+	AUD.HubRigs = kept
+end
+
+function AUD.RefreshHubCast()
+	if not AUD.HubStations or not AUD.HubBase then
+		return
+	end
+	local loadout = if state and state.Loadout and #state.Loadout > 0 then state.Loadout else Gacha.DefaultLoadout
+	local count = math.clamp(#loadout, 2, 4)
+	local key = table.concat(loadout, ",") .. ":" .. tostring(count)
+	if AUD.HubRosterKey ~= key then
+		AUD.HubRosterKey = key
+		AUD.ClearHubStationSingers("roster")
+		local base = AUD.HubBase
+		for i = 1, count do
+			local voice = loadout[i]
+			if typeof(voice) == "string" then
+				local x = (i - (count + 1) / 2) * 2.6
+				local step = if i == 1 or i == count then 0 else 1
+				local at = base + Vector3.new(x, 1.3 + step * 0.55, -7.6 - step * 1.2)
+				AUD.PlaceHubSinger("roster", voice, at, math.pi)
+			end
+		end
+	end
+	local fav = if state and typeof(state.FavoriteSinger) == "string" then state.FavoriteSinger else "soprano"
+	if AUD.HubFavoriteKey ~= fav then
+		AUD.HubFavoriteKey = fav
+		AUD.ClearHubStationSingers("profile")
+		local at = AUD.HubBase + Vector3.new(11.2, -0.4, 12.6)
+		AUD.PlaceHubSinger("profile", fav, at, math.pi)
+	end
+end
+
+function AUD.SetHubHover(id: string?)
+	if not AUD.HubStations then
+		return
+	end
+	for sid, st in AUD.HubStations do
+		local on = sid == id and AUD.HubInteractive == true and not (st.LockedByTutorial and AUD.TutorialLocked())
+		st.Highlight.Enabled = on
+		st.Stroke.Thickness = if on then 4 else 2
+		if on then
+			st.Pill.BackgroundColor3 = Color3.fromRGB(92, 62, 24)
+		else
+			local dim = st.LockedByTutorial and AUD.TutorialLocked()
+			st.Pill.BackgroundColor3 = if dim then Color3.fromRGB(28, 24, 26) else Color3.fromRGB(48, 28, 18)
+		end
+	end
+end
+
+function AUD.FireHubBindable(name: string)
+	local ev = gui:FindFirstChild(name)
+	if ev and ev:IsA("BindableEvent") then
+		ev:Fire()
+	end
+end
+
+function AUD.ActivateHubStation(id: string)
+	if front.Mode ~= "home" or modalOpen() then
+		return
+	end
+	local st = AUD.HubStations and AUD.HubStations[id]
+	if not st then
+		return
+	end
+	if st.LockedByTutorial and AUD.TutorialLocked() then
+		showToast("Finish Tutorial Stages 1 to 5 first.")
+		return
+	end
+	if id == "play" then
+		cancelPlacement()
+		stagesOverlay.Visible = true
+		if AUD.ApplyDefaultStageTab then
+			AUD.ApplyDefaultStageTab()
+		end
+		refresh()
+	elseif id == "auditions" then
+		setAuditionsTab("auditions")
+		auditionsOverlay.Visible = true
+		refresh()
+	elseif id == "roster" then
+		setAuditionsTab("roster")
+		auditionsOverlay.Visible = true
+		refresh()
+	elseif id == "shop" then
+		AUD.FireHubBindable("OpenCosmeticsShop")
+	elseif id == "dictionary" then
+		AUD.FireHubBindable("OpenDictionary")
+	elseif id == "profile" then
+		AUD.FireHubBindable("OpenProfile")
+	end
+end
+
+function AUD.LayoutHubSigns()
+	if not AUD.HubStations or not camera then
+		return
+	end
+	local vp = camera.ViewportSize
+	local aspect = if vp.Y > 0 then vp.X / vp.Y else 16 / 9
+	local portrait = aspect < 1.05
+	local bw, bh = 168, 58
+	if portrait then
+		bw, bh = if vp.X < 380 then 96 else 100, if vp.X < 380 then 36 else 38
+	elseif vp.Y < 430 then
+		bw, bh = 108, 40
+	elseif vp.X < 1100 or vp.Y < 680 then
+		bw, bh = 136, 48
+	end
+	local outward = if aspect > 0.5 then 1.6 else 0.2
+	if portrait and vp.X < 340 then
+		outward = 0.4
+	end
+	local offsets = {
+		play = if portrait then Vector3.new(0, 3.4, 0) else Vector3.new(0, 4.4, 0),
+		auditions = if portrait then Vector3.new(1.2, 6.8, 0) else Vector3.new(0, 4.2, 0),
+		roster = if portrait then Vector3.new(0, 9.4, 0) else Vector3.new(0, 4.8, 0),
+		shop = if portrait then Vector3.new(-1.2, 6.8, 0) else Vector3.new(0, 4.2, 0),
+		dictionary = if portrait then Vector3.new(-outward, 0.2, 0) else Vector3.new(0, 3.6, 0),
+		profile = if portrait then Vector3.new(outward, 0.2, 0) else Vector3.new(0, 3.6, 0),
+	}
+	for id, st in AUD.HubStations do
+		st.Bill.Size = UDim2.fromOffset(bw, bh)
+		st.Bill.StudsOffset = offsets[id] or Vector3.new(0, 3.6, 0)
+		st.TitleLabel.TextSize = if bh < 42 then 15 else 18
+		st.CaptionLabel.TextSize = 14
+	end
+end
+
+function AUD.RefreshHomeHub()
+	if not AUD.HubStations then
+		return
+	end
+	local show = front.Mode == "home" and not modalOpen()
+	AUD.HubInteractive = show
+	local locked = AUD.TutorialLocked()
+	AUD.LayoutHubSigns()
+	if AUD.RefreshHubCast then
+		AUD.RefreshHubCast()
+	end
+	for _, st in AUD.HubStations do
+		st.Bill.Enabled = show
+		st.Hit.CanQuery = show
+		local dim = st.LockedByTutorial and locked
+		st.Pill.BackgroundColor3 = if dim then Color3.fromRGB(28, 24, 26) else Color3.fromRGB(48, 28, 18)
+		st.TitleLabel.TextColor3 = if dim then Color3.fromRGB(140, 132, 124) else Color3.fromRGB(240, 213, 106)
+		st.CaptionLabel.Text = if dim then "Finish Tutorial" else st.Caption
+		st.CaptionLabel.TextColor3 = if dim then Color3.fromRGB(150, 142, 134) else Color3.fromRGB(243, 239, 228)
+		st.Stroke.Color = if dim then Color3.fromRGB(78, 70, 64) else Color3.fromRGB(222, 180, 80)
+		st.Pill.Active = show
+		for _, part in st.Accents do
+			local baseColor = part:GetAttribute("HubAccentColor")
+			if typeof(baseColor) ~= "Color3" then
+				baseColor = part.Color
+				part:SetAttribute("HubAccentColor", baseColor)
+			end
+			if dim then
+				part.Color = (baseColor :: Color3):Lerp(Color3.fromRGB(36, 30, 28), 0.62)
+				part.Transparency = 0.28
+			else
+				part.Color = baseColor :: Color3
+				part.Transparency = 0
+			end
+		end
+		if st.Spot then
+			st.Spot.Brightness = if dim then 1.2 else 4
+		end
+	end
+	if not show then
+		AUD.SetHubHover(nil)
+	end
+end
+
+function AUD.HubRaycast(screenPos: Vector2): string?
+	if not camera or not AUD.HubFolder or AUD.HubInteractive ~= true then
+		return nil
+	end
+	local ray = camera:ViewportPointToRay(screenPos.X, screenPos.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { AUD.HubFolder }
+	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 400, params)
+	if hit and hit.Instance then
+		local id = hit.Instance:GetAttribute("HubStation")
+		if typeof(id) == "string" then
+			return id
+		end
+	end
+	return nil
+end
+
 
 auditionsButton.Activated:Connect(function()
 	cancelPlacement()
+	setAuditionsTab("auditions")
 	auditionsOverlay.Visible = true
-	populateRosterPortraits()
 	refresh()
 end)
 auditionsClose.Activated:Connect(function()
@@ -12868,12 +14362,6 @@ auditionsClose.Activated:Connect(function()
 	closeUnboxing()
 	clearRosterPortraits()
 	refresh()
-end)
-tabAuditions.Activated:Connect(function()
-	setAuditionsTab("auditions")
-end)
-tabRoster.Activated:Connect(function()
-	setAuditionsTab("roster")
 end)
 pull1.Activated:Connect(function()
 	remote("PullAudition"):FireServer(1)
@@ -12975,6 +14463,9 @@ muteButton.Activated:Connect(toggleMute)
 local function openStages()
 	cancelPlacement()
 	stagesOverlay.Visible = true
+	if AUD.ApplyDefaultStageTab then
+		AUD.ApplyDefaultStageTab()
+	end
 	refresh()
 end
 stagesButton.Activated:Connect(openStages)
@@ -12982,9 +14473,6 @@ stagesButton.Activated:Connect(openStages)
 stagesClose.Activated:Connect(function()
 	stagesOverlay.Visible = false
 	refresh()
-end)
-unlockAllButton.Activated:Connect(function()
-	remote("SetUnlockAll"):FireServer(not (state and state.UnlockAll))
 end)
 for i, node in stageNodes do
 	node.Activated:Connect(function()
@@ -13023,6 +14511,37 @@ for _, item in CAM.CarolAct2Cards do
 			showToast("Clear the earlier Act II movements to unlock this one.")
 		end
 	end)
+end
+
+local function startEndlessFromSelect(stageIndex: number)
+	if state and state.StageIndex == stageIndex and state.Phase == "won" and state.Endless ~= true then
+		stagesOverlay.Visible = false
+		remote("EnterEndless"):FireServer()
+		return
+	end
+	stagesOverlay.Visible = false
+	localSelected = nil
+	stageCurtain()
+	remote("SelectStage"):FireServer(stageIndex, selectedDifficulty)
+	showToast("Clear this round, then choose Continue in Endless.")
+end
+for m, item in CAM.CarolCards do
+	if item.Endless then
+		item.Endless.Activated:Connect(function()
+			if m == Levels.CarolAct1Count and state and state.Cleared and state.Cleared[item.StageIndex] == true then
+				startEndlessFromSelect(item.StageIndex)
+			end
+		end)
+	end
+end
+for m, item in CAM.CarolAct2Cards do
+	if item.Endless then
+		item.Endless.Activated:Connect(function()
+			if m == Levels.CarolAct2Count and state and state.Cleared and state.Cleared[item.StageIndex] == true then
+				startEndlessFromSelect(item.StageIndex)
+			end
+		end)
+	end
 end
 andyOk.Activated:Connect(function()
 	andyDismissed = true
@@ -13256,7 +14775,14 @@ local function setupFrontScreens()
 	local diorama = Instance.new("Folder")
 	diorama.Name = "SplashDiorama"
 	diorama.Parent = Workspace
+	AUD.Diorama = diorama
+	if AUD.ApplyBackgroundTheme then
+		AUD.ApplyBackgroundTheme(AUD.BackgroundTheme)
+	end
 	local base = DIORAMA_AT
+	if AUD.BuildHomeHub then
+		AUD.BuildHomeHub(diorama, base)
+	end
 
 	-- Huge dark floor and a tall backdrop wall so no skybox shows around the set.
 	-- The 900-stud floor reaches under the match board, so its top sits at -0.45: below the
@@ -13296,6 +14822,7 @@ local function setupFrontScreens()
 			Material = Enum.Material.Fabric,
 		}, diorama)
 		fold.Parent = diorama
+		fold:SetAttribute("CurtainAlt", i % 2 ~= 0)
 	end
 	deco({ Name = "Valance", Size = Vector3.new(50, 3.2, 2.4), Position = base + Vector3.new(0, 28.5, -23), Color = Color3.fromRGB(84, 12, 26), Material = Enum.Material.Fabric }, diorama)
 	deco({ Name = "ValanceTrim", Size = Vector3.new(50, 0.5, 2.6), Position = base + Vector3.new(0, 26.8, -23), Color = P.GoldLight, Material = Enum.Material.Metal }, diorama)
@@ -13336,29 +14863,45 @@ local function setupFrontScreens()
 		table.insert(notes, { Stem = stem, Head = head, At = at, Phase = i * 0.7 })
 	end
 
-	-- R15 choir ensemble in a semi-circle, Andy conducting in the center front.
-	local cast = {
-		{ Voice = "bass", X = -12, Z = -6 },
-		{ Voice = "tenor", X = -6.5, Z = -8.5 },
-		{ Voice = "alto", X = 6.5, Z = -8.5 },
-		{ Voice = "soprano", X = 12, Z = -6 },
-		{ Voice = "andy", X = 0, Z = -1 },
-	}
+	-- Menu singers now stand beside their 3D hub stations instead of one clumped row.
 	local rigs: { any } = {}
-	for i, c in cast do
-		local rig = SingerModels.Create(c.Voice)
-		rig.Model.Parent = diorama
-		local at = base + Vector3.new(c.X, 2.1, c.Z)
-		-- Andy faces the choir (toward the curtain); the singers face the audience.
-		-- Singers face the audience (+Z); Andy faces the choir and the curtain (-Z).
-		local yaw = if c.Voice == "andy" then 0 else math.pi
-		table.insert(rigs, { Rig = rig, At = at, Yaw = yaw, Phase = i * 1.3, NextSing = 1 + i * 0.6 })
+
+	-- Enemy musical notes facing the choir, built with the same models as live enemies.
+	local enemyCast = {
+		{ Kind = "eighth", Style = "normal", X = -15, Y = 3.4, Z = 7.5, Scale = 1.15 },
+		{ Kind = "quarter", Style = "normal", X = -9.5, Y = 3.8, Z = 9.2, Scale = 1.2 },
+		{ Kind = "ghost", Style = "normal", X = -4.2, Y = 4.4, Z = 8.2, Scale = 1.15 },
+		{ Kind = "quarter", Style = "folk", X = 4.2, Y = 4.0, Z = 8.6, Scale = 1.2 },
+		{ Kind = "syncopated", Style = "normal", X = 9.6, Y = 4.2, Z = 9.0, Scale = 1.15 },
+		{ Kind = "boss_symphony", Style = "normal", X = 15.2, Y = 5.2, Z = 6.4, Scale = 1.05 },
+	}
+	local enemyNotes: { { Model: Model, At: Vector3, Phase: number } } = {}
+	for i, e in enemyCast do
+		local model = NoteModels.Create(e.Kind, e.Style, { Display = true })
+		model.Name = "SplashEnemy_" .. e.Kind .. "_" .. e.Style
+		model:ScaleTo(e.Scale)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+				d.CanCollide = false
+			end
+		end
+		model.Parent = diorama
+		local at = base + Vector3.new(e.X, e.Y, e.Z)
+		-- Face the choir on the risers (toward -Z).
+		model:PivotTo(CFrame.new(at) * CFrame.Angles(0, math.pi, 0))
+		table.insert(enemyNotes, { Model = model, At = at, Phase = i * 0.85 })
 	end
 
 	local dioramaClock = 0
 	local function animateDiorama(dt: number)
 		dioramaClock += dt
 		local t = dioramaClock
+		for _, n in enemyNotes do
+			local bob = math.sin(t * 1.35 + n.Phase) * 0.45
+			local sway = math.sin(t * 0.7 + n.Phase) * 0.25
+			n.Model:PivotTo(CFrame.new(n.At + Vector3.new(sway, bob, 0)) * CFrame.Angles(0, math.pi + math.sin(t * 0.5 + n.Phase) * 0.12, 0))
+		end
 		for _, n in notes do
 			local bob = math.sin(t * 1.1 + n.Phase) * 0.6
 			local sway = math.sin(t * 0.6 + n.Phase) * 0.4
@@ -13372,6 +14915,19 @@ local function setupFrontScreens()
 				r.NextSing = t + 2.2 + (r.Phase % 1.5)
 			end
 			SingerModels.Pose(r.Rig, CFrame.new(r.At), dt, t + r.Phase, r.Yaw)
+		end
+		for _, r in AUD.HubRigs or {} do
+			if r.Rig.Model.Parent then
+				if t >= r.NextSing then
+					SingerModels.Sing(r.Rig)
+					r.NextSing = t + 2.2 + (r.Phase % 1.5)
+				end
+				SingerModels.Pose(r.Rig, CFrame.new(r.At), dt, t + r.Phase, r.Yaw)
+			end
+		end
+		if AUD.HubDictNote and AUD.HubDictNoteAt and AUD.HubDictNote.Parent then
+			local bob = math.sin(t * 1.4) * 0.25
+			AUD.HubDictNote:PivotTo(CFrame.new(AUD.HubDictNoteAt + Vector3.new(0, bob, 0)) * CFrame.Angles(0, t * 0.8, 0))
 		end
 	end
 
@@ -13408,9 +14964,10 @@ local function setupFrontScreens()
 		Name = "HomeScreen",
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(24, 12, 10),
-		BackgroundTransparency = 0.42,
+		BackgroundTransparency = 1,
 		Visible = false,
-		Active = true,
+		-- Active stays false so this full-screen frame does not sink clicks meant for the 3D hub.
+		Active = false,
 		ZIndex = 8,
 	}, gui)
 
@@ -13599,6 +15156,7 @@ local function setupFrontScreens()
 	-- Mode cards.
 	local cardHolder = frame({
 		Name = "ModeCards",
+		Visible = false,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.56, 0),
 		Size = UDim2.new(1, -32, 1, -110),
@@ -13885,6 +15443,9 @@ local function setupFrontScreens()
 	modeCards[1].Button.Activated:Connect(function()
 		cancelPlacement()
 		stagesOverlay.Visible = true
+		if AUD.ApplyDefaultStageTab then
+			AUD.ApplyDefaultStageTab()
+		end
 		refresh()
 	end)
 	modeCards[2].Button.Activated:Connect(function()
@@ -14031,6 +15592,16 @@ local function setupFrontScreens()
 					mc.Caption.TextColor3 = P.Cream
 				end
 			end
+			if AUD.HomeShop then
+				AUD.HomeShop.BackgroundColor3 = if tutLocked then Color3.fromRGB(36, 32, 28) else Color3.fromRGB(122, 78, 28)
+				AUD.HomeShop.TextColor3 = if tutLocked then Color3.fromRGB(130, 126, 124) else P.Cream
+				AUD.HomeShop.AutoButtonColor = not tutLocked
+			end
+			if AUD.HomeProfile then
+				AUD.HomeProfile.BackgroundColor3 = if tutLocked then Color3.fromRGB(36, 32, 40) else Color3.fromRGB(78, 36, 120)
+				AUD.HomeProfile.TextColor3 = if tutLocked then Color3.fromRGB(130, 126, 124) else P.Cream
+				AUD.HomeProfile.AutoButtonColor = not tutLocked
+			end
 			if AUD.HomeGuide then
 				AUD.HomeGuide.BackgroundColor3 = if tutLocked then Color3.fromRGB(36, 36, 42) else Color3.fromRGB(28, 46, 84)
 				AUD.HomeGuide.TextColor3 = if tutLocked then Color3.fromRGB(130, 126, 124) else P.Cream
@@ -14060,17 +15631,61 @@ print("Parting Notes client ready (Checkpoint 2).")
 task.spawn(function()
 	-- Start the menu track as soon as the loading screen begins.
 	playMenuMusic()
-	local steps = { "Tuning the choir...", "Setting up the concert hall...", "Raising the curtain..." }
 	local progress = 0.05
 	local tipIndexLoading = 1
 	loadingTip.Text = LOADING_TIPS[1]
 	local lastTip = os.clock()
+	AUD.AudioWarmDone = false
+	AUD.RosterWarmDone = false
+
+	-- Concurrent audio fetch. ContentProvider:PreloadAsync runs on engine worker
+	-- threads; this coroutine only waits for it, inside pcall, and a timeout below
+	-- keeps Studio or an offline session from hanging the loading screen.
+	task.spawn(function()
+		local okService, contentProvider = pcall(function()
+			return game:GetService("ContentProvider")
+		end)
+		if okService and contentProvider then
+			local assets = {}
+			local function addSound(soundId: string)
+				if typeof(soundId) == "string" and soundId ~= "" then
+					local snd = Instance.new("Sound")
+					snd.SoundId = soundId
+					table.insert(assets, snd)
+				end
+			end
+			local studio = AUD.IsStudio()
+			addSound(AUD.Music.ResolveSoundId("menu", studio))
+			addSound(AUD.Music.ResolveSoundId("approach", studio))
+			addSound(AUD.Music.ResolveSoundId("entrance", studio))
+			for _, key in { "attack_soprano", "attack_alto", "attack_tenor", "attack_bass", "hit", "place", "upgrade", "ability" } do
+				addSound(AUD.Music.ResolveSfxId(key, studio))
+			end
+			pcall(function()
+				contentProvider:PreloadAsync(assets)
+			end)
+			for _, snd in assets do
+				snd:Destroy()
+			end
+		end
+		AUD.AudioWarmDone = true
+	end)
+
+	-- Staggered portrait warmup on the main Luau thread, a few rigs per frame.
+	task.spawn(function()
+		if AUD.WarmRosterPortraits then
+			AUD.WarmRosterPortraits()
+		else
+			AUD.RosterWarmDone = true
+		end
+	end)
+
+	loadingStatus.Text = "Warming up audio..."
 
 	-- Wait for the shared modules and remotes.
 	pnFolder:WaitForChild("Config")
 	remotes:WaitForChild("StateUpdate")
-	loadingStatus.Text = steps[2]
-	progress = 0.45
+	progress = 0.28
 
 	-- Wait for the first server state, but never longer than 8 seconds.
 	local waited = 0
@@ -14078,11 +15693,21 @@ task.spawn(function()
 		task.wait(0.05)
 		waited += 0.05
 	end
-	loadingStatus.Text = steps[3]
 
-	-- Minimum presentation time so the screen does not flash.
-	while os.clock() - loadingStart < 1.4 and not loadingSkipped do
-		progress = math.min(0.95, progress + 0.03)
+	-- Hold the loading screen a bit longer (about 2.8s minimum) while preload finishes.
+	-- Skip still leaves, and unfinished warmup keeps running in the background.
+	local preloadDeadline = loadingStart + 6
+	while not loadingSkipped and (os.clock() - loadingStart < 2.8 or ((not AUD.AudioWarmDone or not AUD.RosterWarmDone) and os.clock() < preloadDeadline)) do
+		if not AUD.AudioWarmDone then
+			loadingStatus.Text = "Warming up audio..."
+			progress = math.min(0.45, progress + 0.012)
+		elseif not AUD.RosterWarmDone then
+			loadingStatus.Text = "Assembling choir roster..."
+			progress = math.min(0.75, progress + 0.012)
+		else
+			loadingStatus.Text = "Setting the stage..."
+			progress = math.min(0.95, progress + 0.012)
+		end
 		barFill.Size = UDim2.fromScale(progress, 1)
 		if os.clock() - lastTip > 1.2 then
 			lastTip = os.clock()
@@ -14919,10 +16544,769 @@ end)
 
 	end)()
 end)()
+
+-- Cosmetics shop preview: ShopProfile fires this BindableEvent with a theme id.
+task.spawn(function()
+	local preview = gui:WaitForChild("PreviewSfxTheme", 30)
+	if preview and preview:IsA("BindableEvent") then
+		preview.Event:Connect(function(themeId)
+			if typeof(themeId) == "string" and AUD.PreviewSfxTheme then
+				AUD.PreviewSfxTheme(themeId)
+			end
+		end)
+	end
+end)
+
+local hubRefreshEvent = Instance.new("BindableEvent")
+hubRefreshEvent.Name = "RefreshHomeHub"
+hubRefreshEvent.Parent = gui
+hubRefreshEvent.Event:Connect(function()
+	if AUD.RefreshHomeHub then
+		AUD.RefreshHomeHub()
+	end
+end)
+
+-- 3D Home Hub: click or tap a station prop, and hover to highlight it.
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or front.Mode ~= "home" or modalOpen() then
+		return
+	end
+	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+		return
+	end
+	if not AUD.HubRaycast then
+		return
+	end
+	local id = AUD.HubRaycast(Vector2.new(input.Position.X, input.Position.Y))
+	if id then
+		AUD.ActivateHubStation(id)
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if input.UserInputType ~= Enum.UserInputType.MouseMovement or not AUD.HubRaycast then
+		return
+	end
+	if front.Mode ~= "home" or modalOpen() then
+		AUD.SetHubHover(nil)
+		return
+	end
+	AUD.SetHubHover(AUD.HubRaycast(Vector2.new(input.Position.X, input.Position.Y)))
+end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="15">
+      <Item class="LocalScript" referent="17">
+        <Properties>
+          <string name="Name">ShopProfile</string>
+          <string name="Source"><![CDATA[-- Cosmetics Shop and Player Profile. Separate script to stay clear of GameClient local limits.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
+
+local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
+local Config = require(pnFolder:WaitForChild("Config"))
+local Cosmetics = require(pnFolder:WaitForChild("Cosmetics"))
+local Gacha = require(pnFolder:WaitForChild("Gacha"))
+local SingerModels = require(pnFolder:WaitForChild("SingerModels"))
+local P = Config.Palette
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	camera = workspace.CurrentCamera
+end)
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local function remote(name: string): RemoteEvent
+	return remotes:WaitForChild(name) :: RemoteEvent
+end
+local gui = player:WaitForChild("PlayerGui"):WaitForChild("PartingNotesHud") :: ScreenGui
+
+local state: any = nil
+local previewEvent: BindableEvent
+
+local function mk(class: string, props: { [string]: any }, parent: Instance?): any
+	local o = Instance.new(class)
+	o.BorderSizePixel = 0
+	if o:IsA("TextLabel") or o:IsA("TextButton") then
+		o.Font = Enum.Font.GothamBold
+		o.TextColor3 = P.Cream
+		o.TextSize = 16
+	end
+	if o:IsA("TextLabel") then
+		o.BackgroundTransparency = 1
+	end
+	for k, v in props do
+		(o :: any)[k] = v
+	end
+	o.Parent = parent
+	return o
+end
+local function frame(props, parent)
+	return mk("Frame", props, parent)
+end
+local function label(props, parent)
+	return mk("TextLabel", props, parent)
+end
+local function button(props, parent)
+	return mk("TextButton", props, parent)
+end
+local function corner(parent: Instance, radius: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = parent
+end
+local function stroke(parent: Instance, color: Color3, thickness: number)
+	local st = Instance.new("UIStroke")
+	st.Color = color
+	st.Thickness = thickness
+	st.Parent = parent
+end
+
+
+local function tutorialLocked(): boolean
+	return gui:GetAttribute("TutorialComplete") == false
+end
+
+local function addBlocker(overlay: Frame, zIndex: number)
+	button({
+		Name = "ModalBlocker",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Active = true,
+		Modal = true,
+		ZIndex = zIndex,
+	}, overlay)
+end
+
+local function makeOverlay(name: string): Frame
+	local overlay = frame({
+		Name = name,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(8, 4, 6),
+		BackgroundTransparency = 0.32,
+		Visible = false,
+		Active = true,
+		ZIndex = 70,
+	}, gui)
+	addBlocker(overlay, 70)
+	return overlay
+end
+
+local function makeCard(overlay: Frame, name: string, width: number, height: number): (Frame, UIScale)
+	local card = frame({
+		Name = name,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(width, height),
+		BackgroundColor3 = Color3.fromRGB(38, 26, 18),
+		Active = true,
+		ZIndex = 71,
+	}, overlay)
+	corner(card, 14)
+	stroke(card, P.GoldMuted, 2)
+	local scale = Instance.new("UIScale")
+	scale.Parent = card
+	local function layout()
+		if camera then
+			local vp = camera.ViewportSize
+			scale.Scale = math.min(1, (vp.X - 24) / width, (vp.Y - 24) / height)
+		end
+	end
+	layout()
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layout)
+	end
+	return card, scale
+end
+
+--------------------------------------------------------------------------------
+-- Cosmetics Shop
+--------------------------------------------------------------------------------
+
+local shopOverlay = makeOverlay("CosmeticsShopOverlay")
+local shopCard = makeCard(shopOverlay, "CosmeticsShopCard", 760, 520)
+label({
+	Name = "ShopTitle",
+	Position = UDim2.fromOffset(24, 14),
+	Size = UDim2.fromOffset(360, 40),
+	Text = "Cosmetics Shop",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Font = Enum.Font.GothamBold,
+	TextSize = 30,
+	TextColor3 = P.GoldLight,
+	ZIndex = 72,
+}, shopCard)
+local shopTickets = label({
+	Name = "ShopTickets",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -68, 0, 18),
+	Size = UDim2.fromOffset(220, 32),
+	Text = "Tickets 0",
+	TextXAlignment = Enum.TextXAlignment.Right,
+	TextSize = 20,
+	TextColor3 = P.GoldLight,
+	ZIndex = 72,
+}, shopCard)
+local shopClose = button({
+	Name = "ShopClose",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -14, 0, 14),
+	Size = UDim2.fromOffset(40, 36),
+	BackgroundColor3 = P.Crimson,
+	Text = "X",
+	TextSize = 18,
+	ZIndex = 72,
+}, shopCard)
+corner(shopClose, 8)
+
+local shopCategory = "sfx"
+local categoryButtons: { [string]: TextButton } = {}
+local categoryDefs = { { "sfx", "Sound Effects" }, { "background", "Backgrounds" }, { "title", "Titles" } }
+for i, def in categoryDefs do
+	local b = button({
+		Name = "ShopTab_" .. def[1],
+		Position = UDim2.fromOffset(24 + (i - 1) * 176, 64),
+		Size = UDim2.fromOffset(166, 36),
+		BackgroundColor3 = if def[1] == "sfx" then P.Crimson else P.Wood,
+		Text = def[2],
+		TextSize = 16,
+		ZIndex = 72,
+	}, shopCard)
+	corner(b, 8)
+	categoryButtons[def[1]] = b
+end
+
+local shopScroll = mk("ScrollingFrame", {
+	Name = "ShopScroll",
+	Position = UDim2.fromOffset(20, 112),
+	Size = UDim2.new(1, -40, 1, -128),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 8,
+	ScrollBarImageColor3 = P.GoldMuted,
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	CanvasSize = UDim2.new(),
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+	ZIndex = 72,
+}, shopCard)
+local shopList = Instance.new("UIListLayout")
+shopList.Padding = UDim.new(0, 10)
+shopList.SortOrder = Enum.SortOrder.LayoutOrder
+shopList.Parent = shopScroll
+
+local shopRows: { any } = {}
+
+local function previewTheme(themeId: string)
+	local host = previewEvent
+	if host and host:IsA("BindableEvent") then
+		host:Fire(themeId)
+		return
+	end
+	-- Fallback sample if the game client preview hook is not ready yet.
+	local info = Cosmetics.Get("sfx", themeId)
+	local snd = Instance.new("Sound")
+	snd.SoundId = ""
+	snd.Parent = SoundService
+	snd:Destroy()
+	if info then
+		gui:SetAttribute("PreviewSfxTheme", themeId)
+	end
+end
+
+local function ownedMap(): { [string]: boolean }
+	return if state and state.OwnedCosmetics then state.OwnedCosmetics else Cosmetics.NewOwned()
+end
+
+local function equippedMap(): { [string]: string }
+	return if state and state.EquippedCosmetics then state.EquippedCosmetics else Cosmetics.NewEquipped()
+end
+
+local function rebuildShop()
+	for _, row in shopRows do
+		row:Destroy()
+	end
+	table.clear(shopRows)
+	shopTickets.Text = "Tickets " .. tostring(if state then state.Tickets or 0 else 0)
+	for id, b in categoryButtons do
+		b.BackgroundColor3 = if id == shopCategory then P.Crimson else P.Wood
+	end
+	local owned = ownedMap()
+	local equipped = equippedMap()
+	local equipKey = Cosmetics.EquipKey[shopCategory]
+	for i, item in Cosmetics.Items[shopCategory] do
+		local row = frame({
+			Name = "ShopItem_" .. item.Id,
+			Size = UDim2.new(1, -12, 0, 92),
+			BackgroundColor3 = Color3.fromRGB(58, 40, 28),
+			LayoutOrder = i,
+			ZIndex = 73,
+		}, shopScroll)
+		corner(row, 10)
+		stroke(row, P.PanelEdge, 1)
+		local swatch = frame({
+			Name = "PreviewSwatch",
+			Position = UDim2.fromOffset(12, 14),
+			Size = UDim2.fromOffset(64, 64),
+			BackgroundColor3 = Cosmetics.Color(item.Color),
+			ZIndex = 74,
+		}, row)
+		corner(swatch, 10)
+		stroke(swatch, P.GoldMuted, 1)
+		label({
+			Position = UDim2.fromOffset(90, 10),
+			Size = UDim2.new(1, -330, 0, 28),
+			Text = item.Name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Font = Enum.Font.GothamBold,
+			TextSize = 20,
+			TextColor3 = P.GoldLight,
+			ZIndex = 74,
+		}, row)
+		label({
+			Position = UDim2.fromOffset(90, 40),
+			Size = UDim2.new(1, -330, 0, 40),
+			Text = item.Description,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Font = Enum.Font.Gotham,
+			TextSize = 15,
+			TextColor3 = P.Cream,
+			ZIndex = 74,
+		}, row)
+		if shopCategory == "sfx" then
+			local preview = button({
+				Name = "Preview_" .. item.Id,
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -168, 0.5, 0),
+				Size = UDim2.fromOffset(96, 40),
+				BackgroundColor3 = Color3.fromRGB(28, 46, 84),
+				Text = "Preview",
+				TextSize = 16,
+				ZIndex = 74,
+			}, row)
+			corner(preview, 8)
+			preview.Activated:Connect(function()
+				previewTheme(item.Id)
+			end)
+		end
+		local action = button({
+			Name = "Action_" .. item.Id,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -12, 0.5, 0),
+			Size = UDim2.fromOffset(146, 40),
+			BackgroundColor3 = P.Crimson,
+			Text = "Buy",
+			TextSize = 15,
+			ZIndex = 74,
+		}, row)
+		corner(action, 8)
+		local isOwned = owned[item.Id] == true
+		local isEquipped = equipped[equipKey] == item.Id
+		if isEquipped then
+			action.Text = "Equipped"
+			action.BackgroundColor3 = Color3.fromRGB(46, 122, 62)
+			action.AutoButtonColor = false
+		elseif isOwned then
+			action.Text = "Equip"
+			action.BackgroundColor3 = P.Wood
+			action.Activated:Connect(function()
+				remote("EquipCosmetic"):FireServer(shopCategory, item.Id)
+			end)
+		else
+			action.Text = "Buy (" .. tostring(item.Cost) .. " Tickets)"
+			action.Activated:Connect(function()
+				remote("BuyCosmetic"):FireServer(shopCategory, item.Id)
+			end)
+		end
+		table.insert(shopRows, row)
+	end
+end
+
+for _, def in categoryDefs do
+	categoryButtons[def[1]].Activated:Connect(function()
+		shopCategory = def[1]
+		rebuildShop()
+	end)
+end
+
+--------------------------------------------------------------------------------
+-- Player Profile
+--------------------------------------------------------------------------------
+
+local profileOverlay = makeOverlay("ProfileOverlay")
+local profileCard = makeCard(profileOverlay, "ProfileCard", 760, 520)
+label({
+	Name = "ProfileTitle",
+	Position = UDim2.fromOffset(24, 14),
+	Size = UDim2.fromOffset(320, 40),
+	Text = "Player Profile",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Font = Enum.Font.GothamBold,
+	TextSize = 30,
+	TextColor3 = P.GoldLight,
+	ZIndex = 72,
+}, profileCard)
+local profileClose = button({
+	Name = "ProfileClose",
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -14, 0, 14),
+	Size = UDim2.fromOffset(40, 36),
+	BackgroundColor3 = P.Crimson,
+	Text = "X",
+	TextSize = 18,
+	ZIndex = 72,
+}, profileCard)
+corner(profileClose, 8)
+
+local displayName = label({
+	Name = "ProfileDisplayName",
+	Position = UDim2.fromOffset(24, 64),
+	Size = UDim2.fromOffset(340, 34),
+	Text = player.DisplayName,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	Font = Enum.Font.GothamBold,
+	TextSize = 26,
+	TextColor3 = P.Cream,
+	ZIndex = 72,
+}, profileCard)
+local titleBadge = label({
+	Name = "ProfileTitleBadge",
+	Position = UDim2.fromOffset(24, 102),
+	Size = UDim2.fromOffset(280, 32),
+	BackgroundTransparency = 0,
+	BackgroundColor3 = Color3.fromRGB(92, 58, 30),
+	Text = "First-Year Chorister",
+	TextSize = 16,
+	TextColor3 = P.GoldLight,
+	ZIndex = 72,
+}, profileCard)
+corner(titleBadge, 14)
+stroke(titleBadge, P.GoldMuted, 1)
+
+local portrait = Instance.new("ViewportFrame")
+portrait.Name = "FavoritePortrait"
+portrait.Position = UDim2.fromOffset(24, 150)
+portrait.Size = UDim2.fromOffset(220, 250)
+portrait.BackgroundColor3 = Color3.fromRGB(52, 34, 24)
+portrait.BorderSizePixel = 0
+portrait.Ambient = Color3.fromRGB(190, 170, 145)
+portrait.LightColor = Color3.fromRGB(255, 226, 180)
+portrait.LightDirection = Vector3.new(-0.6, -1, -0.8)
+portrait.ZIndex = 72
+portrait.Parent = profileCard
+corner(portrait, 10)
+stroke(portrait, P.GoldMuted, 1)
+
+local prevFav = button({
+	Name = "FavoritePrev",
+	Position = UDim2.fromOffset(24, 410),
+	Size = UDim2.fromOffset(48, 36),
+	BackgroundColor3 = P.Wood,
+	Text = "<",
+	TextSize = 20,
+	ZIndex = 72,
+}, profileCard)
+corner(prevFav, 8)
+local nextFav = button({
+	Name = "FavoriteNext",
+	Position = UDim2.fromOffset(196, 410),
+	Size = UDim2.fromOffset(48, 36),
+	BackgroundColor3 = P.Wood,
+	Text = ">",
+	TextSize = 20,
+	ZIndex = 72,
+}, profileCard)
+corner(nextFav, 8)
+local favName = label({
+	Name = "FavoriteName",
+	Position = UDim2.fromOffset(76, 410),
+	Size = UDim2.fromOffset(116, 36),
+	Text = "Soprano",
+	TextSize = 15,
+	TextColor3 = P.Cream,
+	ZIndex = 72,
+}, profileCard)
+
+local statsGrid = frame({
+	Name = "ProfileStats",
+	Position = UDim2.fromOffset(268, 64),
+	Size = UDim2.fromOffset(468, 250),
+	BackgroundTransparency = 1,
+	ZIndex = 72,
+}, profileCard)
+local statsLayout = Instance.new("UIGridLayout")
+statsLayout.CellSize = UDim2.fromOffset(226, 74)
+statsLayout.CellPadding = UDim2.fromOffset(12, 12)
+statsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+statsLayout.Parent = statsGrid
+
+local statLabels: { [string]: TextLabel } = {}
+local statDefs = {
+	{ "StagesCleared", "Stages Cleared" },
+	{ "Roster", "Roster Collected" },
+	{ "BestEndlessRound", "Best Endless Round" },
+	{ "AuditionsPulled", "Auditions Rolled" },
+	{ "CosmeticsOwned", "Cosmetics Owned" },
+}
+for i, def in statDefs do
+	local cell = frame({
+		Name = "Stat_" .. def[1],
+		BackgroundColor3 = Color3.fromRGB(58, 40, 28),
+		LayoutOrder = i,
+		ZIndex = 73,
+	}, statsGrid)
+	corner(cell, 10)
+	label({
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 24),
+		Text = def[2],
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = Enum.Font.Gotham,
+		TextSize = 14,
+		TextColor3 = P.Cream,
+		ZIndex = 74,
+	}, cell)
+	statLabels[def[1]] = label({
+		Position = UDim2.fromOffset(10, 32),
+		Size = UDim2.new(1, -20, 0, 32),
+		Text = "0",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = Enum.Font.GothamBold,
+		TextSize = 22,
+		TextColor3 = P.GoldLight,
+		ZIndex = 74,
+	}, cell)
+end
+
+local equippedSfx = label({
+	Name = "EquippedSfx",
+	Position = UDim2.fromOffset(268, 330),
+	Size = UDim2.fromOffset(468, 28),
+	Text = "SFX Theme: Classic Choir",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextSize = 16,
+	TextColor3 = P.Cream,
+	ZIndex = 72,
+}, profileCard)
+local equippedBg = label({
+	Name = "EquippedBackground",
+	Position = UDim2.fromOffset(268, 362),
+	Size = UDim2.fromOffset(468, 28),
+	Text = "Home Background: Sanders Crimson",
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextSize = 16,
+	TextColor3 = P.Cream,
+	ZIndex = 72,
+}, profileCard)
+local customize = button({
+	Name = "CustomizeInShop",
+	Position = UDim2.fromOffset(268, 406),
+	Size = UDim2.fromOffset(220, 40),
+	BackgroundColor3 = P.Crimson,
+	Text = "Customize in Shop",
+	TextSize = 16,
+	ZIndex = 72,
+}, profileCard)
+corner(customize, 8)
+
+local portraitBuiltFor = ""
+local function showFavorite(id: string)
+	if portraitBuiltFor == id then
+		return
+	end
+	portraitBuiltFor = id
+	for _, child in portrait:GetChildren() do
+		if child:IsA("WorldModel") or child:IsA("Camera") then
+			child:Destroy()
+		end
+	end
+	local world = Instance.new("WorldModel")
+	world.Name = "FavoriteWorld"
+	world.Parent = portrait
+	local rig = SingerModels.Create(id)
+	local model: Model = rig.Model
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+		end
+	end
+	model.Parent = world
+	SingerModels.PlaceAt(rig, Vector3.zero, math.rad(18))
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = portrait
+	portrait.CurrentCamera = cam
+	local cf, size = model:GetBoundingBox()
+	local center = cf.Position
+	local dist = math.max(size.X, size.Y, size.Z) * 1.7 + 1.4
+	cam.CFrame = CFrame.lookAt(center + Vector3.new(0, size.Y * 0.08, -dist), center)
+	local def = Config.Singers[id]
+	favName.Text = if def then def.Name else id
+end
+
+local function ownedSingers(): { string }
+	local ids = {}
+	for _, c in Gacha.Characters do
+		local owned = state and state.Owned and state.Owned[c.Id] == true
+		local unlocked = state and state.SingerUnlocked and state.SingerUnlocked[c.Id] == true
+		if owned or unlocked or (state and state.UnlockAll) then
+			table.insert(ids, c.Id)
+		end
+	end
+	if #ids == 0 then
+		table.insert(ids, "soprano")
+	end
+	return ids
+end
+
+local function cycleFavorite(delta: number)
+	local ids = ownedSingers()
+	local current = if state and state.FavoriteSinger then state.FavoriteSinger else "soprano"
+	local index = table.find(ids, current) or 1
+	index = (index - 1 + delta) % #ids + 1
+	remote("SetFavoriteSinger"):FireServer(ids[index])
+end
+prevFav.Activated:Connect(function()
+	cycleFavorite(-1)
+end)
+nextFav.Activated:Connect(function()
+	cycleFavorite(1)
+end)
+
+local function refreshProfile()
+	displayName.Text = player.DisplayName
+	local equipped = equippedMap()
+	local title = Cosmetics.Get("title", equipped.Title or "first_year")
+	titleBadge.Text = if title then title.Name else "First-Year Chorister"
+	if title then
+		titleBadge.BackgroundColor3 = Cosmetics.Color(title.Color):Lerp(Color3.fromRGB(40, 24, 16), 0.45)
+	end
+	local fav = if state and typeof(state.FavoriteSinger) == "string" then state.FavoriteSinger else "soprano"
+	showFavorite(fav)
+	local stats = if state and state.Stats then state.Stats else {}
+	local totalStages = stats.TotalStages or 35
+	statLabels.StagesCleared.Text = tostring(stats.StagesCleared or 0) .. " / " .. tostring(totalStages)
+	local collected = 0
+	if state and state.Owned then
+		for _, c in Gacha.Characters do
+			if state.Owned[c.Id] or (state.SingerUnlocked and state.SingerUnlocked[c.Id]) then
+				collected += 1
+			end
+		end
+	end
+	statLabels.Roster.Text = tostring(collected) .. " / " .. tostring(#Gacha.Characters)
+	statLabels.BestEndlessRound.Text = tostring(stats.BestEndlessRound or 0)
+	statLabels.AuditionsPulled.Text = tostring(stats.AuditionsPulled or 0)
+	statLabels.CosmeticsOwned.Text = tostring(stats.CosmeticsOwned or 3)
+	local sfx = Cosmetics.Get("sfx", equipped.Sfx or "classic_choir")
+	local bg = Cosmetics.Get("background", equipped.Background or "sanders_crimson")
+	equippedSfx.Text = "SFX Theme: " .. (if sfx then sfx.Name else "Classic Choir")
+	equippedBg.Text = "Home Background: " .. (if bg then bg.Name else "Sanders Crimson")
+end
+
+local function setShopOpen(open: boolean)
+	if open and tutorialLocked() then
+		return
+	end
+	shopOverlay.Visible = open
+	gui:SetAttribute("ShopOpen", open)
+	if open then
+		profileOverlay.Visible = false
+		gui:SetAttribute("ProfileOpen", false)
+		rebuildShop()
+	end
+end
+
+local function setProfileOpen(open: boolean)
+	if open and tutorialLocked() then
+		return
+	end
+	profileOverlay.Visible = open
+	gui:SetAttribute("ProfileOpen", open)
+	if open then
+		shopOverlay.Visible = false
+		gui:SetAttribute("ShopOpen", false)
+		refreshProfile()
+	end
+end
+
+shopClose.Activated:Connect(function()
+	setShopOpen(false)
+end)
+profileClose.Activated:Connect(function()
+	setProfileOpen(false)
+end)
+customize.Activated:Connect(function()
+	setShopOpen(true)
+end)
+
+previewEvent = Instance.new("BindableEvent")
+previewEvent.Name = "PreviewSfxTheme"
+previewEvent.Parent = gui
+
+local openShopEvent = Instance.new("BindableEvent")
+openShopEvent.Name = "OpenCosmeticsShop"
+openShopEvent.Parent = gui
+openShopEvent.Event:Connect(function()
+	setShopOpen(true)
+end)
+local openProfileEvent = Instance.new("BindableEvent")
+openProfileEvent.Name = "OpenProfile"
+openProfileEvent.Parent = gui
+openProfileEvent.Event:Connect(function()
+	setProfileOpen(true)
+end)
+gui:SetAttribute("ShopOpen", false)
+gui:SetAttribute("ProfileOpen", false)
+
+local shopButton = gui:FindFirstChild("HomeShop", true)
+local profileButton = gui:FindFirstChild("HomeProfile", true)
+if shopButton and shopButton:IsA("GuiButton") then
+	shopButton.Activated:Connect(function()
+		setShopOpen(true)
+	end)
+end
+if profileButton and profileButton:IsA("GuiButton") then
+	profileButton.Activated:Connect(function()
+		setProfileOpen(true)
+	end)
+end
+
+local function refreshHeaderLock()
+	local locked = tutorialLocked()
+	if shopButton then
+		shopButton.BackgroundColor3 = if locked then Color3.fromRGB(36, 32, 28) else Color3.fromRGB(122, 78, 28)
+		shopButton.TextColor3 = if locked then Color3.fromRGB(130, 126, 124) else P.Cream
+		shopButton.AutoButtonColor = not locked
+	end
+	if profileButton then
+		profileButton.BackgroundColor3 = if locked then Color3.fromRGB(36, 32, 40) else Color3.fromRGB(78, 36, 120)
+		profileButton.TextColor3 = if locked then Color3.fromRGB(130, 126, 124) else P.Cream
+		profileButton.AutoButtonColor = not locked
+	end
+end
+gui:GetAttributeChangedSignal("TutorialComplete"):Connect(refreshHeaderLock)
+refreshHeaderLock()
+
+remotes:WaitForChild("StateUpdate").OnClientEvent:Connect(function(s)
+	state = s
+	if shopOverlay.Visible then
+		rebuildShop()
+	end
+	if profileOverlay.Visible then
+		refreshProfile()
+	end
+end)
+
+rebuildShop()
+print("Parting Notes cosmetics shop and profile ready.")
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="18">
         <Properties>
           <string name="Name">TicketShop</string>
           <string name="Source"><![CDATA[-- Audition Ticket Shop (Robux Developer Product packs). Separate script to stay clear of GameClient local limits.
@@ -15165,7 +17549,7 @@ end
 ]]></string>
         </Properties>
       </Item>
-      <Item class="LocalScript" referent="16">
+      <Item class="LocalScript" referent="19">
         <Properties>
           <string name="Name">TutorialGuide</string>
           <string name="Source"><![CDATA[-- Choir Andy companion dialogue for the tutorial stages. Separate script to stay clear of GameClient local limits.
@@ -15369,9 +17753,19 @@ local function showLine()
 	dialogueText.Text = lines[lineIndex] or ""
 	nextButton.Text = if lineIndex >= #lines then "Got it" else "Next"
 end
+local function syncAndyOpen()
+	gui:SetAttribute("AndyGuideOpen", panel.Visible)
+end
+panel:GetPropertyChangedSignal("Visible"):Connect(syncAndyOpen)
+
 local function hide()
 	panel.Visible = false
 	currentKey = nil
+	syncAndyOpen()
+	local refreshHub = gui:FindFirstChild("RefreshHomeHub")
+	if refreshHub and refreshHub:IsA("BindableEvent") then
+		refreshHub:Fire()
+	end
 end
 local function startBeat(key: string, beatLines: { string }?)
 	if not beatLines or #beatLines == 0 or dismissed[key] then

@@ -909,7 +909,7 @@ Config.TutorialDialogue = {
 	Badge = "Choir Companion",
 	HomeWelcome = {
 		"Welcome to Parting Notes! I am Choir Andy, your rehearsal companion.",
-		"Click Play Stages to start the 5-stage Tutorial first. Auditions, Roster, Dictionary, Guide, and A Christmas Carol unlock as soon as you finish Stage 5.",
+		"Click the glowing center stage podium, Play Story, to start the 5-stage Tutorial first. Auditions, Roster, Dictionary, Guide, and A Christmas Carol unlock as soon as you finish Stage 5.",
 		"Clearing all 5 tutorial stages also earns you a +450 Audition Tickets gift so you can roll your first singers!",
 	},
 	Stages = {
