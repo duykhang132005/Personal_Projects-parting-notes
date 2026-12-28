@@ -9606,8 +9606,11 @@ getState.OnServerInvoke = function()
 	return snapshot()
 end
 
+local PD = {}
+
 Players.PlayerAdded:Connect(function(player)
 	task.defer(function()
+		PD.onJoin(player)
 		remote("StateUpdate"):FireClient(player, snapshot())
 	end)
 end)
@@ -9640,6 +9643,9 @@ RunService.Heartbeat:Connect(function(rawDt)
 	if game_.Dirty or syncTimer >= 0.25 then
 		syncTimer = 0
 		broadcast()
+	end
+	if PD.tick then
+		PD.tick()
 	end
 end)
 
@@ -9694,17 +9700,628 @@ local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	if not buyer then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	processedReceipts[purchaseId] = true
+	if PD.State == "loading" or PD.State == "failed" then
+		-- Do not grant until this player's cloud save is loaded, or a later save could be skipped.
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	PD.rememberReceipt(purchaseId)
 	game_.Profile.Tickets += pack.Tickets
+	local status = PD.saveReceipt(purchaseId)
+	if status == "failed" then
+		game_.Profile.Tickets -= pack.Tickets
+		processedReceipts[purchaseId] = nil
+		for i, id in PD.ReceiptOrder do
+			if id == purchaseId then
+				table.remove(PD.ReceiptOrder, i)
+				break
+			end
+		end
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	if status == "already" then
+		game_.Profile.Tickets -= pack.Tickets
+		toast("This purchase was already granted.")
+		broadcast()
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
 	toast("Thank you! +" .. tostring(pack.Tickets) .. " Audition Tickets added.")
 	broadcast()
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
--- Bind the receipt handler (guarded so headless test harnesses without ProcessReceipt still load).
+-- Bind the receipt handler. Export it even if this environment rejects ProcessReceipt assignment.
 pcall(function()
 	MarketplaceService.ProcessReceipt = processReceipt
-	_G.PNProcessReceipt = processReceipt
+end)
+_G.PNProcessReceipt = processReceipt
+
+--------------------------------------------------------------------------------
+-- Player persistence (DataStoreService, server only)
+-- One shared session is bound to the first player whose UserId is above 0.
+-- Later joiners never load over or save into that player's key.
+--------------------------------------------------------------------------------
+
+PD.StoreName = "PartingNotes_PlayerData_v1"
+PD.SchemaVersion = 1
+PD.State = "idle" -- idle, loading, loaded, failed, skipped
+PD.UserId = nil
+PD.Store = nil
+PD.StoreChecked = false
+PD.Warned = false
+PD.SaveDirty = false
+PD.Saving = false
+PD.Queued = false
+PD.LastSaveAt = -1e9
+PD.LastAutoAt = 0
+PD.Baseline = nil
+PD.ReceiptOrder = {}
+PD.DebounceSeconds = 10
+PD.AutosaveSeconds = 90
+PD.LoadAttempts = 3
+
+function PD.warnOnce(message: string)
+	if PD.Warned then
+		return
+	end
+	PD.Warned = true
+	warn(message)
+end
+
+function PD.getStore(): any
+	if PD.StoreChecked then
+		return PD.Store
+	end
+	PD.StoreChecked = true
+	local ok, store = pcall(function()
+		return game:GetService("DataStoreService"):GetDataStore(PD.StoreName)
+	end)
+	if ok and store ~= nil then
+		local hasApi = false
+		pcall(function()
+			hasApi = typeof(store.GetAsync) == "function" and typeof(store.UpdateAsync) == "function"
+		end)
+		if hasApi then
+			PD.Store = store
+			return store
+		end
+	end
+	PD.Store = nil
+	PD.warnOnce("Parting Notes: DataStoreService is unavailable. Progress will not be saved this session.")
+	return nil
+end
+
+function PD.key(userId: number): string
+	return "player_" .. tostring(userId)
+end
+
+local function pdNumber(value: any, fallback: number, minimum: number?): number
+	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return fallback
+	end
+	local n = math.floor(value)
+	if minimum ~= nil and n < minimum then
+		return fallback
+	end
+	return n
+end
+
+local function pdCopyStringMap(source: any, target: { [string]: any }, asNumber: boolean)
+	if typeof(source) ~= "table" then
+		return
+	end
+	for k, v in source do
+		local key = if typeof(k) == "string" then k elseif typeof(k) == "number" then tostring(k) else nil
+		if key ~= nil then
+			if asNumber then
+				if typeof(v) == "number" then
+					target[key] = v
+				end
+			elseif v == true or (typeof(v) == "number" and v ~= 0) then
+				target[key] = true
+			end
+		end
+	end
+end
+
+function PD.receiptList(): { string }
+	local list = {}
+	for _, id in PD.ReceiptOrder do
+		table.insert(list, id)
+	end
+	return list
+end
+
+function PD.rememberReceipt(purchaseId: string)
+	if processedReceipts[purchaseId] then
+		return
+	end
+	processedReceipts[purchaseId] = true
+	table.insert(PD.ReceiptOrder, purchaseId)
+	while #PD.ReceiptOrder > 100 do
+		local dropped = table.remove(PD.ReceiptOrder, 1)
+		if dropped then
+			processedReceipts[dropped] = nil
+		end
+	end
+end
+
+function PD.mergeReceipts(oldData: any, current: { string }): { string }
+	local merged = {}
+	local seen = {}
+	local function add(id: any)
+		if typeof(id) == "string" and id ~= "" and not seen[id] then
+			seen[id] = true
+			table.insert(merged, id)
+		elseif typeof(id) == "number" then
+			local text = tostring(id)
+			if not seen[text] then
+				seen[text] = true
+				table.insert(merged, text)
+			end
+		end
+	end
+	if typeof(oldData) == "table" and typeof(oldData.ProcessedReceipts) == "table" then
+		for _, id in oldData.ProcessedReceipts do
+			add(id)
+		end
+		-- Older maps stored PurchaseId -> true.
+		for k, v in oldData.ProcessedReceipts do
+			if typeof(k) == "string" and v == true then
+				add(k)
+			end
+		end
+	end
+	for _, id in current do
+		add(id)
+	end
+	while #merged > 100 do
+		table.remove(merged, 1)
+	end
+	return merged
+end
+
+function PD.serialize(): any
+	local cleared = {}
+	for k, v in game_.Cleared do
+		if v then
+			cleared[tostring(k)] = true
+		end
+	end
+	local owned = {}
+	pdCopyStringMap(game_.Profile.Owned, owned, false)
+	local ranks = {}
+	pdCopyStringMap(game_.Profile.Ranks, ranks, true)
+	local combos = {}
+	pdCopyStringMap(game_.Profile.ClearedCombos, combos, false)
+	local ownedCosmetics = {}
+	pdCopyStringMap(game_.OwnedCosmetics, ownedCosmetics, false)
+	local loadout = {}
+	for i = 1, 5 do
+		local slot = game_.Profile.Loadout[i]
+		loadout[i] = if typeof(slot) == "string" then slot else Gacha.DefaultLoadout[i]
+	end
+	local equipped = Cosmetics.NewEquipped()
+	if typeof(game_.EquippedCosmetics) == "table" then
+		for _, slot in { "Sfx", "Background", "Title" } do
+			if typeof(game_.EquippedCosmetics[slot]) == "string" then
+				equipped[slot] = game_.EquippedCosmetics[slot]
+			end
+		end
+	end
+	return {
+		SchemaVersion = PD.SchemaVersion,
+		Tickets = pdNumber(game_.Profile.Tickets, 0, 0),
+		Owned = owned,
+		Ranks = ranks,
+		Loadout = loadout,
+		SinceRare = pdNumber(game_.Profile.SinceRare, 0, 0),
+		SinceEpic = pdNumber(game_.Profile.SinceEpic, 0, 0),
+		Pulls = pdNumber(game_.Profile.Pulls, 0, 0),
+		TutorialGiftClaimed = game_.Profile.TutorialGiftClaimed == true,
+		ClearedCombos = combos,
+		Cleared = cleared,
+		UnlockedStage = pdNumber(game_.UnlockedStage, 1, 1),
+		UnlockedCarolAct1 = pdNumber(game_.UnlockedCarolAct1, 1, 1),
+		UnlockedCarolAct2 = pdNumber(game_.UnlockedCarolAct2, Levels.CarolAct2Start - 1, 1),
+		AndyUnlocked = game_.AndyUnlocked == true,
+		BestEndlessRound = pdNumber(game_.BestEndlessRound, 0, 0),
+		OwnedCosmetics = ownedCosmetics,
+		EquippedCosmetics = equipped,
+		FavoriteSinger = if typeof(game_.FavoriteSinger) == "string" then game_.FavoriteSinger else "soprano",
+		ProcessedReceipts = PD.receiptList(),
+	}
+end
+
+function PD.fingerprintOf(data: any): string
+	local parts = {}
+	local function walk(value: any, prefix: string)
+		if typeof(value) == "table" then
+			local keys = {}
+			for k in value do
+				table.insert(keys, tostring(k))
+			end
+			table.sort(keys)
+			for _, k in keys do
+				local child = value[k]
+				if child == nil and tonumber(k) ~= nil then
+					child = value[tonumber(k)]
+				end
+				walk(child, prefix .. "/" .. k)
+			end
+		else
+			table.insert(parts, prefix .. "=" .. tostring(value))
+		end
+	end
+	walk(data, "")
+	return table.concat(parts, "|")
+end
+
+function PD.fingerprint(): string
+	return PD.fingerprintOf(PD.serialize())
+end
+
+function PD.apply(saved: any)
+	if typeof(saved) ~= "table" then
+		saved = {}
+	end
+	local profile = game_.Profile
+	profile.Tickets = pdNumber(saved.Tickets, profile.Tickets, 0)
+	if typeof(saved.Owned) == "table" then
+		local owned = {}
+		pdCopyStringMap(saved.Owned, owned, false)
+		profile.Owned = owned
+	end
+	if typeof(saved.Ranks) == "table" then
+		local ranks = {}
+		pdCopyStringMap(saved.Ranks, ranks, true)
+		profile.Ranks = ranks
+	end
+	if typeof(saved.ClearedCombos) == "table" then
+		local combos = {}
+		pdCopyStringMap(saved.ClearedCombos, combos, false)
+		profile.ClearedCombos = combos
+	end
+	profile.SinceRare = pdNumber(saved.SinceRare, profile.SinceRare, 0)
+	profile.SinceEpic = pdNumber(saved.SinceEpic, profile.SinceEpic, 0)
+	profile.Pulls = pdNumber(saved.Pulls, profile.Pulls, 0)
+	if typeof(saved.TutorialGiftClaimed) == "boolean" then
+		profile.TutorialGiftClaimed = saved.TutorialGiftClaimed
+	end
+
+	local loadout = table.clone(Gacha.DefaultLoadout)
+	if typeof(saved.Loadout) == "table" then
+		for i = 1, 5 do
+			local slot = saved.Loadout[i]
+			if slot == nil then
+				slot = saved.Loadout[tostring(i)]
+			end
+			if typeof(slot) == "string" and Config.Singers[slot] then
+				loadout[i] = slot
+			end
+		end
+	end
+	profile.Loadout = loadout
+
+	if typeof(saved.Cleared) == "table" then
+		local cleared = {}
+		for k, v in saved.Cleared do
+			local idx = if typeof(k) == "number" then k elseif typeof(k) == "string" then tonumber(k) else nil
+			if idx ~= nil and idx == math.floor(idx) and v then
+				cleared[idx] = true
+			end
+		end
+		game_.Cleared = cleared
+	end
+
+	game_.UnlockedStage = pdNumber(saved.UnlockedStage, game_.UnlockedStage, 1)
+	game_.UnlockedCarolAct1 = pdNumber(saved.UnlockedCarolAct1, game_.UnlockedCarolAct1, 1)
+	game_.UnlockedCarolAct2 = pdNumber(saved.UnlockedCarolAct2, game_.UnlockedCarolAct2, 1)
+	if saved.AndyUnlocked == true then
+		game_.AndyUnlocked = true
+	end
+	-- A save that recorded clears but lost the unlock counters still reopens those stages.
+	for idx, done in game_.Cleared do
+		if done then
+			local st = Levels.Stages[idx]
+			if st and st.Campaign == "carol_act1" then
+				local nextMov = (st.MovementNumber or 1) + 1
+				if nextMov <= Levels.CarolAct1Count and game_.UnlockedCarolAct1 < nextMov then
+					game_.UnlockedCarolAct1 = nextMov
+				end
+				if (st.MovementNumber or 1) >= Levels.CarolAct1Count and game_.UnlockedCarolAct2 < Levels.CarolAct2Start then
+					game_.UnlockedCarolAct2 = Levels.CarolAct2Start
+				end
+			elseif st and st.Campaign == "carol_act2" then
+				local maxAct2 = Levels.CarolAct2Start + Levels.CarolAct2Count - 1
+				if idx < maxAct2 and game_.UnlockedCarolAct2 < idx + 1 then
+					game_.UnlockedCarolAct2 = idx + 1
+				end
+			elseif idx + 1 <= Levels.PlaytestCount and game_.UnlockedStage < idx + 1 then
+				game_.UnlockedStage = idx + 1
+			end
+			if idx == Levels.PlaytestCount then
+				game_.AndyUnlocked = true
+			end
+		end
+	end
+
+	game_.BestEndlessRound = pdNumber(saved.BestEndlessRound, game_.BestEndlessRound, 0)
+
+	if typeof(saved.OwnedCosmetics) == "table" then
+		local ownedCosmetics = Cosmetics.NewOwned()
+		pdCopyStringMap(saved.OwnedCosmetics, ownedCosmetics, false)
+		game_.OwnedCosmetics = ownedCosmetics
+	end
+	if typeof(saved.EquippedCosmetics) == "table" then
+		local equipped = Cosmetics.NewEquipped()
+		local categoryOf = { Sfx = "sfx", Background = "background", Title = "title" }
+		for slot, category in categoryOf do
+			local id = saved.EquippedCosmetics[slot]
+			if typeof(id) == "string" and id ~= "" then
+				if Cosmetics.Get(category, id) or game_.OwnedCosmetics[id] then
+					equipped[slot] = id
+				end
+			end
+		end
+		game_.EquippedCosmetics = equipped
+	end
+	if typeof(saved.FavoriteSinger) == "string" and Config.Singers[saved.FavoriteSinger] then
+		game_.FavoriteSinger = saved.FavoriteSinger
+	end
+
+	if typeof(saved.ProcessedReceipts) == "table" then
+		for _, id in PD.mergeReceipts(saved, {}) do
+			PD.rememberReceipt(id)
+		end
+	end
+	game_.Dirty = true
+end
+
+function PD.load(player: any)
+	local userId = player.UserId
+	if typeof(userId) ~= "number" or userId <= 0 then
+		PD.State = "skipped"
+		return
+	end
+	if PD.UserId ~= nil then
+		return
+	end
+	PD.UserId = userId
+	PD.State = "loading"
+	local store = PD.getStore()
+	if not store then
+		-- No DataStoreService (Studio without API access, or a headless harness).
+		-- Keep the session playable and never write, so a cloud save cannot be overwritten.
+		PD.State = "skipped"
+		PD.UserId = nil
+		return
+	end
+	local loaded = false
+	local saved: any = nil
+	for attempt = 1, PD.LoadAttempts do
+		local ok, result = pcall(function()
+			return store:GetAsync(PD.key(userId))
+		end)
+		if ok and (result == nil or typeof(result) == "table") then
+			loaded = true
+			saved = result
+			break
+		end
+		if attempt < PD.LoadAttempts then
+			task.wait(0.2 * attempt)
+		end
+	end
+	if not loaded then
+		PD.State = "failed"
+		toast("Cloud save could not be reached. This session will not overwrite your saved data.")
+		game_.Dirty = true
+		return
+	end
+	if saved ~= nil then
+		PD.apply(saved)
+	end
+	PD.State = "loaded"
+	PD.Baseline = PD.fingerprint()
+	PD.SaveDirty = false
+	PD.LastAutoAt = os.clock()
+	game_.Dirty = true
+end
+
+function PD.onJoin(player: any)
+	if PD.UserId ~= nil or PD.State == "loading" then
+		return
+	end
+	if PD.State == "skipped" or PD.State == "idle" then
+		PD.load(player)
+	end
+end
+
+function PD.canSave(): boolean
+	return PD.State == "loaded" and PD.UserId ~= nil and PD.Store ~= nil
+end
+
+function PD.refreshDirty()
+	if not PD.canSave() then
+		return
+	end
+	if PD.Baseline ~= PD.fingerprint() then
+		PD.SaveDirty = true
+	end
+end
+
+-- Returns true when the cloud write succeeded.
+function PD.saveNow(): boolean
+	if not PD.canSave() then
+		return false
+	end
+	if PD.Saving then
+		return false
+	end
+	PD.refreshDirty()
+	if not PD.SaveDirty then
+		return true
+	end
+	PD.Saving = true
+	local userId = PD.UserId :: number
+	local store = PD.Store
+	local payload = PD.serialize()
+	local ok = pcall(function()
+		store:UpdateAsync(PD.key(userId), function(oldData)
+			local newData = {}
+			for k, v in payload do
+				newData[k] = v
+			end
+			if typeof(oldData) == "table" then
+				for k, v in oldData do
+					if newData[k] == nil then
+						newData[k] = v
+					end
+				end
+			end
+			newData.ProcessedReceipts = PD.mergeReceipts(oldData, payload.ProcessedReceipts)
+			-- Second value tags this key with the player's UserId for Right to Erasure.
+			return newData, { userId }
+		end)
+	end)
+	PD.Saving = false
+	PD.LastSaveAt = os.clock()
+	if ok then
+		-- Changes made while the write was in flight stay dirty.
+		PD.SaveDirty = PD.fingerprint() ~= PD.fingerprintOf(payload)
+		PD.Baseline = PD.fingerprintOf(payload)
+	end
+	return ok
+end
+
+function PD.flush()
+	if not PD.canSave() then
+		return
+	end
+	local deadline = os.clock() + 25
+	while PD.Saving and os.clock() < deadline do
+		task.wait(0.1)
+	end
+	PD.refreshDirty()
+	if PD.SaveDirty then
+		for _ = 1, 3 do
+			if PD.saveNow() then
+				break
+			end
+			task.wait(0.2)
+		end
+	end
+end
+
+function PD.tick()
+	if not PD.canSave() or PD.Saving or PD.Queued then
+		return
+	end
+	PD.refreshDirty()
+	if not PD.SaveDirty then
+		return
+	end
+	local now = os.clock()
+	local dueDebounce = now - PD.LastSaveAt >= PD.DebounceSeconds
+	local dueAuto = now - PD.LastAutoAt >= PD.AutosaveSeconds
+	if dueDebounce or dueAuto then
+		if dueAuto then
+			PD.LastAutoAt = now
+		end
+		PD.Queued = true
+		task.spawn(function()
+			PD.Queued = false
+			PD.saveNow()
+		end)
+	end
+end
+
+-- Persist a Robux receipt immediately. Returns true only after UpdateAsync succeeds.
+function PD.saveReceipt(purchaseId: string): string
+	if PD.State == "idle" or PD.State == "skipped" then
+		return "session"
+	end
+	if not PD.canSave() then
+		return "failed"
+	end
+	local deadline = os.clock() + 10
+	while PD.Saving and os.clock() < deadline do
+		task.wait(0.05)
+	end
+	if PD.Saving then
+		return "failed"
+	end
+	PD.Saving = true
+	local userId = PD.UserId :: number
+	local store = PD.Store
+	local payload = PD.serialize()
+	local already = false
+	local ok = pcall(function()
+		store:UpdateAsync(PD.key(userId), function(oldData)
+			already = false
+			if typeof(oldData) == "table" and typeof(oldData.ProcessedReceipts) == "table" then
+				for _, id in oldData.ProcessedReceipts do
+					if tostring(id) == purchaseId then
+						already = true
+					end
+				end
+				if oldData.ProcessedReceipts[purchaseId] == true then
+					already = true
+				end
+			end
+			if already then
+				return nil
+			end
+			local newData = {}
+			for k, v in payload do
+				newData[k] = v
+			end
+			if typeof(oldData) == "table" then
+				for k, v in oldData do
+					if newData[k] == nil then
+						newData[k] = v
+					end
+				end
+			end
+			newData.ProcessedReceipts = PD.mergeReceipts(oldData, payload.ProcessedReceipts)
+			return newData, { userId }
+		end)
+	end)
+	PD.Saving = false
+	PD.LastSaveAt = os.clock()
+	if ok and not already then
+		PD.Baseline = PD.fingerprint()
+		PD.SaveDirty = false
+	end
+	if ok and already then
+		return "already"
+	end
+	if ok then
+		return "saved"
+	end
+	return "failed"
+end
+
+pcall(function()
+	Players.PlayerRemoving:Connect(function(player)
+		if PD.UserId ~= nil and player.UserId == PD.UserId then
+			PD.flush()
+		end
+	end)
+end)
+
+pcall(function()
+	game:BindToClose(function()
+		PD.flush()
+	end)
+end)
+
+pcall(function()
+	for _, player in Players:GetPlayers() do
+		if typeof(player.UserId) == "number" and player.UserId > 0 then
+			PD.onJoin(player)
+			break
+		end
+	end
 end)
 ]]></string>
       </Properties>
