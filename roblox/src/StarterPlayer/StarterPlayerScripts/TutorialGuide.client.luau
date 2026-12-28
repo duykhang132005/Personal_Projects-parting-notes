@@ -53,7 +53,7 @@ local panel = mk("Frame", {
 	BackgroundColor3 = Color3.fromRGB(38, 26, 18),
 	BackgroundTransparency = 0.04,
 	Visible = false,
-	Active = false,
+	Active = true,
 	ZIndex = 45,
 }, gui)
 corner(panel, 14)
@@ -237,16 +237,43 @@ local function overlayVisible(name: string): boolean
 end
 
 local lastState: any = nil
-local function inPlay(): boolean
-	return gui:GetAttribute("FrontMode") == "play"
+local function frontMode(): string
+	local m = gui:GetAttribute("FrontMode")
+	return if typeof(m) == "string" then m else ""
+end
+local function anyModalBlocking(): boolean
+	return overlayVisible("StagesOverlay")
+		or overlayVisible("SettingsOverlay")
+		or overlayVisible("GuideOverlay")
+		or overlayVisible("AuditionsOverlay")
+		or overlayVisible("DictionaryOverlay")
+		or overlayVisible("TicketShopOverlay")
+		or overlayVisible("UnboxOverlay")
+		or overlayVisible("AndyUnlock")
 end
 
 local function evaluate(s: any)
 	if type(s) ~= "table" then
 		return
 	end
-	-- Choir Andy only speaks during active match play, never on loading, splash, or Home.
-	if not inPlay() then
+	local mode = frontMode()
+	-- On initial Home login (while tutorial is incomplete), Choir Andy welcomes the player
+	-- and points them to Play Stages. Never show on loading or splash.
+	if mode == "home" then
+		local done = s.TutorialComplete == true or s.UnlockAll == true
+		if done or anyModalBlocking() then
+			panel.Visible = false
+			return
+		end
+		if currentKey ~= "home_welcome" then
+			currentKey = nil
+			startBeat("home_welcome", DIALOGUE.HomeWelcome)
+		elseif not dismissed["home_welcome"] and not panel.Visible then
+			panel.Visible = true
+		end
+		return
+	end
+	if mode ~= "play" then
 		panel.Visible = false
 		return
 	end
@@ -292,7 +319,8 @@ remotes:WaitForChild("StateUpdate").OnClientEvent:Connect(function(s)
 end)
 
 gui:GetAttributeChangedSignal("FrontMode"):Connect(function()
-	if not inPlay() then
+	local mode = frontMode()
+	if mode ~= "play" and mode ~= "home" then
 		panel.Visible = false
 	elseif lastState then
 		evaluate(lastState)

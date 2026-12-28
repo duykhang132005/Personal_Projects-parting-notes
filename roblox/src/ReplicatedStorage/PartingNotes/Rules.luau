@@ -219,6 +219,20 @@ end
 
 Rules.RepeatClearFraction = 0.5
 
+-- Returns true once every stage in the initial tutorial chapter (1..playtestCount) is cleared.
+function Rules.TutorialComplete(cleared: any, playtestCount: number?): boolean
+	local count = playtestCount or 5
+	if typeof(cleared) ~= "table" then
+		return false
+	end
+	for i = 1, count do
+		if cleared[i] ~= true then
+			return false
+		end
+	end
+	return true
+end
+
 -- Ticket award for clearing a combination.
 -- isTutorial: the stage belongs to the 5-stage tutorial chapter.
 -- alreadyCleared: this exact combination is already in the profile's ClearedCombos.

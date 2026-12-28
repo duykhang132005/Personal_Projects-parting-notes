@@ -431,6 +431,19 @@ local function button(props: { [string]: any }, parent: Instance?): TextButton
 	return b
 end
 
+function AUD.AddModalBlocker(overlay: Frame, zIndex: number): TextButton
+	return button({
+		Name = "ModalBlocker",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+		Active = true,
+		Modal = true,
+		ZIndex = zIndex,
+	}, overlay)
+end
+
 local INK_PANEL = Color3.fromRGB(38, 26, 18)
 local CARD_BROWN = Color3.fromRGB(58, 40, 28)
 
@@ -898,6 +911,7 @@ local endOverlay = frame({
 	Active = true,
 	ZIndex = 10,
 }, gui)
+AUD.AddModalBlocker(endOverlay, 10)
 local endCard = frame({
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
@@ -978,6 +992,7 @@ local andyOverlay = frame({
 	Active = true,
 	ZIndex = 20,
 }, gui)
+AUD.AddModalBlocker(andyOverlay, 20)
 local andyCard = frame({
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
@@ -1040,6 +1055,7 @@ local stagesOverlay = frame({
 	Active = true,
 	ZIndex = 15,
 }, gui)
+AUD.AddModalBlocker(stagesOverlay, 15)
 local stagesCard = frame({
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
@@ -1381,8 +1397,15 @@ do
 			tb.BackgroundColor3 = if id == which then P.Crimson else P.Wood
 		end
 	end
+	CAM.CampaignTabButtons = campaignTabButtons
+	CAM.SetCampaignTab = setCampaignTab
 	for id, tb in campaignTabButtons do
 		tb.Activated:Connect(function()
+			if (id == "carol_act1" or id == "carol_act2") and AUD.TutorialLocked() then
+				if AUD.ShowToast then AUD.ShowToast("Finish Tutorial Stages 1 to 5 to unlock A Christmas Carol.") end
+				setCampaignTab("playtest")
+				return
+			end
 			setCampaignTab(id)
 		end)
 	end
@@ -1508,6 +1531,67 @@ function AUD.RefreshHud()
 	end
 end
 
+function AUD.TutorialLocked(): boolean
+	if not state then
+		return true
+	end
+	return state.TutorialComplete ~= true and state.UnlockAll ~= true
+end
+
+-- Pooled SFX player with per-key cooldown, polyphony cap, and subtle pitch variation.
+AUD.SfxPool = {} :: { Sound }
+AUD.SfxLast = {} :: { [string]: number }
+AUD.SfxMaxVoices = 6
+for i = 1, AUD.SfxMaxVoices do
+	local snd = Instance.new("Sound")
+	snd.Name = "PartingNotesSfx" .. tostring(i)
+	snd.Looped = false
+	snd.Volume = 0
+	snd.Parent = SoundService
+	AUD.SfxPool[i] = snd
+end
+AUD.SfxCursor = 1
+
+function AUD.PlaySfx(key: string, volScale: number?)
+	if muted or AUD.Settings.Fx ~= true then
+		return
+	end
+	local vol = Config.EffectiveSfxVolume(AUD.MasterVolume, AUD.Settings.Fx == true) * (volScale or 1)
+	if vol <= 0.001 then
+		return
+	end
+	local now = os.clock()
+	local minGap = if key == "hit" then 0.07 elseif string.sub(key, 1, 7) == "attack_" then 0.055 else 0.04
+	if (AUD.SfxLast[key] or 0) + minGap > now then
+		return
+	end
+	local soundId = AUD.Music.ResolveSfxId(key, AUD.IsStudio())
+	if soundId == "" then
+		return
+	end
+	AUD.SfxLast[key] = now
+	-- Pick a free voice from the pool, or recycle in round-robin.
+	local chosen: Sound? = nil
+	for _, s in AUD.SfxPool do
+		if not s.IsPlaying then
+			chosen = s
+			break
+		end
+	end
+	if not chosen then
+		chosen = AUD.SfxPool[AUD.SfxCursor]
+		AUD.SfxCursor = (AUD.SfxCursor % AUD.SfxMaxVoices) + 1
+	end
+	if chosen then
+		chosen.SoundId = soundId
+		chosen.Volume = vol
+		chosen.PlaybackSpeed = 0.94 + math.random() * 0.12
+		pcall(function()
+			chosen:Play()
+		end)
+	end
+end
+
 function AUD.ApplyVolumes()
 	local vol = AUD.TargetVolume()
 	if AUD.Active.IsPlaying then
@@ -1516,6 +1600,11 @@ function AUD.ApplyVolumes()
 	local other = if AUD.Active == AUD.A then AUD.B else AUD.A
 	if muted then
 		other.Volume = 0
+	end
+	if muted or AUD.Settings.Fx ~= true then
+		for _, s in AUD.SfxPool do
+			s.Volume = 0
+		end
 	end
 end
 
@@ -1753,6 +1842,7 @@ local function showToast(message: string)
 	toastLabel.Visible = true
 	toastUntil = os.clock() + 2
 end
+AUD.ShowToast = showToast
 
 local function singerUnlocked(voice: string): boolean
 	if not state or not state.SingerUnlocked then
@@ -1784,7 +1874,15 @@ end
 
 local function modalOpen(): boolean
 	local guide = front.ModalOpen ~= nil and front.ModalOpen()
-	return stagesOverlay.Visible or andyOverlay.Visible or auditionsOverlay.Visible or guide or gui:GetAttribute("TicketShopOpen") == true
+	local unbox = AUD.UnboxOverlay ~= nil and AUD.UnboxOverlay.Visible == true
+	return stagesOverlay.Visible
+		or andyOverlay.Visible
+		or auditionsOverlay.Visible
+		or endOverlay.Visible
+		or unbox
+		or guide
+		or gui:GetAttribute("TicketShopOpen") == true
+		or gui:GetAttribute("DictionaryOpen") == true
 end
 
 -- Where a screen point meets the floor (y = 0). Returns nil if it misses.
@@ -2158,6 +2256,7 @@ do
 		b.Activated:Connect(function()
 			if entry.Id ~= "" then
 				remote("TriggerAbility"):FireServer(entry.Id)
+				AUD.PlaySfx("ability", 0.9)
 			end
 		end)
 		DF.HUD2.AbilityButtons[i] = entry
@@ -2195,6 +2294,35 @@ end
 local function refreshStages()
 	if not state then
 		return
+	end
+	local locked = AUD.TutorialLocked()
+	gui:SetAttribute("TutorialComplete", not locked)
+	if CAM.CampaignTabButtons then
+		local c1 = CAM.CampaignTabButtons["carol_act1"]
+		local c2 = CAM.CampaignTabButtons["carol_act2"]
+		if c1 then
+			c1.Text = if locked then "Carol Act I (Locked)" else "Carol Act I (16)"
+			c1.AutoButtonColor = not locked
+			if locked then
+				c1.BackgroundColor3 = Color3.fromRGB(48, 42, 40)
+				c1.TextColor3 = Color3.fromRGB(150, 142, 134)
+			else
+				c1.TextColor3 = P.Cream
+			end
+		end
+		if c2 then
+			c2.Text = if locked then "Carol Act II (Locked)" else "Carol Act II (14)"
+			c2.AutoButtonColor = not locked
+			if locked then
+				c2.BackgroundColor3 = Color3.fromRGB(48, 42, 40)
+				c2.TextColor3 = Color3.fromRGB(150, 142, 134)
+			else
+				c2.TextColor3 = P.Cream
+			end
+		end
+		if locked and CAM.SetCampaignTab then
+			CAM.SetCampaignTab("playtest")
+		end
 	end
 	for i, node in stageNodes do
 		local unlocked = i <= (state.UnlockedStage or 1)
@@ -2570,6 +2698,7 @@ auditionsOverlay = frame({
 	Active = true,
 	ZIndex = 18,
 }, gui)
+AUD.AddModalBlocker(auditionsOverlay, 18)
 local auditionsCard = frame({
 	Name = "AuditionsCard",
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -2761,6 +2890,8 @@ U.unboxOverlay = frame({
 	Active = true,
 	ZIndex = 40,
 }, gui)
+AUD.UnboxOverlay = U.unboxOverlay
+AUD.AddModalBlocker(U.unboxOverlay, 40)
 U.unboxScale = Instance.new("UIScale")
 U.unboxScale.Parent = U.unboxOverlay
 U.layoutUnbox = function()
@@ -3996,11 +4127,13 @@ end
 leftCard.Activated:Connect(function()
 	if localSelected then
 		remote("UpgradeSinger"):FireServer(localSelected, "left")
+		AUD.PlaySfx("upgrade", 0.85)
 	end
 end)
 rightCard.Activated:Connect(function()
 	if localSelected then
 		remote("UpgradeSinger"):FireServer(localSelected, "right")
+		AUD.PlaySfx("upgrade", 0.85)
 	end
 end)
 for mode, b in targetButtons do
@@ -4676,7 +4809,7 @@ local function setupFrontScreens()
 		ZIndex = 9,
 	}, home)
 
-	type ModeCard = { Button: TextButton, Scale: UIScale, Badge: TextLabel, Caption: TextLabel }
+	type ModeCard = { Id: string, BaseColor: Color3, BaseCaption: string, Button: TextButton, Scale: UIScale, Badge: TextLabel, Caption: TextLabel }
 	local modeCards: { ModeCard } = {}
 	local cardDefs = {
 		{ Id = "stages", Title = "Play Stages", Caption = "Concert Hall, Stages 1 to 5", Mark = "I", Color = Color3.fromRGB(122, 18, 38) },
@@ -4756,12 +4889,18 @@ local function setupFrontScreens()
 		corner(badge, 10)
 		stroke(badge, P.GoldMuted, 1)
 		card.MouseEnter:Connect(function()
+			if modalOpen() then
+				return
+			end
+			if def.Id ~= "stages" and AUD.TutorialLocked() then
+				return
+			end
 			TweenService2:Create(scale, TweenInfo.new(0.12), { Scale = 1.05 }):Play()
 		end)
 		card.MouseLeave:Connect(function()
 			TweenService2:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
 		end)
-		modeCards[i] = { Button = card, Scale = scale, Badge = badge, Caption = caption }
+		modeCards[i] = { Id = def.Id, BaseColor = def.Color, BaseCaption = def.Caption, Button = card, Scale = scale, Badge = badge, Caption = caption }
 	end
 
 	local function layoutHome()
@@ -4813,6 +4952,7 @@ local function setupFrontScreens()
 		Active = true,
 		ZIndex = 24,
 	}, gui)
+	AUD.AddModalBlocker(guideOverlay, 24)
 	local guideCard = frame({
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -4951,17 +5091,26 @@ local function setupFrontScreens()
 		refresh()
 	end)
 	modeCards[2].Button.Activated:Connect(function()
+		if AUD.TutorialLocked() then
+			return
+		end
 		setAuditionsTab("auditions")
 		auditionsOverlay.Visible = true
 		refresh()
 	end)
 	modeCards[3].Button.Activated:Connect(function()
+		if AUD.TutorialLocked() then
+			return
+		end
 		setAuditionsTab("roster")
 		auditionsOverlay.Visible = true
 		refresh()
 	end)
 	-- The 4th card is now the Dictionary; Dictionary.client.luau opens it. Guide moved to the header.
 	AUD.HomeGuide.Activated:Connect(function()
+		if AUD.TutorialLocked() then
+			return
+		end
 		guideOverlay.Visible = true
 	end)
 	guideClose.Activated:Connect(function()
@@ -5066,6 +5215,35 @@ local function setupFrontScreens()
 			modeCards[3].Badge.Text = tostring(owned) .. " / " .. tostring(total)
 			modeCards[3].Caption.Text = if #names > 0 then table.concat(names, ", ") else "Build your 5-singer deck"
 			modeCards[4].Badge.Text = "13 enemy entries"
+			-- Mandatory tutorial gate visual state on Home: Play Stages and Settings stay active;
+			-- Auditions, Roster, Dictionary, Guide, and Buy Tickets darken and disable until Stage 5 is cleared.
+			local tutLocked = AUD.TutorialLocked()
+			gui:SetAttribute("TutorialComplete", not tutLocked)
+			local darkShade = Color3.fromRGB(24, 20, 22)
+			for idx = 2, 4 do
+				local mc = modeCards[idx]
+				if tutLocked then
+					mc.Button.BackgroundColor3 = mc.BaseColor:Lerp(darkShade, 0.65)
+					mc.Badge.Text = "Finish Tutorial"
+					mc.Badge.TextColor3 = Color3.fromRGB(165, 154, 142)
+					mc.Caption.TextColor3 = Color3.fromRGB(145, 138, 132)
+					mc.Scale.Scale = 1
+				else
+					mc.Button.BackgroundColor3 = mc.BaseColor
+					mc.Badge.TextColor3 = P.Cream
+					mc.Caption.TextColor3 = P.Cream
+				end
+			end
+			if AUD.HomeGuide then
+				AUD.HomeGuide.BackgroundColor3 = if tutLocked then Color3.fromRGB(36, 36, 42) else Color3.fromRGB(28, 46, 84)
+				AUD.HomeGuide.TextColor3 = if tutLocked then Color3.fromRGB(130, 126, 124) else P.Cream
+				AUD.HomeGuide.AutoButtonColor = not tutLocked
+			end
+			if AUD.HomeBuyTickets then
+				AUD.HomeBuyTickets.BackgroundColor3 = if tutLocked then Color3.fromRGB(36, 44, 38) else Color3.fromRGB(46, 122, 62)
+				AUD.HomeBuyTickets.TextColor3 = if tutLocked then Color3.fromRGB(130, 136, 130) else P.Cream
+				AUD.HomeBuyTickets.AutoButtonColor = not tutLocked
+			end
 		end
 		layoutGuide()
 	end
@@ -5171,6 +5349,7 @@ end)
 		Active = true,
 		ZIndex = 80,
 	}, gui)
+	AUD.AddModalBlocker(overlay, 80)
 	local card = frame({
 		Name = "SettingsCard",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -5385,14 +5564,79 @@ end)
 		return P.GoldLight
 	end
 
+	local watchedShots: { [Instance]: boolean } = {}
+	local shotFx: { [BasePart]: { Trail: Trail?, Light: PointLight? } } = {}
+	local hitBurstParts: { { Part: BasePart, Life: number } } = {}
+
+	local function applyShotFx(part: BasePart)
+		local fx = shotFx[part]
+		if not fx then
+			return
+		end
+		local on = settings.Fx == true
+		local q = settings.Quality
+		if fx.Trail then
+			fx.Trail.Enabled = on and (q == "High" or q == "Medium")
+			fx.Trail.Lifetime = if q == "High" then 0.24 else 0.13
+			fx.Trail.WidthScale = if q == "High" then NumberSequence.new(1, 0) else NumberSequence.new(0.55, 0)
+		end
+		if fx.Light then
+			fx.Light.Enabled = on and q == "High"
+		end
+	end
+
+	local function applyWorldFx()
+		local on = settings.Fx == true
+		local q = settings.Quality
+		local stageFolder = Workspace:FindFirstChild("Stage")
+		if not stageFolder then
+			return
+		end
+		-- TrackStartBeacon sparkles and light beam respond immediately to FX On/Off and Quality.
+		local beacon = stageFolder:FindFirstChild("TrackStartBeacon")
+		if beacon then
+			for _, d in beacon:GetDescendants() do
+				if d:IsA("Sparkles") then
+					d.Enabled = on and (q == "High" or q == "Medium")
+				elseif d:IsA("BasePart") and d.Name == "BeaconBeam" then
+					d.Transparency = if not on then 1 elseif q == "High" then 0.65 elseif q == "Medium" then 0.8 else 0.88
+				elseif d:IsA("PointLight") then
+					d.Enabled = on
+					d.Brightness = if q == "High" then 2.4 elseif q == "Medium" then 1.5 else 0.8
+				end
+			end
+		end
+		-- Ability / splash rings in Effects folder hide cleanly when FX is Off.
+		local fxF = stageFolder:FindFirstChild("Effects")
+		if fxF then
+			for _, d in fxF:GetChildren() do
+				if d:IsA("BasePart") and (d:GetAttribute("FxRing") == true or d.Name == "Ring") then
+					if not on then
+						d.Transparency = 1
+					end
+				end
+			end
+		end
+	end
+
 	local function refreshTroopFx()
 		local scale = fxScale()
+		local on = settings.Fx == true
+		local q = settings.Quality
 		for _, fx in troopFx do
-			fx.Emitter.Enabled = scale > 0
-			fx.Emitter.Rate = 5 * scale
-			fx.Aura.Enabled = scale >= 0.5
-			fx.Aura.Rate = 3 * scale
+			fx.Emitter.Enabled = on and scale > 0
+			fx.Emitter.Rate = if q == "High" then 8 elseif q == "Medium" then 4 else 1.5
+			fx.Aura.Enabled = on and (q == "High" or q == "Medium")
+			fx.Aura.Rate = if q == "High" then 4 else 2
 		end
+		for part in shotFx do
+			if part.Parent then
+				applyShotFx(part)
+			else
+				shotFx[part] = nil
+			end
+		end
+		applyWorldFx()
 	end
 
 	local function clearFloats()
@@ -5418,6 +5662,7 @@ end)
 
 	local function applyFxSettings()
 		refreshTroopFx()
+		AUD.ApplyVolumes()
 		if fxScale() <= 0 then
 			clearFloats()
 		end
@@ -5461,6 +5706,77 @@ end)
 	local function notesFolder(): Instance?
 		local stage = Workspace:FindFirstChild("Stage")
 		return if stage then stage:FindFirstChild("Notes") else nil
+	end
+	local function shotsFolder(): Instance?
+		local stage = Workspace:FindFirstChild("Stage")
+		return if stage then stage:FindFirstChild("Shots") else nil
+	end
+
+	local function spawnHitSparkle(at: Vector3, color: Color3)
+		local scale = fxScale()
+		if scale <= 0 then
+			return
+		end
+		local q = settings.Quality
+		local count = if q == "High" then 10 elseif q == "Medium" then 5 else 2
+		local p = Instance.new("Part")
+		p.Name = "HitSparkle"
+		p.Size = Vector3.new(0.25, 0.25, 0.25)
+		p.Transparency = 1
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.CFrame = CFrame.new(at)
+		p.Parent = floatFolder
+		local em = Instance.new("ParticleEmitter")
+		em.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		em.Color = ColorSequence.new(color, P.GoldLight)
+		em.LightEmission = 0.9
+		em.Size = NumberSequence.new(0.45, 0)
+		em.Transparency = NumberSequence.new(0.1, 1)
+		em.Lifetime = NumberRange.new(0.2, 0.42)
+		em.Speed = NumberRange.new(3.5, 7.5)
+		em.SpreadAngle = Vector2.new(180, 180)
+		em.Rate = 0
+		em.Parent = p
+		em:Emit(count)
+		table.insert(hitBurstParts, { Part = p, Life = 0.5 })
+	end
+
+	local function attachShotFx(inst: Instance)
+		if watchedShots[inst] or not inst:IsA("BasePart") then
+			return
+		end
+		watchedShots[inst] = true
+		local voice = inst:GetAttribute("Voice") :: string?
+		local color = voiceColor(voice)
+		-- Play voice-specific musical attack SFX when the shot spawns.
+		AUD.PlaySfx(AUD.Music.VoiceAttackSfx(voice), 0.72)
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(0, 0.28, 0)
+		a0.Parent = inst
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(0, -0.28, 0)
+		a1.Parent = inst
+		local trail = Instance.new("Trail")
+		trail.Name = "ShotTrail"
+		trail.Attachment0 = a0
+		trail.Attachment1 = a1
+		trail.Color = ColorSequence.new(color, P.GoldLight)
+		trail.LightEmission = 0.85
+		trail.Transparency = NumberSequence.new(0.15, 1)
+		trail.MinLength = 0.05
+		trail.Parent = inst
+		local light = Instance.new("PointLight")
+		light.Name = "ShotLight"
+		light.Color = color
+		light.Range = 5.5
+		light.Brightness = 1.6
+		light.Parent = inst
+		shotFx[inst] = { Trail = trail, Light = light }
+		applyShotFx(inst)
 	end
 
 	local function attachTroopFx(model: Model)
@@ -5508,6 +5824,9 @@ end)
 		aura.Rate = 3
 		aura.Parent = anchor
 		troopFx[model] = { Emitter = emitter, Aura = aura, Anchor = anchor }
+		if front.Mode == "play" then
+			AUD.PlaySfx("place", 0.75)
+		end
 		refreshTroopFx()
 	end
 
@@ -5582,12 +5901,15 @@ end)
 				return
 			end
 			local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+			local by = tonumber(model:GetAttribute("HitBy")) or 0
+			local troop = troopById(by)
 			if root then
 				local shown = if dealt >= 10 then tostring(math.floor(dealt + 0.5)) else tostring(math.floor(dealt * 10 + 0.5) / 10)
 				spawnFloat(root.Position + Vector3.new(0, 3.4, 0), "-" .. shown, Color3.fromRGB(255, 236, 170), dealt >= 25)
+				local hitCol = if troop then voiceColor(troop:GetAttribute("Voice") :: string?) else P.GoldLight
+				spawnHitSparkle(root.Position + Vector3.new(0, 1.4, 0), hitCol)
+				AUD.PlaySfx("hit", 0.4)
 			end
-			local by = tonumber(model:GetAttribute("HitBy")) or 0
-			local troop = troopById(by)
 			if troop then
 				burst(troop)
 			end
@@ -5633,6 +5955,26 @@ end)
 				f.Part.Position += Vector3.new(0, dt * 2.4, 0)
 			end
 		end
+		for i = #hitBurstParts, 1, -1 do
+			local hb = hitBurstParts[i]
+			hb.Life -= dt
+			if hb.Life <= 0 or not hb.Part.Parent then
+				hb.Part:Destroy()
+				table.remove(hitBurstParts, i)
+			end
+		end
+		local shf = shotsFolder()
+		if shf then
+			for _, p in shf:GetChildren() do
+				attachShotFx(p)
+			end
+		end
+		for p in watchedShots do
+			if not p.Parent then
+				watchedShots[p] = nil
+				shotFx[p :: any] = nil
+			end
+		end
 		for model, fx in troopFx do
 			if not model.Parent then
 				troopFx[model] = nil
@@ -5662,6 +6004,7 @@ end)
 					watchedNotes[m] = nil
 				end
 			end
+			applyWorldFx()
 		end
 		-- Per-hit attack damage (DMG N) above every placed troop, live with upgrades and buffs.
 		local folder = singersFolder()

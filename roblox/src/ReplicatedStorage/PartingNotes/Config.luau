@@ -47,6 +47,13 @@ function Config.FxScale(fxOn: boolean, quality: string): number
 	return Config.FX_QUALITY_SCALE[quality] or 1
 end
 
+function Config.EffectiveSfxVolume(master: number, fxOn: boolean): number
+	if not fxOn then
+		return 0
+	end
+	return math.clamp(master, 0, 1) * 0.55
+end
+
 function Config.FxFloatCap(fxOn: boolean, quality: string): number
 	if not fxOn then
 		return 0
@@ -900,6 +907,11 @@ Config.GHOST_TUTORIAL_TEXT = "Ghost notes are hidden and cannot be targeted unti
 Config.TutorialDialogue = {
 	Speaker = "Choir Andy",
 	Badge = "Choir Companion",
+	HomeWelcome = {
+		"Welcome to Parting Notes! I am Choir Andy, your rehearsal companion.",
+		"Click Play Stages to start the 5-stage Tutorial first. Auditions, Roster, Dictionary, Guide, and A Christmas Carol unlock as soon as you finish Stage 5.",
+		"Clearing all 5 tutorial stages also earns you a +450 Audition Tickets gift so you can roll your first singers!",
+	},
 	Stages = {
 		[1] = {
 			"Welcome to the choir! I am Andy, and I will guide you through your first concert.",

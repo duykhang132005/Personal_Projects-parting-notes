@@ -83,6 +83,16 @@ local overlay = frame({
 	Active = true,
 	ZIndex = 60,
 }, gui)
+button({
+	Name = "ModalBlocker",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Text = "",
+	AutoButtonColor = false,
+	Active = true,
+	Modal = true,
+	ZIndex = 60,
+}, overlay)
 local card = frame({
 	Name = "TicketShopCard",
 	AnchorPoint = Vector2.new(0.5, 0.5),
@@ -195,6 +205,9 @@ close.Activated:Connect(function()
 end)
 if AUD.HomeBuyTickets then
 	AUD.HomeBuyTickets.Activated:Connect(function()
+		if gui:GetAttribute("TutorialComplete") == false then
+			return
+		end
 		setOpen(true)
 	end)
 end

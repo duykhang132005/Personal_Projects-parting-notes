@@ -276,7 +276,9 @@ function Gacha.Equip(profile: Profile, slot: number, id: string, unlockAll: bool
 		end
 	end
 	loadout[slot] = id
-	local issue = Gacha.LoadoutIssue(profile, loadout, unlockAll)
+	-- Ownership of id was already verified above; validate structure and uniqueness
+	-- without letting unowned default placeholders in untouched slots block equipping.
+	local issue = Gacha.LoadoutIssue(profile, loadout, true)
 	if issue then
 		return issue
 	end

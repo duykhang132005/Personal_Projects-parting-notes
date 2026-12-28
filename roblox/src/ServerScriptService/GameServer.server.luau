@@ -1364,6 +1364,10 @@ end
 local function stageBoard(): any
 	return Config.BoardFor(stage)
 end
+local function tutorialDone(): boolean
+	return game_.UnlockAll or Rules.TutorialComplete(game_.Cleared, Levels.PlaytestCount)
+end
+
 local function isStageUnlocked(index: number): boolean
 	if game_.UnlockAll then
 		return true
@@ -1373,10 +1377,10 @@ local function isStageUnlocked(index: number): boolean
 		return false
 	end
 	if st.Campaign == "carol_act1" then
-		return (st.MovementNumber or 1) <= game_.UnlockedCarolAct1
+		return tutorialDone() and (st.MovementNumber or 1) <= game_.UnlockedCarolAct1
 	end
 	if st.Campaign == "carol_act2" then
-		return index <= game_.UnlockedCarolAct2
+		return tutorialDone() and index <= game_.UnlockedCarolAct2
 	end
 	return index <= game_.UnlockedStage
 end
@@ -1441,6 +1445,7 @@ end
 
 local function ringEffect(at: Vector3, radius: number, color: Color3, life: number)
 	local ring = uprightCylinder({ Name = "Ring", Height = 0.08, Diameter = 0.6, CFrame = CFrame.new(at.X, 0.45, at.Z), Color = color, Material = Enum.Material.Neon, Transparency = 0.25, CanQuery = false }, fxFolder)
+	ring:SetAttribute("FxRing", true)
 	table.insert(game_.Effects, { Part = ring, Life = life, MaxLife = life, Radius = radius })
 end
 
@@ -2031,6 +2036,8 @@ local function spawnShot(from: Vector3, target: any, shot: { [string]: any })
 		glow = P.Ice
 	end
 	local p = ball({ Name = "Shot", Size = Vector3.new(0.55, 0.55, 0.55), Position = from, Color = glow, Material = Enum.Material.Neon, CanQuery = false }, shotsFolder)
+	p:SetAttribute("Voice", shot.Kind or "tenor")
+	p:SetAttribute("FromId", if shot.From then shot.From.Id else 0)
 	shot.Part = p
 	shot.Target = target
 	shot.Aim = notePosition(target)
@@ -2692,6 +2699,7 @@ local function snapshot(): { [string]: any }
 		WaveClearTickets = game_.WaveClearTickets,
 		TutorialGiftTickets = game_.TutorialGiftTickets,
 		TutorialGiftClaimed = game_.Profile.TutorialGiftClaimed == true,
+		TutorialComplete = tutorialDone(),
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
 		Abilities = abilities,
@@ -2960,7 +2968,12 @@ local function onSelectStage(player: Player, index: any, difficultyArg: any)
 		return
 	end
 	if not isStageUnlocked(index) then
-		toast("Clear the earlier stages to unlock this one.")
+		local st = Levels.Stages[index]
+		if st and (st.Campaign == "carol_act1" or st.Campaign == "carol_act2") and not tutorialDone() then
+			toast("Complete Tutorial Stages 1 to 5 first.")
+		else
+			toast("Clear the earlier stages to unlock this one.")
+		end
 		return
 	end
 	loadStage(index)
@@ -2982,6 +2995,10 @@ local function onPull(player: Player, count: any)
 	if typeof(count) ~= "number" then
 		return
 	end
+	if not tutorialDone() then
+		toast("Complete Tutorial Stages 1 to 5 to unlock Auditions.")
+		return
+	end
 	local results, reason = Gacha.Pull(game_.Profile, count, randomRoll)
 	if not results then
 		if reason == "tickets" then
@@ -2996,6 +3013,10 @@ end
 
 local function onEquip(player: Player, slot: any, id: any)
 	if typeof(slot) ~= "number" or typeof(id) ~= "string" then
+		return
+	end
+	if not tutorialDone() then
+		toast("Complete Tutorial Stages 1 to 5 to unlock Roster.")
 		return
 	end
 	-- Tutorial unlocks count as owned for the loadout.
@@ -3200,6 +3221,10 @@ local processedReceipts: { [string]: boolean } = {}
 
 local function onBuyTickets(_player: Player, packId: any)
 	if typeof(packId) ~= "string" then
+		return
+	end
+	if not tutorialDone() then
+		toast("Complete Tutorial Stages 1 to 5 to unlock the Ticket Shop.")
 		return
 	end
 	local pack = Config.TicketPackById(packId)

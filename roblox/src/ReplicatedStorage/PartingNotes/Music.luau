@@ -108,7 +108,7 @@ function Music.TrackCount(): number
 end
 
 -- Uploaded Open Cloud asset ids.
-Music.Tracks.approach.AssetId = "rbxassetid://70500715987740"
+Music.Tracks.approach.AssetId = "rbxassetid://94962772609709"
 Music.Tracks.carol_01.AssetId = "rbxassetid://133151649156714"
 Music.Tracks.carol_02.AssetId = "rbxassetid://131443442816060"
 Music.Tracks.carol_03.AssetId = "rbxassetid://87519401062136"
@@ -140,9 +140,92 @@ Music.Tracks.carol_28.AssetId = "rbxassetid://71195160101288"
 Music.Tracks.carol_29.AssetId = "rbxassetid://93460038149217"
 Music.Tracks.carol_30.AssetId = "rbxassetid://99833059863517"
 Music.Tracks.elevator.AssetId = "rbxassetid://134750394301247"
-Music.Tracks.entrance.AssetId = "rbxassetid://73495864334606"
+Music.Tracks.entrance.AssetId = "rbxassetid://126098639966457"
 Music.Tracks.finale.AssetId = "rbxassetid://133192861975566"
 Music.Tracks.hallway.AssetId = "rbxassetid://83697490326701"
 Music.Tracks.menu.AssetId = "rbxassetid://87869417256482"
+
+-- Synthesized musical sound effects (attack cues per voice register + gameplay cues).
+export type SfxInfo = {
+	Id: string,
+	File: string,
+	Title: string,
+	AssetId: string,
+}
+
+Music.Sfx = {
+	attack_soprano = { Id = "attack_soprano", File = "sfx/sfx-attack-soprano.mp3", Title = "Soprano Attack", AssetId = "rbxassetid://132639551868290" },
+	attack_alto = { Id = "attack_alto", File = "sfx/sfx-attack-alto.mp3", Title = "Alto Attack", AssetId = "rbxassetid://99891584539040" },
+	attack_tenor = { Id = "attack_tenor", File = "sfx/sfx-attack-tenor.mp3", Title = "Tenor Attack", AssetId = "rbxassetid://116062359722817" },
+	attack_bass = { Id = "attack_bass", File = "sfx/sfx-attack-bass.mp3", Title = "Bass Attack", AssetId = "rbxassetid://123693086823706" },
+	hit = { Id = "hit", File = "sfx/sfx-hit.mp3", Title = "Note Hit", AssetId = "rbxassetid://119639972942057" },
+	place = { Id = "place", File = "sfx/sfx-place.mp3", Title = "Place Singer", AssetId = "rbxassetid://112617142966264" },
+	upgrade = { Id = "upgrade", File = "sfx/sfx-upgrade.mp3", Title = "Upgrade Singer", AssetId = "rbxassetid://122646993696597" },
+	ability = { Id = "ability", File = "sfx/sfx-ability.mp3", Title = "Choir Ability", AssetId = "rbxassetid://115953670758760" },
+} :: { [string]: SfxInfo }
+
+local VOICE_SFX_REGISTER: { [string]: string } = {
+	soprano = "attack_soprano",
+	primadonna = "attack_soprano",
+	boysoprano = "attack_soprano",
+	flutist = "attack_soprano",
+	violinist = "attack_soprano",
+	harpist = "attack_soprano",
+	concertmaster = "attack_soprano",
+	alto = "attack_alto",
+	mezzo = "attack_alto",
+	clarinetist = "attack_alto",
+	frosh = "attack_alto",
+	scholar = "attack_alto",
+	pageturner = "attack_alto",
+	librarian = "attack_alto",
+	balladeer = "attack_alto",
+	madrigal = "attack_alto",
+	scat = "attack_alto",
+	tenor = "attack_tenor",
+	andy = "attack_tenor",
+	countertenor = "attack_tenor",
+	lyrictenor = "attack_tenor",
+	falsettist = "attack_tenor",
+	gospel = "attack_tenor",
+	barbershop = "attack_tenor",
+	trumpeter = "attack_tenor",
+	hornist = "attack_tenor",
+	sectionleader = "attack_tenor",
+	stagemanager = "attack_tenor",
+	bass = "attack_bass",
+	baritone = "attack_bass",
+	profundo = "attack_bass",
+	cantor = "attack_bass",
+	beatboxer = "attack_bass",
+	cellist = "attack_bass",
+	timpanist = "attack_bass",
+	organist = "attack_bass",
+	harpsichordist = "attack_bass",
+	accompanist = "attack_bass",
+	choirmaster = "attack_bass",
+	grandorganist = "attack_bass",
+}
+
+function Music.VoiceAttackSfx(voice: string?): string
+	if typeof(voice) == "string" and VOICE_SFX_REGISTER[voice] then
+		return VOICE_SFX_REGISTER[voice]
+	end
+	return "attack_tenor"
+end
+
+function Music.ResolveSfxId(key: string, isStudio: boolean): string
+	local info = Music.Sfx[key]
+	if not info then
+		return ""
+	end
+	if info.AssetId ~= "" then
+		return info.AssetId
+	end
+	if isStudio then
+		return Music.LOCAL_PREFIX .. info.File
+	end
+	return ""
+end
 
 return Music
