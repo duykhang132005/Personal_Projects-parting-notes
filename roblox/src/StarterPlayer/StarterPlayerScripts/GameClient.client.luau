@@ -523,11 +523,13 @@ local function topButton(name: string, order: number, width: number, text: strin
 	return b
 end
 
--- Right group, left to right: Stages, Restart, Settings, Mute, Home (Home joins below).
-local muteButton = topButton("Mute", 5, 76, "Mute")
-local volumeButton = topButton("Settings", 4, 84, "Settings")
-local restartButton = topButton("Restart", 3, 86, "Restart")
-local stagesButton = topButton("Stages", 2, 86, "Stages")
+-- Decluttered match top-right group: Guide (?) and Settings only.
+-- Home, Stages, Restart, and Mute/Unmute now live inside the Settings modal.
+AUD.MatchGuide = topButton("MatchGuide", 1, 44, "?")
+AUD.MatchGuide.BackgroundColor3 = Color3.fromRGB(28, 46, 84)
+AUD.MatchGuide:SetAttribute("Tip", "Controls and tips")
+local volumeButton = topButton("Settings", 2, 88, "Settings")
+AUD.HudScales = {}
 
 -- Stage name gets its own slot after the Wave pill instead of floating centered.
 local stageLabel = label({
@@ -546,7 +548,14 @@ local stageLabel = label({
 -- Right column: shop or singer panel
 --------------------------------------------------------------------------------
 
-local COLUMN_W = 236
+local COLUMN_W = 224
+
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "TopBarScale"
+	sc.Parent = topBar
+	AUD.HudScales.TopBar = sc
+end
 
 local column = frame({
 	Name = "RightColumn",
@@ -555,26 +564,35 @@ local column = frame({
 	Size = UDim2.new(0, COLUMN_W, 1, -54),
 	BackgroundColor3 = INK_PANEL,
 	BackgroundTransparency = 0.08,
+	AutomaticSize = Enum.AutomaticSize.None,
+	ClipsDescendants = true,
 	Visible = false,
 }, gui)
 stroke(column, P.GoldMuted, 1)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "RightColumnScale"
+	sc.Parent = column
+	AUD.HudScales.Column = sc
+end
 
 local shop = frame({
 	Name = "Shop",
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
+	AutomaticSize = Enum.AutomaticSize.None,
 }, column)
 
 label({
 	Position = UDim2.fromOffset(0, 6),
-	Size = UDim2.new(1, 0, 0, 24),
+	Size = UDim2.new(1, 0, 0, 22),
 	Text = "Choir",
 	Font = Enum.Font.GothamBold,
-	TextSize = 24,
+	TextSize = 20,
 	TextColor3 = P.GoldLight,
 }, shop)
 
-local CARD_H = 74
+local CARD_H = 62
 local CARD_GAP = 6
 local shopCards: { TextButton } = {}
 local shopCost: { TextLabel } = {}
@@ -586,8 +604,8 @@ local function shopCard(voice: string, index: number)
 	local def = Config.Singers[voice]
 	local card = button({
 		Name = def.Name .. "Card",
-		Position = UDim2.fromOffset(12, 36 + (index - 1) * (CARD_H + CARD_GAP)),
-		Size = UDim2.new(1, -24, 0, CARD_H),
+		Position = UDim2.fromOffset(10, 34 + (index - 1) * (CARD_H + CARD_GAP)),
+		Size = UDim2.new(1, -20, 0, CARD_H),
 		BackgroundColor3 = CARD_BROWN,
 		Text = "",
 	}, shop)
@@ -595,8 +613,8 @@ local function shopCard(voice: string, index: number)
 	stroke(card, P.PanelEdge, 1.5)
 
 	local swatch = frame({
-		Position = UDim2.fromOffset(10, 12),
-		Size = UDim2.fromOffset(36, 46),
+		Position = UDim2.fromOffset(8, 10),
+		Size = UDim2.fromOffset(32, 42),
 		BackgroundColor3 = def.Color,
 	}, card)
 	corner(swatch, 8)
@@ -604,25 +622,25 @@ local function shopCard(voice: string, index: number)
 	shopSwatch[index] = swatch
 
 	shopName[index] = label({
-		Position = UDim2.fromOffset(54, 6),
-		Size = UDim2.new(1, -60, 0, 26),
+		Position = UDim2.fromOffset(48, 6),
+		Size = UDim2.new(1, -54, 0, 24),
 		Text = def.Name,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextSize = 19,
+		TextSize = 17,
 	}, card)
 	shopCost[index] = label({
-		Position = UDim2.fromOffset(54, 34),
-		Size = UDim2.new(1, -60, 0, 22),
+		Position = UDim2.fromOffset(48, 32),
+		Size = UDim2.new(1, -76, 0, 20),
 		Text = "$" .. def.Cost,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextSize = 17,
+		TextSize = 15,
 		TextColor3 = P.GoldLight,
 	}, card)
 	local key = label({
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -6, 1, -4),
-		Size = UDim2.fromOffset(22, 20),
+		Size = UDim2.fromOffset(20, 18),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = P.Parchment,
 		Text = tostring(index),
@@ -637,51 +655,45 @@ for i, voice in slotVoice do
 	shopCard(voice, i)
 end
 
-label({
-	AnchorPoint = Vector2.new(0, 1),
-	Position = UDim2.new(0, 10, 1, -6),
-	Size = UDim2.new(1, -20, 0, 48),
-	Text = "Pick a singer, then tap the floor.",
-	TextWrapped = true,
-	Font = Enum.Font.GothamBold,
-	TextSize = 15,
-	TextColor3 = P.CreamSoft,
-}, shop)
-
--- Singer panel (replaces the shop while a singer is selected).
+-- Singer panel (fixed-size grid; replaces the shop while a singer is selected).
 local panel = frame({
 	Name = "SingerPanel",
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
+	AutomaticSize = Enum.AutomaticSize.None,
 	Visible = false,
 }, column)
 
 local panelName = label({
-	Position = UDim2.fromOffset(0, 8),
-	Size = UDim2.new(1, 0, 0, 26),
+	Position = UDim2.fromOffset(6, 6),
+	Size = UDim2.new(1, -12, 0, 24),
 	Text = "Soprano",
+	TextTruncate = Enum.TextTruncate.AtEnd,
 	Font = Enum.Font.GothamBold,
-	TextSize = 24,
+	TextSize = 20,
 	TextColor3 = P.GoldLight,
 }, panel)
 
 local panelStats = label({
 	Name = "SingerStats",
-	Position = UDim2.fromOffset(4, 36),
-	Size = UDim2.new(1, -8, 0, 44),
+	Position = UDim2.fromOffset(6, 32),
+	Size = UDim2.new(1, -12, 0, 38),
 	Text = "",
 	TextWrapped = true,
+	TextTruncate = Enum.TextTruncate.AtEnd,
 	Font = Enum.Font.GothamBold,
-	TextSize = 16,
+	TextSize = 14,
 	TextColor3 = P.Cream,
 }, panel)
 
 local function pathCard(name: string, x: number): TextButton
 	local card = button({
 		Name = name,
-		Position = UDim2.fromOffset(x, 84),
-		Size = UDim2.fromOffset((COLUMN_W - 32) / 2, 176),
+		Position = UDim2.fromOffset(x, 74),
+		Size = UDim2.fromOffset((COLUMN_W - 28) / 2, 148),
 		BackgroundColor3 = CARD_BROWN,
+		AutomaticSize = Enum.AutomaticSize.None,
+		ClipsDescendants = true,
 		Text = "",
 	}, panel)
 	corner(card, 8)
@@ -689,23 +701,26 @@ local function pathCard(name: string, x: number): TextButton
 	return card
 end
 
-local leftCard = pathCard("LeftPath", 12)
-local rightCard = pathCard("RightPath", 20 + (COLUMN_W - 32) / 2)
+local leftCard = pathCard("LeftPath", 10)
+local rightCard = pathCard("RightPath", 18 + (COLUMN_W - 28) / 2)
 
 type PathUi = { Title: TextLabel, Body: TextLabel, Foot: TextLabel, Pips: { Frame } }
 
 local function pathLabels(card: TextButton): PathUi
 	local title = label({
 		Position = UDim2.fromOffset(4, 4),
-		Size = UDim2.new(1, -8, 0, 22),
+		Size = UDim2.new(1, -8, 0, 20),
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextSize = 16,
+		TextSize = 14,
 		TextColor3 = P.GoldLight,
 	}, card)
 	local body = label({
-		Position = UDim2.fromOffset(4, 38),
-		Size = UDim2.new(1, -8, 0, 96),
+		Position = UDim2.fromOffset(4, 36),
+		Size = UDim2.new(1, -8, 0, 76),
+		AutomaticSize = Enum.AutomaticSize.None,
+		ClipsDescendants = true,
 		TextWrapped = true,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
@@ -714,15 +729,15 @@ local function pathLabels(card: TextButton): PathUi
 	local foot = label({
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 4, 1, -4),
-		Size = UDim2.new(1, -8, 0, 34),
-		TextWrapped = true,
-		TextSize = 16,
+		Size = UDim2.new(1, -8, 0, 28),
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextSize = 15,
 		TextColor3 = P.GoldLight,
 	}, card)
 	local pips = {}
 	for i = 1, 3 do
 		local pip = frame({
-			Position = UDim2.new(0.5, (i - 2) * 20 - 7, 0, 28),
+			Position = UDim2.new(0.5, (i - 2) * 20 - 7, 0, 26),
 			Size = UDim2.fromOffset(14, 6),
 			BackgroundColor3 = Color3.fromRGB(90, 72, 56),
 		}, card)
@@ -736,11 +751,11 @@ local leftUi = pathLabels(leftCard)
 local rightUi = pathLabels(rightCard)
 
 label({
-	Position = UDim2.fromOffset(12, 264),
-	Size = UDim2.new(1, -24, 0, 20),
+	Position = UDim2.fromOffset(10, 228),
+	Size = UDim2.new(1, -20, 0, 18),
 	Text = "Targeting",
 	TextXAlignment = Enum.TextXAlignment.Left,
-	TextSize = 15,
+	TextSize = 14,
 	TextColor3 = P.CreamSoft,
 }, panel)
 
@@ -750,11 +765,11 @@ for i, mode in Config.TargetModes do
 	local row = math.floor((i - 1) / 2)
 	local b = button({
 		Name = "Target" .. mode,
-		Position = UDim2.fromOffset(12 + col * ((COLUMN_W - 24) / 2 + 4), 286 + row * 40),
-		Size = UDim2.fromOffset((COLUMN_W - 28) / 2, 36),
+		Position = UDim2.fromOffset(10 + col * ((COLUMN_W - 24) / 2 + 4), 248 + row * 36),
+		Size = UDim2.fromOffset((COLUMN_W - 24) / 2, 32),
 		BackgroundColor3 = CARD_BROWN,
 		Text = mode,
-		TextSize = 15,
+		TextSize = 14,
 	}, panel)
 	corner(b, 6)
 	stroke(b, P.PanelEdge, 1)
@@ -763,9 +778,9 @@ end
 
 local sellButton = button({
 	Name = "Sell",
-	Position = UDim2.fromOffset(12, 368),
-	Size = UDim2.new(1, -24, 0, 40),
-	TextSize = 17,
+	Position = UDim2.fromOffset(10, 324),
+	Size = UDim2.new(1, -20, 0, 34),
+	TextSize = 15,
 	BackgroundColor3 = P.Wine,
 	Text = "Sell",
 }, panel)
@@ -774,9 +789,9 @@ stroke(sellButton, P.GoldMuted, 1)
 
 local backButton = button({
 	Name = "BackToShop",
-	Position = UDim2.fromOffset(12, 414),
-	Size = UDim2.new(1, -24, 0, 40),
-	TextSize = 17,
+	Position = UDim2.fromOffset(10, 364),
+	Size = UDim2.new(1, -20, 0, 34),
+	TextSize = 15,
 	BackgroundColor3 = P.Wood,
 	Text = "Back to shop",
 }, panel)
@@ -797,6 +812,12 @@ local roundButton = button({
 }, gui)
 corner(roundButton, 14)
 stroke(roundButton, P.GoldLight, 2)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "RoundButtonScale"
+	sc.Parent = roundButton
+	AUD.HudScales.Round = sc
+end
 local roundMain = label({
 	Size = UDim2.new(1, 0, 0.62, 0),
 	Position = UDim2.fromScale(0, 0.04),
@@ -825,6 +846,12 @@ local toastLabel = label({
 }, gui)
 corner(toastLabel, 8)
 stroke(toastLabel, P.GoldMuted, 1)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "ToastScale"
+	sc.Parent = toastLabel
+	AUD.HudScales.Toast = sc
+end
 
 --------------------------------------------------------------------------------
 -- Tutorial Coach Card (top center, never blocks the board or shop)
@@ -841,6 +868,12 @@ local coach = frame({
 }, gui)
 corner(coach, 12)
 stroke(coach, P.GoldMuted, 2)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "CoachScale"
+	sc.Parent = coach
+	AUD.HudScales.Coach = sc
+end
 
 local _coachStep = label({
 	Position = UDim2.fromOffset(14, 8),
@@ -899,6 +932,12 @@ local tipsButton = button({
 }, gui)
 corner(tipsButton, 8)
 stroke(tipsButton, P.GoldMuted, 1)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "TipsScale"
+	sc.Parent = tipsButton
+	AUD.HudScales.Tips = sc
+end
 
 --------------------------------------------------------------------------------
 -- End card (Victory / Defeat) and Andy celebration
@@ -923,6 +962,12 @@ local endCard = frame({
 }, endOverlay)
 corner(endCard, 14)
 stroke(endCard, P.GoldMuted, 3)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "EndCardScale"
+	sc.Parent = endCard
+	AUD.HudScales.EndCard = sc
+end
 local endTitle = label({
 	Position = UDim2.fromOffset(0, 18),
 	Size = UDim2.new(1, 0, 0, 48),
@@ -1688,8 +1733,6 @@ function AUD.TargetVolume(): number
 end
 
 function AUD.RefreshHud()
-	local muteText = if muted then "Unmute" else "Mute"
-	muteButton.Text = muteText
 	if AUD.OnSettingsChanged then
 		AUD.OnSettingsChanged()
 	end
@@ -1940,7 +1983,6 @@ end
 local function toggleMute()
 	muted = not muted
 	AUD.ApplyVolumes()
-	muteButton.Text = if muted then "Unmute" else "Mute"
 	AUD.RefreshHud()
 end
 
@@ -2118,6 +2160,7 @@ local function modalOpen(): boolean
 	return stagesOverlay.Visible
 		or andyOverlay.Visible
 		or auditionsOverlay.Visible
+		or AUD.RosterDetailOpen == true
 		or endOverlay.Visible
 		or unbox
 		or guide
@@ -2425,10 +2468,14 @@ DF.HUD2 = {}
 do
 	DF.HUD2.PassiveLabel = label({
 		Name = "PassiveInfo",
-		Position = UDim2.fromOffset(8, 480),
-		Size = UDim2.new(1, -16, 0, 60),
+		Position = UDim2.fromOffset(10, 404),
+		Size = UDim2.new(1, -20, 0, 64),
+		AutomaticSize = Enum.AutomaticSize.None,
+		ClipsDescendants = true,
 		Text = "",
 		TextWrapped = true,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		TextYAlignment = Enum.TextYAlignment.Top,
 		Font = Enum.Font.GothamBold,
 		TextSize = 14,
 		TextColor3 = P.GoldLight,
@@ -2446,6 +2493,9 @@ do
 	}, gui)
 	corner(DF.HUD2.BossBar, 10)
 	stroke(DF.HUD2.BossBar, P.GoldMuted, 2)
+	DF.HUD2.BossScale = Instance.new("UIScale")
+	DF.HUD2.BossScale.Name = "BossBarScale"
+	DF.HUD2.BossScale.Parent = DF.HUD2.BossBar
 	DF.HUD2.BossTitle = label({
 		Name = "BossTitle",
 		Position = UDim2.fromOffset(8, 2),
@@ -2480,6 +2530,9 @@ do
 		Visible = false,
 		ZIndex = 7,
 	}, gui)
+	DF.HUD2.AbilityScale = Instance.new("UIScale")
+	DF.HUD2.AbilityScale.Name = "AbilityBarScale"
+	DF.HUD2.AbilityScale.Parent = DF.HUD2.AbilityBar
 	DF.HUD2.AbilityButtons = {}
 	for i = 1, 3 do
 		local b = button({
@@ -2506,9 +2559,48 @@ do
 	end
 end
 
+local function compactUpgradeSummary(def: any, path: string, tierIdx: number): string
+	local fxList = if path == "left" then def.LeftFx else def.RightFx
+	local fx = if fxList then fxList[tierIdx] else nil
+	local parts = {}
+	if fx then
+		if (fx.Damage or 0) > 0 then
+			table.insert(parts, "+" .. tostring(fx.Damage) .. " Dmg")
+		end
+		if (fx.Range or 0) > 0 then
+			table.insert(parts, "+" .. tostring(math.floor(fx.Range * 10 + 0.5) / 10) .. " Rng")
+		end
+		if (fx.RateMult or 0) > 0 and fx.RateMult ~= 1 then
+			table.insert(parts, "+" .. tostring(math.floor((fx.RateMult - 1) * 100 + 0.5)) .. "% Spd")
+		end
+		if (fx.Trill or 0) > 0 then
+			table.insert(parts, "+" .. tostring(fx.Trill) .. " Trill")
+		end
+		if (fx.Chain or 0) > 0 then
+			table.insert(parts, "+" .. tostring(fx.Chain) .. " Chain")
+		end
+		if (fx.Splash or 0) > 0 then
+			table.insert(parts, "+" .. tostring(math.floor(fx.Splash * 10 + 0.5) / 10) .. " Splash")
+		end
+		if (fx.AuraBonus or 0) > 0 then
+			table.insert(parts, "+" .. tostring(math.floor(fx.AuraBonus * 100 + 0.5)) .. "% Aura")
+		end
+		if (fx.Slow or 0) > 0 then
+			table.insert(parts, tostring(math.floor(fx.Slow * 100 + 0.5)) .. "% Slow")
+		end
+		if fx.RevealGhost then
+			table.insert(parts, "Reveal")
+		end
+	end
+	if #parts > 0 then
+		return table.concat(parts, ", ")
+	end
+	local texts = if path == "left" then def.LeftText else def.RightText
+	return (texts and texts[tierIdx]) or ""
+end
+
 local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string, tier: number, otherTier: number, gold: number, rarityId: string?, discountMult: number?)
 	local names = if path == "left" then def.LeftUpgrades else def.RightUpgrades
-	local texts = if path == "left" then def.LeftText else def.RightText
 	local tableFor = Config.UpgradeCostsFor(rarityId)
 	local costs = if path == "left" then tableFor.Left else tableFor.Right
 	ui.Title.Text = if path == "left" then def.LeftLabel else def.RightLabel
@@ -2517,14 +2609,14 @@ local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string,
 	end
 	local issue = Rules.UpgradeIssue(if path == "left" then tier else otherTier, if path == "left" then otherTier else tier, path)
 	if tier >= 3 then
-		ui.Body.Text = if detailsShown() then names[3] .. " (owned)\n" .. texts[3] else names[3] .. " (owned)"
+		ui.Body.Text = if detailsShown() then names[3] .. "\n" .. compactUpgradeSummary(def, path, 3) else names[3]
 		ui.Foot.Text = "Maxed"
 		card.BackgroundTransparency = 0.3
 	else
 		local nextTier = tier + 1
-		ui.Body.Text = if detailsShown() then names[nextTier] .. "\n" .. texts[nextTier] else names[nextTier]
+		ui.Body.Text = if detailsShown() then names[nextTier] .. "\n" .. compactUpgradeSummary(def, path, nextTier) else names[nextTier]
 		if issue == "crosspath" then
-			ui.Foot.Text = "Crosspath limit"
+			ui.Foot.Text = "Locked"
 			card.BackgroundTransparency = 0.45
 		else
 			local cost = Config.ScaledCost(costs[nextTier], activeDifficulty(), discountMult)
@@ -3131,7 +3223,9 @@ end)
 -- Auditions and Roster modal, wave-clear banner
 --------------------------------------------------------------------------------
 
+-- Auditions button is hidden during active gameplay (Auditions tickets stay on Home only).
 local auditionsButton = topButton("Auditions", 350, 150, "Auditions")
+auditionsButton.Visible = false
 
 local waveBanner = label({
 	Name = "WaveClearBanner",
@@ -3148,6 +3242,12 @@ local waveBanner = label({
 }, gui)
 corner(waveBanner, 10)
 stroke(waveBanner, P.GoldMuted, 2)
+do
+	local sc = Instance.new("UIScale")
+	sc.Name = "WaveBannerScale"
+	sc.Parent = waveBanner
+	AUD.HudScales.WaveBanner = sc
+end
 local waveBannerUntil = 0
 local lastWaveClearSeq = 0
 
@@ -4531,13 +4631,13 @@ function refreshAuditions()
 		end
 		rc.Dim.Visible = not owned
 		if not owned then
-			rc.Footer.Text = "Locked"
+			rc.Footer.Text = "Preview"
 			rc.Footer.BackgroundColor3 = Color3.fromRGB(70, 60, 52)
 		elseif slot then
-			rc.Footer.Text = "In Slot " .. tostring(slot)
+			rc.Footer.Text = "Slot " .. tostring(slot)
 			rc.Footer.BackgroundColor3 = Color3.fromRGB(150, 100, 20)
 		else
-			rc.Footer.Text = "Equip"
+			rc.Footer.Text = "Inspect"
 			rc.Footer.BackgroundColor3 = P.Crimson
 		end
 	end
@@ -4545,7 +4645,500 @@ function refreshAuditions()
 	RF.Ranks = state.Ranks or {}
 	layoutRoster()
 	rosterCount.Text = tostring(collected) .. " / " .. tostring(#Gacha.Characters) .. " Collected, showing " .. tostring(RF.Shown or 0)
+	if AUD.RefreshRosterDetail then
+		AUD.RefreshRosterDetail()
+	end
 end
+
+-- Roster Character Detail Modal (click any Roster card to inspect -> Equip to Battle Deck).
+;(function()
+	local rosterDetailOverlay = frame({
+		Name = "RosterDetailOverlay",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(8, 6, 4),
+		BackgroundTransparency = 0.35,
+		Visible = false,
+		Active = true,
+		ZIndex = 45,
+	}, gui)
+	AUD.AddModalBlocker(rosterDetailOverlay, 45)
+	local detailCard = frame({
+		Name = "RosterDetailCard",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(780, 520),
+		BackgroundColor3 = Color3.fromRGB(246, 236, 212),
+		ZIndex = 46,
+	}, rosterDetailOverlay)
+	corner(detailCard, 14)
+	local detailStroke = stroke(detailCard, P.GoldMuted, 3)
+	local detailScale = Instance.new("UIScale")
+	detailScale.Name = "RosterDetailScale"
+	detailScale.Parent = detailCard
+
+	local function layoutRosterDetail()
+		local cam = Workspace.CurrentCamera or camera
+		if cam then
+			local vp = cam.ViewportSize
+			detailScale.Scale = math.min(1, (vp.X - 24) / 780, (vp.Y - 24) / 520)
+		end
+	end
+	AUD.LayoutRosterDetail = layoutRosterDetail
+	layoutRosterDetail()
+
+	local detailName = label({
+		Name = "DetailName",
+		Position = UDim2.fromOffset(20, 12),
+		Size = UDim2.fromOffset(360, 34),
+		Text = "Soprano",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Font = Enum.Font.GothamBold,
+		TextSize = 26,
+		TextColor3 = P.Crimson,
+		ZIndex = 47,
+	}, detailCard)
+
+	local detailRarity = label({
+		Name = "DetailRarity",
+		Position = UDim2.fromOffset(390, 15),
+		Size = UDim2.fromOffset(118, 28),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = P.Wood,
+		Text = "Ensemble",
+		TextSize = 14,
+		TextColor3 = P.Cream,
+		ZIndex = 47,
+	}, detailCard)
+	corner(detailRarity, 14)
+
+	local detailRank = label({
+		Name = "DetailRank",
+		Position = UDim2.fromOffset(516, 15),
+		Size = UDim2.fromOffset(200, 28),
+		Text = "",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 15,
+		TextColor3 = P.Ink,
+		ZIndex = 47,
+	}, detailCard)
+
+	local detailClose = button({
+		Name = "DetailClose",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -12, 0, 12),
+		Size = UDim2.fromOffset(34, 34),
+		BackgroundColor3 = P.Wine,
+		Text = "X",
+		TextSize = 18,
+		ZIndex = 48,
+	}, detailCard)
+	corner(detailClose, 8)
+
+	local detailSplashBox = frame({
+		Name = "DetailSplashBox",
+		Position = UDim2.fromOffset(20, 56),
+		Size = UDim2.fromOffset(230, 214),
+		BackgroundColor3 = RARITY_TINT.ensemble,
+		ClipsDescendants = true,
+		ZIndex = 47,
+	}, detailCard)
+	corner(detailSplashBox, 12)
+	local detailSplashStroke = stroke(detailSplashBox, P.GoldMuted, 2)
+
+	local detailSplashImg = Instance.new("ImageLabel")
+	detailSplashImg.Name = "DetailSplashArt"
+	detailSplashImg.Size = UDim2.fromScale(1, 1)
+	detailSplashImg.BackgroundTransparency = 1
+	detailSplashImg.ScaleType = Enum.ScaleType.Fit
+	detailSplashImg.Visible = false
+	detailSplashImg.ZIndex = 48
+	detailSplashImg.Parent = detailSplashBox
+
+	local detailSplashView = Instance.new("ViewportFrame")
+	detailSplashView.Name = "DetailSplashView"
+	detailSplashView.Size = UDim2.fromScale(1, 1)
+	detailSplashView.BackgroundTransparency = 1
+	detailSplashView.Ambient = Color3.fromRGB(195, 175, 150)
+	detailSplashView.LightColor = Color3.fromRGB(255, 228, 184)
+	detailSplashView.LightDirection = Vector3.new(-0.5, -1, -0.7)
+	detailSplashView.ZIndex = 48
+	detailSplashView.Parent = detailSplashBox
+
+	local detailStatsBox = frame({
+		Name = "DetailStats",
+		Position = UDim2.fromOffset(20, 278),
+		Size = UDim2.fromOffset(230, 126),
+		BackgroundColor3 = Color3.fromRGB(48, 34, 24),
+		ZIndex = 47,
+	}, detailCard)
+	corner(detailStatsBox, 10)
+	stroke(detailStatsBox, P.PanelEdge, 1.5)
+
+	local detailStatLabels: { [string]: TextLabel } = {}
+	for i, sp in {
+		{ Key = "Cost", Title = "Cost" },
+		{ Key = "Damage", Title = "Damage" },
+		{ Key = "Rate", Title = "Fire Rate" },
+		{ Key = "Dps", Title = "Base DPS" },
+		{ Key = "Range", Title = "Range" },
+		{ Key = "Style", Title = "Style" },
+	} do
+		local col = (i - 1) % 2
+		local row = math.floor((i - 1) / 2)
+		local cell = frame({
+			Position = UDim2.fromOffset(8 + col * 110, 6 + row * 38),
+			Size = UDim2.fromOffset(104, 34),
+			BackgroundColor3 = Color3.fromRGB(34, 24, 18),
+			ZIndex = 48,
+		}, detailStatsBox)
+		corner(cell, 6)
+		label({
+			Position = UDim2.fromOffset(4, 1),
+			Size = UDim2.new(1, -8, 0, 14),
+			Text = sp.Title,
+			TextSize = 11,
+			TextColor3 = P.CreamSoft,
+			ZIndex = 49,
+		}, cell)
+		detailStatLabels[sp.Key] = label({
+			Name = "Stat_" .. sp.Key,
+			Position = UDim2.fromOffset(4, 15),
+			Size = UDim2.new(1, -8, 0, 18),
+			Text = "-",
+			TextSize = 14,
+			TextColor3 = P.GoldLight,
+			ZIndex = 49,
+		}, cell)
+	end
+
+	local detailSlotBtns: { TextButton } = {}
+	for i = 1, 5 do
+		local sb = button({
+			Name = "DetailSlot" .. tostring(i),
+			Position = UDim2.fromOffset(20 + (i - 1) * 47, 412),
+			Size = UDim2.fromOffset(42, 30),
+			BackgroundColor3 = P.Wood,
+			Text = "S" .. tostring(i),
+			TextSize = 14,
+			ZIndex = 47,
+		}, detailCard)
+		corner(sb, 6)
+		stroke(sb, P.GoldMuted, 1)
+		detailSlotBtns[i] = sb
+	end
+
+	local detailEquipBtn = button({
+		Name = "DetailEquipButton",
+		Position = UDim2.fromOffset(20, 450),
+		Size = UDim2.fromOffset(230, 50),
+		BackgroundColor3 = P.Crimson,
+		Text = "Equip to Deck",
+		TextSize = 17,
+		ZIndex = 47,
+	}, detailCard)
+	corner(detailEquipBtn, 10)
+	stroke(detailEquipBtn, P.GoldLight, 1.5)
+
+	local detailRightScroll = Instance.new("ScrollingFrame")
+	detailRightScroll.Name = "DetailRightScroll"
+	detailRightScroll.Position = UDim2.fromOffset(266, 56)
+	detailRightScroll.Size = UDim2.fromOffset(496, 444)
+	detailRightScroll.BackgroundTransparency = 1
+	detailRightScroll.BorderSizePixel = 0
+	detailRightScroll.ScrollBarThickness = 6
+	detailRightScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	detailRightScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	detailRightScroll.CanvasSize = UDim2.new()
+	detailRightScroll.ZIndex = 47
+	detailRightScroll.Parent = detailCard
+
+	local detailRightList = Instance.new("UIListLayout")
+	detailRightList.FillDirection = Enum.FillDirection.Vertical
+	detailRightList.SortOrder = Enum.SortOrder.LayoutOrder
+	detailRightList.Padding = UDim.new(0, 8)
+	detailRightList.Parent = detailRightScroll
+
+	local detailPassiveBox = frame({
+		Name = "DetailPassive",
+		LayoutOrder = 1,
+		Size = UDim2.new(1, -8, 0, 74),
+		BackgroundColor3 = Color3.fromRGB(48, 34, 24),
+		ZIndex = 48,
+	}, detailRightScroll)
+	corner(detailPassiveBox, 10)
+	stroke(detailPassiveBox, P.GoldMuted, 1.5)
+	local detailPassiveTitle = label({
+		Name = "DetailPassiveTitle",
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 20),
+		Text = "Signature Passive",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 15,
+		TextColor3 = P.GoldLight,
+		ZIndex = 49,
+	}, detailPassiveBox)
+	local detailPassiveText = label({
+		Name = "DetailPassiveText",
+		Position = UDim2.fromOffset(10, 28),
+		Size = UDim2.new(1, -20, 0, 40),
+		Text = "",
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Font = Enum.Font.Gotham,
+		TextSize = 14,
+		TextColor3 = P.Cream,
+		ZIndex = 49,
+	}, detailPassiveBox)
+
+	local detailAbilityBox = frame({
+		Name = "DetailAbility",
+		LayoutOrder = 2,
+		Size = UDim2.new(1, -8, 0, 68),
+		BackgroundColor3 = Color3.fromRGB(36, 26, 48),
+		Visible = false,
+		ZIndex = 48,
+	}, detailRightScroll)
+	corner(detailAbilityBox, 10)
+	stroke(detailAbilityBox, P.GoldLight, 1.5)
+	local detailAbilityTitle = label({
+		Name = "DetailAbilityTitle",
+		Position = UDim2.fromOffset(10, 6),
+		Size = UDim2.new(1, -20, 0, 20),
+		Text = "Active Ability",
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextSize = 15,
+		TextColor3 = P.GoldLight,
+		ZIndex = 49,
+	}, detailAbilityBox)
+	local detailAbilityText = label({
+		Name = "DetailAbilityText",
+		Position = UDim2.fromOffset(10, 28),
+		Size = UDim2.new(1, -20, 0, 36),
+		Text = "",
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		Font = Enum.Font.Gotham,
+		TextSize = 14,
+		TextColor3 = P.Cream,
+		ZIndex = 49,
+	}, detailAbilityBox)
+
+	local function makeDetailPathBox(name: string, order: number): (Frame, TextLabel, { TextLabel })
+		local box = frame({
+			Name = name,
+			LayoutOrder = order,
+			Size = UDim2.new(1, -8, 0, 146),
+			BackgroundColor3 = Color3.fromRGB(238, 226, 198),
+			ZIndex = 48,
+		}, detailRightScroll)
+		corner(box, 10)
+		stroke(box, P.PanelEdge, 1.5)
+		local heading = label({
+			Position = UDim2.fromOffset(10, 6),
+			Size = UDim2.new(1, -20, 0, 22),
+			Text = "Path",
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextSize = 16,
+			TextColor3 = P.Crimson,
+			ZIndex = 49,
+		}, box)
+		local tiers: { TextLabel } = {}
+		for t = 1, 3 do
+			local tl = label({
+				Position = UDim2.fromOffset(10, 30 + (t - 1) * 37),
+				Size = UDim2.new(1, -20, 0, 35),
+				Text = "",
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				Font = Enum.Font.Gotham,
+				TextSize = 14,
+				TextColor3 = P.Ink,
+				ZIndex = 49,
+			}, box)
+			tiers[t] = tl
+		end
+		return box, heading, tiers
+	end
+
+	local _, detailLeftHeading, detailLeftTiers = makeDetailPathBox("DetailLeftPath", 3)
+	local _, detailRightHeading, detailRightTiers = makeDetailPathBox("DetailRightPath", 4)
+
+	local inspectedRosterId: string? = nil
+
+	local function clearDetailSplash()
+		for _, child in detailSplashView:GetChildren() do
+			if child:IsA("WorldModel") or child:IsA("Camera") then
+				child:Destroy()
+			end
+		end
+		detailSplashView.CurrentCamera = nil
+	end
+
+	local function closeRosterDetail()
+		rosterDetailOverlay.Visible = false
+		AUD.RosterDetailOpen = false
+		inspectedRosterId = nil
+		clearDetailSplash()
+	end
+	AUD.CloseRosterDetail = closeRosterDetail
+
+	local function refreshRosterDetail()
+		local id = inspectedRosterId
+		if not id or not rosterDetailOverlay.Visible then
+			return
+		end
+		local def = Config.Singers[id]
+		if not def then
+			return
+		end
+		local rarityObj = Gacha.RarityOf(id)
+		local rarityId = if rarityObj then rarityObj.Id else "ensemble"
+		local rarityName = if rarityObj then rarityObj.Name else "Starter"
+		local rColor = rarityColor(id)
+		local owned = state ~= nil and state.Owned ~= nil and state.Owned[id] == true
+		local rank = if state and state.Ranks then (state.Ranks[id] or 0) else 0
+		local loadout = (state and state.Loadout) or slotVoice
+		local equippedSlot = table.find(loadout, id)
+		local rankMult = if rank > 1 then (1 + (rank - 1) * 0.05) else 1
+
+		detailName.Text = def.Name
+		detailRarity.Text = rarityName
+		detailRarity.BackgroundColor3 = rColor
+		detailStroke.Color = rColor
+		detailSplashStroke.Color = rColor
+		detailSplashBox.BackgroundColor3 = RARITY_TINT[rarityId] or RARITY_TINT.ensemble
+		if owned then
+			local bonusPct = math.floor((rankMult - 1) * 100 + 0.5)
+			detailRank.Text = if bonusPct > 0 then string.format("Rank %d  (+%d%% DMG)", rank, bonusPct) else string.format("Rank %d  (Owned)", math.max(1, rank))
+		else
+			detailRank.Text = "Unowned"
+		end
+
+		local baseDmg = def.Damage * rankMult
+		local rate = def.Rate or 1
+		local trill = def.Trill or 1
+		local dps = baseDmg * rate * trill
+		detailStatLabels.Cost.Text = "$" .. tostring(def.Cost)
+		detailStatLabels.Damage.Text = tostring(math.floor(baseDmg * 10 + 0.5) / 10)
+		detailStatLabels.Rate.Text = string.format("%.2f/s", rate)
+		detailStatLabels.Dps.Text = string.format("%.1f", dps)
+		detailStatLabels.Range.Text = if def.Range == math.huge then "Board" else string.format("%.1f", def.Range)
+		local styleText = "Single"
+		if (def.AuraBonus or 0) > 0 then
+			styleText = "Aura"
+		elseif (def.Splash or 0) > 0 then
+			styleText = "Splash"
+		elseif (def.Chain or 0) > 0 then
+			styleText = "Chain"
+		elseif (def.Trill or 1) > 1 then
+			styleText = "Trill x" .. tostring(def.Trill)
+		end
+		detailStatLabels.Style.Text = styleText
+
+		local passive = (Config.Passives :: any)[id]
+		if passive then
+			detailPassiveTitle.Text = "Passive: " .. passive.Name
+			detailPassiveText.Text = passive.Text
+		else
+			detailPassiveTitle.Text = "Passive: Ensemble Voice"
+			detailPassiveText.Text = "Core choir voice with versatile upgrade paths."
+		end
+
+		local matchedAbility: any = nil
+		for _, ab in Config.Abilities do
+			if table.find(ab.Voices, id) then
+				matchedAbility = ab
+				break
+			end
+		end
+		if matchedAbility then
+			detailAbilityBox.Visible = true
+			detailAbilityTitle.Text = string.format("Active Ability: %s  (%ds CD)", matchedAbility.Name, matchedAbility.Cooldown)
+			detailAbilityText.Text = matchedAbility.Summary
+		else
+			detailAbilityBox.Visible = false
+		end
+
+		local costTable = Config.UpgradeCostsFor(rarityId)
+		detailLeftHeading.Text = "Left Path: " .. (def.LeftLabel or "Left")
+		detailRightHeading.Text = "Right Path: " .. (def.RightLabel or "Right")
+		for t = 1, 3 do
+			detailLeftTiers[t].Text = string.format("T%d %s ($%d): %s", t, def.LeftUpgrades[t] or "", costTable.Left[t] or 0, def.LeftText[t] or "")
+			detailRightTiers[t].Text = string.format("T%d %s ($%d): %s", t, def.RightUpgrades[t] or "", costTable.Right[t] or 0, def.RightText[t] or "")
+		end
+
+		for i, sb in detailSlotBtns do
+			sb.BackgroundColor3 = if i == selectedRosterSlot then P.Crimson elseif loadout[i] == id then Color3.fromRGB(150, 100, 20) else P.Wood
+		end
+
+		if not owned then
+			detailEquipBtn.Text = "Locked - Unlock in Auditions"
+			detailEquipBtn.BackgroundColor3 = Color3.fromRGB(74, 64, 56)
+			detailEquipBtn.AutoButtonColor = false
+		elseif AUD.TutorialLocked and AUD.TutorialLocked() then
+			detailEquipBtn.Text = "Finish Tutorial to Equip"
+			detailEquipBtn.BackgroundColor3 = Color3.fromRGB(74, 64, 56)
+			detailEquipBtn.AutoButtonColor = false
+		elseif equippedSlot == selectedRosterSlot then
+			detailEquipBtn.Text = "Equipped in Slot " .. tostring(equippedSlot)
+			detailEquipBtn.BackgroundColor3 = Color3.fromRGB(46, 122, 62)
+			detailEquipBtn.AutoButtonColor = false
+		elseif equippedSlot then
+			detailEquipBtn.Text = "Move to Slot " .. tostring(selectedRosterSlot) .. " (from S" .. tostring(equippedSlot) .. ")"
+			detailEquipBtn.BackgroundColor3 = Color3.fromRGB(150, 100, 20)
+			detailEquipBtn.AutoButtonColor = true
+		else
+			detailEquipBtn.Text = "Equip to Slot " .. tostring(selectedRosterSlot)
+			detailEquipBtn.BackgroundColor3 = P.Crimson
+			detailEquipBtn.AutoButtonColor = true
+		end
+	end
+	AUD.RefreshRosterDetail = refreshRosterDetail
+
+	AUD.OpenRosterDetail = function(id: string)
+		inspectedRosterId = id
+		rosterDetailOverlay.Visible = true
+		AUD.RosterDetailOpen = true
+		layoutRosterDetail()
+		clearDetailSplash()
+		local splash = splashIdFor(id)
+		if splash ~= "" then
+			detailSplashImg.Image = splash
+			detailSplashImg.Visible = true
+			detailSplashView.Visible = false
+		else
+			detailSplashImg.Visible = false
+			detailSplashView.Visible = true
+			local rObj = Gacha.RarityOf(id)
+			local rId = if rObj then rObj.Id else "ensemble"
+			buildRosterPortrait(detailSplashView, id, RARITY_TINT[rId] or RARITY_TINT.ensemble)
+		end
+		refreshRosterDetail()
+	end
+
+	detailClose.Activated:Connect(closeRosterDetail)
+	for i, sb in detailSlotBtns do
+		sb.Activated:Connect(function()
+			selectedRosterSlot = i
+			refreshAuditions()
+			refreshRosterDetail()
+		end)
+	end
+	detailEquipBtn.Activated:Connect(function()
+		local id = inspectedRosterId
+		if not id or not state or not state.Owned or state.Owned[id] ~= true then
+			return
+		end
+		if AUD.TutorialLocked and AUD.TutorialLocked() then
+			return
+		end
+		remote("EquipLoadout"):FireServer(selectedRosterSlot, id)
+	end)
+end)()
 
 local function setAuditionsTab(which: string)
 	auditionsTab.Visible = which == "auditions"
@@ -5021,6 +5614,9 @@ auditionsButton.Activated:Connect(function()
 	refresh()
 end)
 auditionsClose.Activated:Connect(function()
+	if AUD.CloseRosterDetail then
+		AUD.CloseRosterDetail()
+	end
 	auditionsOverlay.Visible = false
 	closeUnboxing()
 	clearRosterPortraits()
@@ -5040,8 +5636,8 @@ for i, b in slotButtons do
 end
 for _, c in Gacha.Characters do
 	rosterCards[c.Id].Card.Activated:Connect(function()
-		if state and state.Owned and state.Owned[c.Id] == true then
-			remote("EquipLoadout"):FireServer(selectedRosterSlot, c.Id)
+		if AUD.OpenRosterDetail then
+			AUD.OpenRosterDetail(c.Id)
 		end
 	end)
 end
@@ -5105,11 +5701,11 @@ end)
 roundButton.Activated:Connect(function()
 	remote("StartOrToggleSpeed"):FireServer()
 end)
-restartButton.Activated:Connect(function()
+AUD.RestartMatch = function()
 	cancelPlacement()
 	localSelected = nil
 	remote("RestartGame"):FireServer()
-end)
+end
 retryButton.Activated:Connect(function()
 	localSelected = nil
 	remote("RestartGame"):FireServer()
@@ -5121,7 +5717,6 @@ nextStageButton.Activated:Connect(function()
 		remote("SelectStage"):FireServer(state.StageIndex + 1, selectedDifficulty)
 	end
 end)
-muteButton.Activated:Connect(toggleMute)
 
 local function openStages()
 	cancelPlacement()
@@ -5131,7 +5726,7 @@ local function openStages()
 	end
 	refresh()
 end
-stagesButton.Activated:Connect(openStages)
+AUD.OpenStages = openStages
 -- The end card button becomes Home (wired with the Home screen).
 stagesClose.Activated:Connect(function()
 	stagesOverlay.Visible = false
@@ -5390,19 +5985,89 @@ UserInputService.TouchMoved:Connect(function(touch)
 	end
 end)
 
-local function layoutTopBar()
-	if not camera then
-		return
+;(function()
+	local HUD_REF_W = 1080
+	local HUD_REF_H = 760
+	function AUD.HudScaleFor(vp: Vector2): number
+		if vp.X <= 0 or vp.Y <= 0 then
+			return 1
+		end
+		return math.clamp(math.min(vp.X / HUD_REF_W, vp.Y / HUD_REF_H), 0.48, 1.15)
 	end
-	stageLabel.Visible = camera.ViewportSize.X >= 1000
-	if AUD.FitTopBars then
-		AUD.FitTopBars()
+
+	local function layoutHud()
+		local cam = Workspace.CurrentCamera or camera
+		if not cam then
+			return
+		end
+		local vp = cam.ViewportSize
+		if vp.X <= 0 or vp.Y <= 0 then
+			return
+		end
+		local s = AUD.HudScaleFor(vp)
+		local topH = math.floor(54 * s)
+		local colW = math.floor(COLUMN_W * s)
+
+		AUD.HudScales.TopBar.Scale = s
+		topBar.Size = UDim2.new(1 / s, 0, 0, 54)
+		local leftClear = math.max(164, math.ceil(164 / s))
+		AUD.MatchLeft.Position = UDim2.fromOffset(leftClear, 0)
+		AUD.MatchLeft.Size = UDim2.new(1, -leftClear, 1, 0)
+		stageLabel.Visible = vp.X >= 960
+
+		AUD.HudScales.Column.Scale = s
+		column.Position = UDim2.new(1, 0, 0, topH)
+		column.Size = UDim2.new(0, COLUMN_W, 0, math.max(480, math.floor((vp.Y - topH) / s)))
+
+		AUD.HudScales.Round.Scale = s
+		roundButton.Position = UDim2.new(1, -colW - math.floor(14 * s), 1, -math.floor(14 * s))
+
+		if DF.HUD2.AbilityScale then
+			DF.HUD2.AbilityScale.Scale = s
+			DF.HUD2.AbilityBar.Position = UDim2.new(0, math.floor(14 * s), 1, -math.floor(14 * s))
+		end
+		if DF.HUD2.BossScale then
+			DF.HUD2.BossScale.Scale = s
+			DF.HUD2.BossBar.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(8 * s))
+		end
+		AUD.HudScales.Toast.Scale = s
+		toastLabel.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(136 * s))
+		AUD.HudScales.WaveBanner.Scale = s
+		waveBanner.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(140 * s))
+		AUD.HudScales.Coach.Scale = s
+		coach.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(8 * s))
+		AUD.HudScales.Tips.Scale = s
+		tipsButton.Position = UDim2.new(0, math.floor(12 * s), 0, topH + math.floor(8 * s))
+		AUD.HudScales.EndCard.Scale = math.min(1, (vp.X - 24) / 440, (vp.Y - 24) / 250)
+		if AUD.LayoutRosterDetail then
+			AUD.LayoutRosterDetail()
+		end
+		if AUD.LayoutSettings then
+			AUD.LayoutSettings()
+		end
+		if AUD.FitTopBars then
+			AUD.FitTopBars()
+		end
 	end
-end
-layoutTopBar()
-if camera then
-	camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutTopBar)
-end
+	AUD.LayoutHud = layoutHud
+	layoutHud()
+
+	local hudCamConn: RBXScriptConnection? = nil
+	local function bindHudCamera()
+		if hudCamConn then
+			hudCamConn:Disconnect()
+			hudCamConn = nil
+		end
+		local cam = Workspace.CurrentCamera
+		if cam then
+			camera = cam
+			hudCamConn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(layoutHud)
+			layoutHud()
+		end
+	end
+	bindHudCamera()
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindHudCamera)
+end)()
 
 
 --------------------------------------------------------------------------------
@@ -6042,8 +6707,11 @@ local function setupFrontScreens()
 	end
 	layoutGuide()
 
-	-- Play top bar Home button, and Home on the end card.
-	local homeButton = topButton("Home", 1, 76, "Home")
+	-- Home now lives inside Settings; keep MatchGuide (?) wired to the Guide modal.
+	AUD.MatchGuide.Activated:Connect(function()
+		layoutGuide()
+		guideOverlay.Visible = true
+	end)
 	local endHomeButton = button({
 		Name = "EndHome",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -6070,12 +6738,16 @@ local function setupFrontScreens()
 		localSelected = nil
 		stagesOverlay.Visible = false
 		auditionsOverlay.Visible = false
+		if AUD.CloseRosterDetail then
+			AUD.CloseRosterDetail()
+		end
 		guideOverlay.Visible = false
 		andyDismissed = true
 		setMode("home")
 		-- Reset the run so nothing keeps playing behind the Home screen.
 		remote("RestartGame"):FireServer()
 	end
+	AUD.GoHome = goHome
 
 	local function enterPlay(index: number?)
 		stagesOverlay.Visible = false
@@ -6096,7 +6768,7 @@ local function setupFrontScreens()
 		setMode("home")
 	end)
 	homeMute.Activated:Connect(toggleMute)
-	homeButton.Activated:Connect(goHome)
+	-- Home action is triggered via SettingsHome inside the Settings modal.
 
 	-- Home on the end card replaces the old Stages button spot; Stages stays in the top bar.
 	endStagesButton.Text = "Home"
@@ -6444,12 +7116,23 @@ end)
 		Name = "SettingsCard",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(440, 392),
+		Size = UDim2.fromOffset(440, 444),
 		BackgroundColor3 = Color3.fromRGB(30, 24, 34),
 		ZIndex = 81,
 	}, overlay)
 	corner(card, 14)
 	stroke(card, P.GoldMuted, 2)
+	local settingsScale = Instance.new("UIScale")
+	settingsScale.Name = "SettingsScale"
+	settingsScale.Parent = card
+	AUD.LayoutSettings = function()
+		local cam = Workspace.CurrentCamera or camera
+		if cam then
+			local vp = cam.ViewportSize
+			settingsScale.Scale = math.min(1, (vp.X - 24) / 440, (vp.Y - 24) / 444)
+		end
+	end
+	AUD.LayoutSettings()
 	label({
 		Position = UDim2.fromOffset(0, 14),
 		Size = UDim2.new(1, 0, 0, 36),
@@ -6604,9 +7287,50 @@ end)
 		stroke(b, P.GoldMuted, 1)
 		qualityButtons[q.Id] = b
 	end
+	local matchActionsRow = frame({
+		Name = "SettingsMatchActions",
+		Position = UDim2.fromOffset(26, 314),
+		Size = UDim2.fromOffset(388, 40),
+		BackgroundTransparency = 1,
+		ZIndex = 82,
+	}, card)
+	local settingsHome = button({
+		Name = "SettingsHome",
+		Position = UDim2.fromOffset(0, 0),
+		Size = UDim2.fromOffset(122, 38),
+		BackgroundColor3 = P.Wood,
+		Text = "Home",
+		TextSize = 16,
+		ZIndex = 83,
+	}, matchActionsRow)
+	corner(settingsHome, 8)
+	stroke(settingsHome, P.GoldMuted, 1)
+	local settingsStages = button({
+		Name = "SettingsStages",
+		Position = UDim2.fromOffset(133, 0),
+		Size = UDim2.fromOffset(122, 38),
+		BackgroundColor3 = P.Wood,
+		Text = "Stages",
+		TextSize = 16,
+		ZIndex = 83,
+	}, matchActionsRow)
+	corner(settingsStages, 8)
+	stroke(settingsStages, P.GoldMuted, 1)
+	local settingsRestart = button({
+		Name = "SettingsRestart",
+		Position = UDim2.fromOffset(266, 0),
+		Size = UDim2.fromOffset(122, 38),
+		BackgroundColor3 = P.Wine,
+		Text = "Restart",
+		TextSize = 16,
+		ZIndex = 83,
+	}, matchActionsRow)
+	corner(settingsRestart, 8)
+	stroke(settingsRestart, P.GoldMuted, 1)
+
 	local muteRow = button({
 		Name = "SettingsMute",
-		Position = UDim2.fromOffset(26, 322),
+		Position = UDim2.fromOffset(26, 370),
 		Size = UDim2.fromOffset(180, 40),
 		BackgroundColor3 = P.Wood,
 		Text = "Mute",
@@ -6618,7 +7342,7 @@ end)
 	local doneBtn = button({
 		Name = "SettingsDone",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -26, 0, 322),
+		Position = UDim2.new(1, -26, 0, 370),
 		Size = UDim2.fromOffset(180, 40),
 		BackgroundColor3 = P.Crimson,
 		Text = "Done",
@@ -6757,6 +7481,8 @@ end)
 			b.BackgroundColor3 = if settings.Quality == id then P.Crimson else P.Wood
 		end
 		muteRow.Text = if muted then "Unmute All" else "Mute All"
+		local inMatch = front.Mode == "play"
+		matchActionsRow.Visible = inMatch
 		for _, fn in sliderRefresh do
 			fn()
 		end
@@ -6795,6 +7521,24 @@ end)
 	AUD.ToggleSettings = function()
 		setSettingsOpen(not overlay.Visible)
 	end
+	settingsHome.Activated:Connect(function()
+		setSettingsOpen(false)
+		if AUD.GoHome then
+			AUD.GoHome()
+		end
+	end)
+	settingsStages.Activated:Connect(function()
+		setSettingsOpen(false)
+		if AUD.OpenStages then
+			AUD.OpenStages()
+		end
+	end)
+	settingsRestart.Activated:Connect(function()
+		setSettingsOpen(false)
+		if AUD.RestartMatch then
+			AUD.RestartMatch()
+		end
+	end)
 	closeBtn.Activated:Connect(function()
 		setSettingsOpen(false)
 	end)
@@ -7198,17 +7942,24 @@ end)
 		return total + math.max(0, n - 1) * 8
 	end
 	AUD.FitTopBars = function()
-		if not camera then
+		local cam = Workspace.CurrentCamera or camera
+		if not cam then
 			return
 		end
-		local vpX = camera.ViewportSize.X
+		local vpX = cam.ViewportSize.X
 		for _, pair in { { AUD.MatchLeft, AUD.MatchRight, 164 }, { AUD.HomeLeft, AUD.HomeRight, 164 } } do
 			local left, right = pair[1], pair[2]
 			if left and right then
+				local availW = vpX
+				local leftOff = pair[3]
+				if left == AUD.MatchLeft and AUD.HudScales and AUD.HudScales.TopBar and AUD.HudScales.TopBar.Scale > 0 then
+					availW = vpX / AUD.HudScales.TopBar.Scale
+					leftOff = left.Position.X.Offset
+				end
 				local scale = 1
 				for _ = 1, 12 do
-					local need = pair[3] + rowWidth(left, scale) + rowWidth(right, scale) + 12 + 16
-					if need <= vpX then
+					local need = leftOff + rowWidth(left, scale) + rowWidth(right, scale) + 12 + 16
+					if need <= availW then
 						break
 					end
 					scale *= 0.94
