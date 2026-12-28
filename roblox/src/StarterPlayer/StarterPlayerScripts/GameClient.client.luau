@@ -6696,6 +6696,19 @@ end)
 				end
 			end
 		end
+		-- Banner landmark lights and sparkles follow FX On/Off and Quality too.
+		local bannerFolder = stageFolder:FindFirstChild("BannerScenery")
+		if bannerFolder then
+			for _, d in bannerFolder:GetDescendants() do
+				if d:GetAttribute("BannerFx") == true then
+					if d:IsA("Sparkles") then
+						d.Enabled = on and q == "High"
+					elseif d:IsA("PointLight") then
+						d.Enabled = on and q ~= "Low"
+					end
+				end
+			end
+		end
 		-- Ability / splash rings in Effects folder hide cleanly when FX is Off.
 		local fxF = stageFolder:FindFirstChild("Effects")
 		if fxF then

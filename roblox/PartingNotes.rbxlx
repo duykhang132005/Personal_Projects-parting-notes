@@ -6661,6 +6661,697 @@ local function buildHomeBaseGate(waypoints: { Vector3 })
 	gate.Parent = world
 end
 
+-- Banner-matched perimeter landmarks. Every prop sits outside the playable board,
+-- is anchored, non-colliding, and ignored by raycasts. Keyed by Levels.BannerSlugForStage.
+local function buildBannerScenery(slug: string, stageIndex: number, minX: number, maxX: number, minZ: number, maxZ: number, indoor: boolean)
+	local folder = Instance.new("Folder")
+	folder.Name = "BannerScenery"
+	folder:SetAttribute("BannerSlug", slug)
+	folder:SetAttribute("StageIndex", stageIndex)
+	folder.Parent = world
+	local base = -0.8
+	local backZ = if indoor then minZ - 8 else minZ - 6.5
+	local leftX = minX - 9
+	local rightX = maxX + 5.5
+
+	local function put(props: { [string]: any }): BasePart
+		local className = props.Class or "Part"
+		props.Class = nil
+		local p = Instance.new(className) :: BasePart
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Material = Enum.Material.SmoothPlastic
+		for key, value in props do
+			(p :: any)[key] = value
+		end
+		p.Parent = folder
+		return p
+	end
+
+	local function box(name: string, size: Vector3, pos: Vector3, color: Color3, mat: Enum.Material?, cf: CFrame?): BasePart
+		local props: { [string]: any } = { Name = name, Size = size, Color = color, Material = mat or Enum.Material.SmoothPlastic }
+		if cf then
+			props.CFrame = cf
+		else
+			props.Position = pos
+		end
+		return put(props)
+	end
+
+	local function ball(name: string, size: Vector3, pos: Vector3, color: Color3, mat: Enum.Material?): BasePart
+		return put({ Name = name, Shape = Enum.PartType.Ball, Size = size, Position = pos, Color = color, Material = mat or Enum.Material.SmoothPlastic })
+	end
+
+	local function cyl(name: string, pos: Vector3, height: number, diameter: number, color: Color3, mat: Enum.Material?): BasePart
+		local p = put({ Name = name, Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, diameter, diameter), Color = color, Material = mat or Enum.Material.SmoothPlastic })
+		p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+		return p
+	end
+
+	-- Flat disc facing the camera side (+Z), used for clock faces and floor dials.
+	local function disc(name: string, pos: Vector3, thickness: number, diameter: number, color: Color3, mat: Enum.Material?): BasePart
+		local p = put({ Name = name, Shape = Enum.PartType.Cylinder, Size = Vector3.new(thickness, diameter, diameter), Color = color, Material = mat or Enum.Material.SmoothPlastic })
+		p.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(90), 0)
+		return p
+	end
+
+	local function glow(parent: BasePart, color: Color3, brightness: number, range: number)
+		local light = Instance.new("PointLight")
+		light.Color = color
+		light.Brightness = brightness
+		light.Range = range
+		light.Shadows = false
+		light:SetAttribute("BannerFx", true)
+		light.Parent = parent
+	end
+
+	local function sparkle(parent: BasePart, color: Color3)
+		local s = Instance.new("Sparkles")
+		s.SparkleColor = color
+		s:SetAttribute("BannerFx", true)
+		s.Parent = parent
+	end
+
+	local brick = Color3.fromRGB(168, 62, 48)
+	local brickDark = Color3.fromRGB(132, 46, 38)
+	local ivy = Color3.fromRGB(62, 132, 52)
+	local cream = Color3.fromRGB(246, 238, 214)
+	local gold = Color3.fromRGB(226, 178, 64)
+	local goldLight = Color3.fromRGB(248, 214, 110)
+	local iron = Color3.fromRGB(32, 36, 40)
+	local snow = Color3.fromRGB(238, 244, 250)
+	local warm = Color3.fromRGB(255, 206, 110)
+	local mahogany = Color3.fromRGB(104, 58, 34)
+	local crimson = Color3.fromRGB(150, 24, 42)
+
+	local function ticks(name: string, center: Vector3, radius: number, count: number, color: Color3)
+		for i = 0, count - 1 do
+			local a = i * math.pi * 2 / count
+			local tick = box(name, Vector3.new(0.22, 0.7, 0.16), Vector3.zero, color, Enum.Material.SmoothPlastic)
+			tick.CFrame = CFrame.new(center + Vector3.new(math.sin(a) * radius, math.cos(a) * radius, 0)) * CFrame.Angles(0, 0, -a)
+		end
+	end
+
+	if slug == "lawn" then
+		-- Brick clock-tower hall behind the far edge of the lawn.
+		local tx = 6
+		box("ClockHall", Vector3.new(30, 12, 7), Vector3.new(tx, base + 6, backZ - 3), brick, Enum.Material.Brick)
+		box("ClockHallRoof", Vector3.new(32, 1.4, 8.4), Vector3.new(tx, base + 12.6, backZ - 3), Color3.fromRGB(150, 52, 44), Enum.Material.Slate)
+		for _, wx in { -8, -3, 3, 8 } do
+			box("ClockHallWindow", Vector3.new(2.4, 4.2, 0.3), Vector3.new(tx + wx, base + 6.2, backZ + 0.7), Color3.fromRGB(150, 196, 226), Enum.Material.Glass)
+		end
+		box("ClockTower", Vector3.new(8, 24, 8), Vector3.new(tx, base + 12, backZ - 3), brick, Enum.Material.Brick)
+		box("ClockTowerBand", Vector3.new(8.8, 0.8, 8.8), Vector3.new(tx, base + 16.2, backZ - 3), cream, Enum.Material.Limestone)
+		box("ClockTowerBand2", Vector3.new(8.8, 0.8, 8.8), Vector3.new(tx, base + 23.2, backZ - 3), cream, Enum.Material.Limestone)
+		disc("ClockFace", Vector3.new(tx, base + 19.8, backZ + 1.2), 0.4, 5.2, cream, Enum.Material.SmoothPlastic)
+		ticks("ClockTick", Vector3.new(tx, base + 19.8, backZ + 1.5), 2.0, 12, iron)
+		box("ClockHand", Vector3.new(0.25, 1.8, 0.14), Vector3.new(tx, base + 20.5, backZ + 1.5), iron)
+		local roof = put({ Class = "WedgePart", Name = "ClockTowerRoof", Size = Vector3.new(9, 5, 4.6), Color = Color3.fromRGB(176, 48, 42), Material = Enum.Material.Slate })
+		roof.CFrame = CFrame.new(tx, base + 26.5, backZ - 1.9)
+		local roof2 = put({ Class = "WedgePart", Name = "ClockTowerRoof", Size = Vector3.new(9, 5, 4.6), Color = Color3.fromRGB(176, 48, 42), Material = Enum.Material.Slate })
+		roof2.CFrame = CFrame.new(tx, base + 26.5, backZ - 4.1) * CFrame.Angles(0, math.pi, 0)
+		-- Ivy-draped crimson brick entrance arch on the west approach, with iron gate piers.
+		local az = 2
+		for _, sz in { -1, 1 } do
+			box("ArchPier", Vector3.new(3.2, 9, 3.2), Vector3.new(leftX - 2, base + 4.5, az + sz * 5), brick, Enum.Material.Brick)
+			box("ArchPierCap", Vector3.new(3.8, 0.6, 3.8), Vector3.new(leftX - 2, base + 9.3, az + sz * 5), cream, Enum.Material.Limestone)
+			box("GatePierIron", Vector3.new(0.5, 6, 0.5), Vector3.new(leftX + 0.2, base + 3, az + sz * 3.2), iron, Enum.Material.Metal)
+		end
+		for i = -4, 4 do
+			local a = i / 4 * math.rad(80)
+			local seg = box("ArchCrown", Vector3.new(3.2, 1.6, 2.2), Vector3.zero, brickDark, Enum.Material.Brick)
+			seg.CFrame = CFrame.new(leftX - 2, base + 9.6 + math.cos(a) * 3.2, az + math.sin(a) * 5.2) * CFrame.Angles(-a, 0, 0)
+		end
+		for i = 0, 9 do
+			local a = i / 9 * math.pi
+			ball("ArchIvy", Vector3.new(1.6, 1.3, 1.6), Vector3.new(leftX - 0.6, base + 9.4 + math.sin(a) * 3.6, az - 5.4 + math.cos(a) * 0 + (i / 9) * 10.8 - 5.4), ivy, Enum.Material.Grass)
+		end
+		for _, sz in { -1, 1 } do
+			for k = 0, 3 do
+				ball("PierIvy", Vector3.new(1.3, 1.1, 1.3), Vector3.new(leftX - 0.4, base + 1.5 + k * 2, az + sz * 5 + 1.2), ivy, Enum.Material.Grass)
+			end
+		end
+		for k = 0, 5 do
+			box("IronGateBar", Vector3.new(0.18, 5.2, 0.18), Vector3.new(leftX + 0.2, base + 2.6, az - 2.6 + k * 1.04), iron, Enum.Material.Metal)
+		end
+		-- Manicured hedges and colorful flowerbeds.
+		for _, h in { { minX + 8, maxZ + 5.5, 10 }, { minX + 26, maxZ + 5.5, 8 }, { maxX - 8, minZ - 5.5, 9 } } do
+			box("BannerHedge", Vector3.new(h[3], 1.8, 2), Vector3.new(h[1], base + 0.9, h[2]), Color3.fromRGB(48, 112, 48), Enum.Material.Grass)
+			ball("HedgeTop", Vector3.new(h[3] * 0.9, 1.2, 2.2), Vector3.new(h[1], base + 1.9, h[2]), Color3.fromRGB(70, 140, 60), Enum.Material.Grass)
+		end
+		local petals = { Color3.fromRGB(236, 84, 110), Color3.fromRGB(250, 206, 70), Color3.fromRGB(240, 240, 246), Color3.fromRGB(176, 110, 220) }
+		for i, f in { { minX - 5.5, maxZ + 6 }, { maxX + 5.5, maxZ + 6 }, { minX + 16, minZ - 5.5 }, { maxX - 18, maxZ + 6 } } do
+			box("BannerFlowerBed", Vector3.new(5, 0.5, 2.2), Vector3.new(f[1], base + 0.25, f[2]), Color3.fromRGB(92, 62, 40), Enum.Material.Ground)
+			for k = 0, 3 do
+				ball("BannerFlower", Vector3.new(0.9, 0.8, 0.9), Vector3.new(f[1] - 1.8 + k * 1.2, base + 0.8, f[2]), petals[(i + k) % 4 + 1], Enum.Material.SmoothPlastic)
+			end
+		end
+	elseif slug == "lobby" then
+		-- Mahogany wall arches along the back.
+		for i = -2, 2 do
+			local x = i * 11
+			for _, sx in { -1, 1 } do
+				box("MahoganyPier", Vector3.new(2.2, 13, 2.2), Vector3.new(x + sx * 4.4, base + 6.5, backZ), mahogany, Enum.Material.Wood)
+			end
+			for k = -3, 3 do
+				local a = k / 3 * math.rad(78)
+				local seg = box("MahoganyArch", Vector3.new(2.4, 1.5, 2.2), Vector3.zero, mahogany, Enum.Material.Wood)
+				seg.CFrame = CFrame.new(x + math.sin(a) * 4.4, base + 13 + math.cos(a) * 2.6, backZ) * CFrame.Angles(0, 0, -a)
+			end
+			box("ArchPanel", Vector3.new(6.6, 12, 0.4), Vector3.new(x, base + 6, backZ - 1.2), Color3.fromRGB(214, 170, 112), Enum.Material.SmoothPlastic)
+		end
+		-- Grand golden chandelier suspended high behind the back edge.
+		local cy = base + 24
+		cyl("ChandelierChain", Vector3.new(0, cy + 4, backZ + 3), 6, 0.3, gold, Enum.Material.Metal)
+		cyl("ChandelierRing", Vector3.new(0, cy, backZ + 3), 0.8, 9, gold, Enum.Material.Metal)
+		cyl("ChandelierRingLower", Vector3.new(0, cy - 2.2, backZ + 3), 0.6, 6, goldLight, Enum.Material.Metal)
+		local core = ball("ChandelierGlow", Vector3.new(2.4, 2.4, 2.4), Vector3.new(0, cy - 1, backZ + 3), warm, Enum.Material.Neon)
+		glow(core, warm, 2, 30)
+		sparkle(core, goldLight)
+		for i = 0, 9 do
+			local a = i * math.pi * 2 / 10
+			local px, pz = math.cos(a) * 4.2, math.sin(a) * 4.2
+			box("ChandelierCandle", Vector3.new(0.4, 1.4, 0.4), Vector3.new(px, cy + 1.1, backZ + 3 + pz), cream)
+			ball("ChandelierFlame", Vector3.new(0.7, 0.9, 0.7), Vector3.new(px, cy + 2.2, backZ + 3 + pz), warm, Enum.Material.Neon)
+			ball("ChandelierDrop", Vector3.new(0.5, 0.8, 0.5), Vector3.new(px * 0.7, cy - 3.2, backZ + 3 + pz * 0.7), Color3.fromRGB(255, 236, 170), Enum.Material.Glass)
+		end
+		-- Brass stanchions with draped crimson velvet ropes along the side edges.
+		local function stanchionRun(points: { { number } })
+			for i, pt in points do
+				cyl("BrassStanchionBase", Vector3.new(pt[1], base + 0.12, pt[2]), 0.24, 1.3, gold, Enum.Material.Metal)
+				cyl("BrassStanchion", Vector3.new(pt[1], base + 1.8, pt[2]), 3.2, 0.32, gold, Enum.Material.Metal)
+				ball("BrassStanchionTop", Vector3.new(0.7, 0.7, 0.7), Vector3.new(pt[1], base + 3.6, pt[2]), goldLight, Enum.Material.Metal)
+				local nxt = points[i + 1]
+				if nxt then
+					local a = Vector3.new(pt[1], base + 3.2, pt[2])
+					local b = Vector3.new(nxt[1], base + 3.2, nxt[2])
+					local mid = (a + b) / 2 - Vector3.new(0, 0.9, 0)
+					local rope = box("VelvetRopeDrape", Vector3.new(0.34, 0.34, (b - a).Magnitude * 0.55), Vector3.zero, crimson, Enum.Material.Fabric)
+					rope.CFrame = CFrame.lookAt(mid, b)
+					local rope2 = box("VelvetRopeDrape", Vector3.new(0.34, 0.34, (b - a).Magnitude * 0.55), Vector3.zero, crimson, Enum.Material.Fabric)
+					rope2.CFrame = CFrame.lookAt(mid, a)
+				end
+			end
+		end
+		stanchionRun({ { leftX, minZ + 4 }, { leftX, minZ + 12 }, { leftX, maxZ - 4 } })
+		stanchionRun({ { minX + 6, maxZ + 5.5 }, { minX + 14, maxZ + 5.5 }, { minX + 22, maxZ + 5.5 } })
+	elseif slug == "hall" then
+		-- Warm wood backstage walls with panel lines.
+		box("BackstageWoodWall", Vector3.new(maxX - minX + 16, 18, 1.2), Vector3.new(0, base + 9, backZ - 2), Color3.fromRGB(176, 112, 58), Enum.Material.Wood)
+		box("BackstageWainscot", Vector3.new(maxX - minX + 16, 5, 1.5), Vector3.new(0, base + 2.5, backZ - 1.8), Color3.fromRGB(132, 78, 40), Enum.Material.Wood)
+		for x = minX - 4, maxX + 4, 6 do
+			box("WoodPanelLine", Vector3.new(0.25, 11, 0.2), Vector3.new(x, base + 11, backZ - 1.3), Color3.fromRGB(120, 70, 36), Enum.Material.Wood)
+		end
+		-- Crimson backstage doors with oval windows.
+		for _, dx in { minX + 8, 0, maxX - 8 } do
+			box("BackstageDoorFrame", Vector3.new(6.2, 11, 0.6), Vector3.new(dx, base + 5.5, backZ - 1.2), Color3.fromRGB(112, 66, 34), Enum.Material.Wood)
+			box("BackstageDoor", Vector3.new(5, 10, 0.5), Vector3.new(dx, base + 5, backZ - 0.9), Color3.fromRGB(178, 36, 40), Enum.Material.Wood)
+			disc("DoorOvalWindow", Vector3.new(dx, base + 7.2, backZ - 0.6), 0.2, 2, Color3.fromRGB(150, 200, 226), Enum.Material.Glass)
+			ball("DoorKnob", Vector3.new(0.5, 0.5, 0.5), Vector3.new(dx + 1.8, base + 4.6, backZ - 0.5), gold, Enum.Material.Metal)
+		end
+		-- Glowing golden wall sconces.
+		for _, sx in { minX + 16, minX + 26, maxX - 26, maxX - 16 } do
+			box("SconceBracket", Vector3.new(0.4, 1.2, 0.8), Vector3.new(sx, base + 11, backZ - 1), Color3.fromRGB(70, 52, 30), Enum.Material.Metal)
+			local lamp = box("GoldenSconce", Vector3.new(1, 1.6, 1), Vector3.new(sx, base + 12, backZ - 0.4), warm, Enum.Material.Neon)
+			box("SconceCap", Vector3.new(1.4, 0.4, 1.3), Vector3.new(sx, base + 13, backZ - 0.4), gold, Enum.Material.Metal)
+			glow(lamp, warm, 1.4, 16)
+		end
+		-- Gold treble-clef wall plaques (curve of balls plus a stem, no text).
+		for _, px in { minX + 22, maxX - 22 } do
+			box("NotePlaque", Vector3.new(4.4, 6, 0.3), Vector3.new(px, base + 12.5, backZ - 1.1), Color3.fromRGB(120, 72, 38), Enum.Material.Wood)
+			box("ClefStem", Vector3.new(0.35, 4.4, 0.25), Vector3.new(px + 0.2, base + 12.6, backZ - 0.8), goldLight, Enum.Material.Metal)
+			for k = 0, 7 do
+				local a = k / 7 * math.pi * 1.6
+				ball("ClefCurl", Vector3.new(0.55, 0.55, 0.3), Vector3.new(px + math.cos(a) * 1.1, base + 11.6 + math.sin(a) * 1.0, backZ - 0.8), goldLight, Enum.Material.Metal)
+			end
+		end
+		-- Wooden music stands with blank cream sheet music along the sides.
+		for _, m in { { leftX, minZ + 8 }, { leftX, maxZ - 6 }, { rightX, minZ + 10 }, { rightX + 0, maxZ - 4 } } do
+			cyl("BannerStandPole", Vector3.new(m[1], base + 2, m[2]), 4, 0.22, Color3.fromRGB(112, 68, 36), Enum.Material.Wood)
+			for k = 0, 2 do
+				local leg = box("StandLeg", Vector3.new(0.2, 0.2, 1.6), Vector3.zero, Color3.fromRGB(112, 68, 36), Enum.Material.Wood)
+				leg.CFrame = CFrame.new(m[1], base + 0.3, m[2]) * CFrame.Angles(0, k * math.pi * 2 / 3, 0) * CFrame.new(0, 0, 0.7)
+			end
+			local desk = box("BannerStandDesk", Vector3.new(2.6, 0.16, 1.8), Vector3.zero, Color3.fromRGB(124, 76, 40), Enum.Material.Wood)
+			desk.CFrame = CFrame.new(m[1], base + 4.2, m[2]) * CFrame.Angles(math.rad(-18), 0, 0)
+			local sheet = box("BlankSheetMusic", Vector3.new(2.1, 0.05, 1.5), Vector3.zero, cream, Enum.Material.SmoothPlastic)
+			sheet.CFrame = desk.CFrame * CFrame.new(0, 0.11, 0)
+		end
+	elseif slug == "elevator" then
+		-- Art-deco sky-blue marble wall with brass geometric trim.
+		local sky = Color3.fromRGB(92, 156, 206)
+		local marble = Color3.fromRGB(214, 222, 230)
+		box("DecoWall", Vector3.new(maxX - minX + 18, 20, 1.2), Vector3.new(0, base + 10, backZ - 2), sky, Enum.Material.Marble)
+		for x = minX - 6, maxX + 6, 8 do
+			box("DecoMarblePanel", Vector3.new(3.2, 18, 0.3), Vector3.new(x + 4, base + 9.5, backZ - 1.3), marble, Enum.Material.Marble)
+			box("DecoBrassLine", Vector3.new(0.3, 19, 0.35), Vector3.new(x, base + 9.5, backZ - 1.2), gold, Enum.Material.Metal)
+		end
+		box("DecoBrassRail", Vector3.new(maxX - minX + 18, 0.4, 0.4), Vector3.new(0, base + 15.5, backZ - 1.1), gold, Enum.Material.Metal)
+		box("DecoBrassRailLow", Vector3.new(maxX - minX + 18, 0.4, 0.4), Vector3.new(0, base + 3, backZ - 1.1), gold, Enum.Material.Metal)
+		for _, cx in { minX + 2, maxX - 2 } do
+			local chev = box("DecoChevron", Vector3.new(4, 0.35, 0.35), Vector3.zero, goldLight, Enum.Material.Metal)
+			chev.CFrame = CFrame.new(cx, base + 17.5, backZ - 1.1) * CFrame.Angles(0, 0, math.rad(30))
+			local chev2 = box("DecoChevron", Vector3.new(4, 0.35, 0.35), Vector3.zero, goldLight, Enum.Material.Metal)
+			chev2.CFrame = CFrame.new(cx + 3.2, base + 17.5, backZ - 1.1) * CFrame.Angles(0, 0, math.rad(-30))
+		end
+		-- Golden elevator door alcoves topped with circular brass dials (tick marks only).
+		for _, dx in { -16, 0, 16 } do
+			box("ElevatorAlcove", Vector3.new(9, 13, 1), Vector3.new(dx, base + 6.5, backZ - 1), Color3.fromRGB(70, 120, 170), Enum.Material.Marble)
+			box("AlcoveFrameL", Vector3.new(0.6, 12, 0.8), Vector3.new(dx - 4.2, base + 6, backZ - 0.5), gold, Enum.Material.Metal)
+			box("AlcoveFrameR", Vector3.new(0.6, 12, 0.8), Vector3.new(dx + 4.2, base + 6, backZ - 0.5), gold, Enum.Material.Metal)
+			box("AlcoveFrameTop", Vector3.new(9, 0.6, 0.8), Vector3.new(dx, base + 12, backZ - 0.5), gold, Enum.Material.Metal)
+			for _, sx in { -1, 1 } do
+				box("GoldenElevatorDoor", Vector3.new(3.6, 10.6, 0.4), Vector3.new(dx + sx * 1.85, base + 5.3, backZ - 0.4), goldLight, Enum.Material.Metal)
+				local groove = box("DoorGroove", Vector3.new(0.18, 7, 0.12), Vector3.zero, gold, Enum.Material.Metal)
+				groove.CFrame = CFrame.new(dx + sx * 1.85, base + 5.3, backZ - 0.15) * CFrame.Angles(0, 0, math.rad(sx * 25))
+			end
+			disc("DialRim", Vector3.new(dx, base + 15, backZ - 0.8), 0.4, 4.4, gold, Enum.Material.Metal)
+			disc("DialFace", Vector3.new(dx, base + 15, backZ - 0.5), 0.3, 3.6, Color3.fromRGB(28, 44, 70), Enum.Material.SmoothPlastic)
+			ticks("DialTick", Vector3.new(dx, base + 15, backZ - 0.3), 1.35, 12, goldLight)
+			local needle = box("DialNeedle", Vector3.new(0.2, 1.3, 0.12), Vector3.zero, warm, Enum.Material.Neon)
+			needle.CFrame = CFrame.new(dx + 0.3, base + 15.4, backZ - 0.3) * CFrame.Angles(0, 0, math.rad(-35))
+		end
+		-- Planters with brass rims on the sides.
+		for _, p in { { leftX, maxZ - 2 }, { rightX, minZ + 6 } } do
+			cyl("DecoPlanter", Vector3.new(p[1], base + 1.1, p[2]), 2.2, 2.8, marble, Enum.Material.Marble)
+			cyl("DecoPlanterRim", Vector3.new(p[1], base + 2.2, p[2]), 0.3, 3.1, gold, Enum.Material.Metal)
+			ball("DecoPlant", Vector3.new(3.2, 3.4, 3.2), Vector3.new(p[1], base + 3.8, p[2]), Color3.fromRGB(58, 140, 70), Enum.Material.Grass)
+		end
+	elseif slug == "stage" then
+		-- Gathered crimson velvet curtains framing the wings.
+		for _, sx in { -1, 1 } do
+			for k = 0, 4 do
+				local x = sx * (maxX + 4 + k * 0.2)
+				local z = minZ + 2 + k * 3.2
+				if sx < 0 then
+					x = minX - 4.5 - k * 0.3
+				else
+					x = maxX + 4.2 + k * 0.3
+				end
+				cyl("WingCurtainFold", Vector3.new(x, base + 9, z), 18, 2.6, if k % 2 == 0 then crimson else Color3.fromRGB(112, 16, 32), Enum.Material.Fabric)
+			end
+			cyl("CurtainTie", Vector3.new(if sx < 0 then minX - 4.6 else maxX + 4.4, base + 6, minZ + 8), 0.6, 3.4, gold, Enum.Material.Fabric)
+			for t = 0, 2 do
+				box("CurtainTassel", Vector3.new(0.5, 2.2, 0.5), Vector3.new(if sx < 0 then minX - 4.6 else maxX + 4.4, base + 4.4, minZ + 7 + t * 1), goldLight, Enum.Material.Fabric)
+			end
+		end
+		-- Golden organ pipes along the upstage backdrop.
+		box("OrganCase", Vector3.new(40, 4, 3), Vector3.new(0, base + 2, backZ - 1), Color3.fromRGB(96, 58, 30), Enum.Material.Wood)
+		for i = -12, 12 do
+			local h = 10 + (12 - math.abs(i)) * 0.9
+			local pipe = cyl("OrganPipe", Vector3.new(i * 1.5, base + 4 + h / 2, backZ), h, 1.2, if i % 2 == 0 then goldLight else gold, Enum.Material.Metal)
+			pipe.Reflectance = 0.15
+			ball("OrganPipeTop", Vector3.new(1.2, 0.8, 1.2), Vector3.new(i * 1.5, base + 4 + h, backZ), goldLight, Enum.Material.Metal)
+		end
+		box("OrganCrown", Vector3.new(14, 1, 1.6), Vector3.new(0, base + 26.2, backZ), Color3.fromRGB(110, 66, 34), Enum.Material.Wood)
+		-- Warm footlights along the front lip.
+		for i = 0, 13 do
+			local x = minX + 1 + i * ((maxX - minX - 2) / 13)
+			local f = ball("BannerFootlight", Vector3.new(0.9, 0.9, 0.9), Vector3.new(x, base + 0.6, maxZ + 4.2), warm, Enum.Material.Neon)
+			if i % 4 == 0 then
+				glow(f, warm, 1.2, 12)
+			end
+		end
+		-- Angled golden spotlight lamps behind the back corners, with soft cones.
+		for _, sx in { -1, 1 } do
+			local lx = sx * (maxX - 4)
+			box("SpotlightHousing", Vector3.new(2.2, 2.2, 3), Vector3.new(lx, base + 20, backZ - 2), gold, Enum.Material.Metal)
+			local lens = disc("SpotlightLens", Vector3.new(lx, base + 19.4, backZ - 0.4), 0.2, 1.8, Color3.fromRGB(255, 236, 180), Enum.Material.Neon)
+			glow(lens, warm, 1.6, 20)
+			local cone = cyl("SpotlightCone", Vector3.new(lx - sx * 4, base + 11, backZ + 4), 16, 5, Color3.fromRGB(255, 226, 150), Enum.Material.Neon)
+			cone.Transparency = 0.82
+			cone.CastShadow = false
+			cone.CFrame = CFrame.new(lx - sx * 4, base + 11, backZ + 4) * CFrame.Angles(math.rad(28), 0, math.rad(sx * 18)) * CFrame.Angles(0, 0, math.rad(90))
+		end
+	elseif slug == "carol_streets" then
+		-- Snow-capped Victorian cottages with warm windows around the snowy perimeter.
+		local walls = { Color3.fromRGB(176, 92, 70), Color3.fromRGB(150, 104, 78), Color3.fromRGB(190, 120, 84), Color3.fromRGB(138, 86, 92) }
+		local spots = {}
+		for i, x in { minX + 4, minX + 20, maxX - 20, maxX - 4 } do
+			table.insert(spots, { x, backZ, 0, i })
+		end
+		table.insert(spots, { leftX - 2, minZ + 8, 1, 2 })
+		table.insert(spots, { leftX - 2, maxZ - 6, 1, 4 })
+		table.insert(spots, { maxX + 12, minZ + 10, 1, 3 })
+		for _, s in spots do
+			local x, z = s[1], s[2]
+			local yaw = if s[3] == 1 then math.rad(90) else 0
+			local cf = CFrame.new(x, 0, z) * CFrame.Angles(0, yaw, 0)
+			local w = if s[3] == 1 then 11 else 13
+			box("CottageWall", Vector3.new(w, 8, 6), Vector3.zero, walls[s[4]], Enum.Material.Brick, cf * CFrame.new(0, base + 4, 0))
+			for _, sx in { -1, 1 } do
+				local r = put({ Class = "WedgePart", Name = "CottageRoof", Size = Vector3.new(w + 1.4, 4.2, 3.6), Color = Color3.fromRGB(92, 62, 58), Material = Enum.Material.Slate })
+				r.CFrame = cf * CFrame.new(0, base + 10.1, sx * 1.8) * CFrame.Angles(0, if sx > 0 then 0 else math.pi, 0)
+				local rs = put({ Class = "WedgePart", Name = "CottageRoofSnow", Size = Vector3.new(w + 1.8, 1.2, 3.8), Color = snow, Material = Enum.Material.Snow })
+				rs.CFrame = cf * CFrame.new(0, base + 11.6, sx * 1.8) * CFrame.Angles(0, if sx > 0 then 0 else math.pi, 0)
+			end
+			box("CottageDoor", Vector3.new(2.2, 4, 0.3), Vector3.zero, Color3.fromRGB(120, 40, 36), Enum.Material.Wood, cf * CFrame.new(0, base + 2, 3.1))
+			box("CottageDoorSnow", Vector3.new(2.8, 0.4, 0.8), Vector3.zero, snow, Enum.Material.Snow, cf * CFrame.new(0, base + 4.2, 3.2))
+			for _, sx in { -1, 1 } do
+				local win = box("CottageGlowWindow", Vector3.new(2.2, 2.4, 0.3), Vector3.zero, warm, Enum.Material.Neon, cf * CFrame.new(sx * 3.6, base + 4.8, 3.1))
+				if sx > 0 and s[4] % 2 == 0 then
+					glow(win, warm, 1, 12)
+				end
+				box("WindowSnowBox", Vector3.new(2.6, 0.5, 0.6), Vector3.zero, Color3.fromRGB(46, 96, 56), Enum.Material.Grass, cf * CFrame.new(sx * 3.6, base + 3.4, 3.3))
+			end
+			box("CottageChimney", Vector3.new(1.4, 3, 1.4), Vector3.zero, brickDark, Enum.Material.Brick, cf * CFrame.new(w * 0.3, base + 12.4, 0))
+		end
+		-- Vintage gas streetlamps and snowdrifts.
+		for _, l in { { minX - 5, minZ - 6 }, { maxX + 5, minZ - 6 }, { minX - 5, maxZ + 5 }, { maxX + 5, maxZ + 5 }, { leftX, 0 } } do
+			cyl("GasLampPost", Vector3.new(l[1], base + 3, l[2]), 6, 0.36, iron, Enum.Material.Metal)
+			local g = box("GasLampGlow", Vector3.new(1.1, 1.4, 1.1), Vector3.new(l[1], base + 6.6, l[2]), warm, Enum.Material.Neon)
+			box("GasLampCap", Vector3.new(1.5, 0.4, 1.5), Vector3.new(l[1], base + 7.5, l[2]), iron, Enum.Material.Metal)
+			if l[2] < 0 then
+				glow(g, warm, 1.3, 16)
+			end
+		end
+		for _, d in { { minX + 10, maxZ + 6, 6 }, { maxX - 12, maxZ + 6.5, 7 }, { leftX, maxZ - 14, 5 }, { maxX + 12, maxZ - 2, 5 } } do
+			ball("Snowdrift", Vector3.new(d[3], 1.8, d[3] * 0.6), Vector3.new(d[1], base + 0.4, d[2]), snow, Enum.Material.Snow)
+		end
+	elseif slug == "carol_manor" then
+		-- Victorian study: hearth, bookshelves, frosted windows, desk.
+		box("StudyWall", Vector3.new(maxX - minX + 14, 16, 1), Vector3.new(0, base + 8, backZ - 3), Color3.fromRGB(118, 70, 52), Enum.Material.Wood)
+		box("StudyHearth", Vector3.new(12, 10, 3), Vector3.new(-14, base + 5, backZ), Color3.fromRGB(150, 132, 116), Enum.Material.Limestone)
+		box("HearthOpening", Vector3.new(7, 5.6, 0.6), Vector3.new(-14, base + 3, backZ + 1.6), Color3.fromRGB(40, 24, 20), Enum.Material.Slate)
+		local fire = box("HearthAmberFire", Vector3.new(5.4, 3.8, 0.5), Vector3.new(-14, base + 2.2, backZ + 1.9), Color3.fromRGB(255, 150, 48), Enum.Material.Neon)
+		glow(fire, Color3.fromRGB(255, 150, 60), 2, 22)
+		box("StudyMantel", Vector3.new(13.6, 0.9, 3.8), Vector3.new(-14, base + 10.4, backZ + 0.2), Color3.fromRGB(92, 56, 32), Enum.Material.Wood)
+		disc("MantelWreath", Vector3.new(-14, base + 13.4, backZ - 1.2), 0.5, 4, Color3.fromRGB(40, 104, 52), Enum.Material.Grass)
+		local books = { Color3.fromRGB(166, 42, 48), Color3.fromRGB(42, 92, 150), Color3.fromRGB(46, 120, 72), Color3.fromRGB(214, 170, 64), Color3.fromRGB(110, 62, 130) }
+		for _, sx in { -34, 16, 32 } do
+			box("StudyBookshelf", Vector3.new(11, 14, 2.4), Vector3.new(sx, base + 7, backZ - 0.6), Color3.fromRGB(86, 52, 30), Enum.Material.Wood)
+			for shelf = 0, 3 do
+				box("ShelfBoard", Vector3.new(10.4, 0.3, 2.6), Vector3.new(sx, base + 1.6 + shelf * 3.2, backZ - 0.4), Color3.fromRGB(112, 70, 40), Enum.Material.Wood)
+				for b = 0, 7 do
+					local h = 2 + ((b + shelf) % 3) * 0.3
+					box("ShelfBook", Vector3.new(1, h, 1.6), Vector3.new(sx - 4.4 + b * 1.25, base + 1.75 + shelf * 3.2 + h / 2, backZ + 0.2), books[(b + shelf) % 5 + 1], Enum.Material.SmoothPlastic)
+				end
+			end
+		end
+		for _, wx in { 2, 44 } do
+			if wx < maxX + 4 then
+				box("FrostedWindowFrame", Vector3.new(7, 11, 0.6), Vector3.new(wx, base + 9, backZ - 2.2), Color3.fromRGB(92, 58, 36), Enum.Material.Wood)
+				local pane = box("FrostedWindow", Vector3.new(6, 10, 0.4), Vector3.new(wx, base + 9, backZ - 1.9), Color3.fromRGB(150, 196, 236), Enum.Material.Glass)
+				pane.Transparency = 0.15
+				glow(pane, Color3.fromRGB(150, 196, 240), 0.8, 14)
+				box("WindowMuntin", Vector3.new(0.25, 10, 0.2), Vector3.new(wx, base + 9, backZ - 1.6), cream)
+				box("WindowMuntinH", Vector3.new(6, 0.25, 0.2), Vector3.new(wx, base + 9, backZ - 1.6), cream)
+				box("WindowCurtainL", Vector3.new(1.6, 11, 0.5), Vector3.new(wx - 3.8, base + 9, backZ - 1.6), Color3.fromRGB(36, 110, 96), Enum.Material.Fabric)
+				box("WindowCurtainR", Vector3.new(1.6, 11, 0.5), Vector3.new(wx + 3.8, base + 9, backZ - 1.6), Color3.fromRGB(36, 110, 96), Enum.Material.Fabric)
+			end
+		end
+		-- Oak study desk with brass lamp and emerald-gold accents, on the left side.
+		box("StudyDesk", Vector3.new(4, 0.5, 9), Vector3.new(leftX, base + 3.4, 2), Color3.fromRGB(124, 78, 42), Enum.Material.Wood)
+		for _, sz in { -1, 1 } do
+			box("DeskPedestal", Vector3.new(3.4, 3.2, 2.6), Vector3.new(leftX, base + 1.6, 2 + sz * 3), Color3.fromRGB(104, 64, 34), Enum.Material.Wood)
+			box("DeskAccent", Vector3.new(3.5, 0.2, 2.7), Vector3.new(leftX, base + 2.6, 2 + sz * 3), Color3.fromRGB(36, 140, 90), Enum.Material.Neon)
+		end
+		box("DeskLedger", Vector3.new(2, 0.3, 2.6), Vector3.new(leftX, base + 3.8, 3.4), Color3.fromRGB(40, 110, 80), Enum.Material.SmoothPlastic)
+		cyl("DeskLampBase", Vector3.new(leftX, base + 3.8, -0.6), 0.3, 1.2, gold, Enum.Material.Metal)
+		cyl("DeskLampStem", Vector3.new(leftX, base + 4.8, -0.6), 1.8, 0.2, gold, Enum.Material.Metal)
+		local shade = cyl("DeskLampShade", Vector3.new(leftX, base + 6, -0.6), 1.2, 2.2, Color3.fromRGB(255, 196, 96), Enum.Material.Neon)
+		glow(shade, warm, 1.2, 12)
+		box("DeskChair", Vector3.new(2.4, 0.4, 2.4), Vector3.new(leftX - 3.2, base + 2, 2), Color3.fromRGB(140, 40, 44), Enum.Material.Fabric)
+		box("DeskChairBack", Vector3.new(0.4, 3, 2.4), Vector3.new(leftX - 4.2, base + 3.6, 2), Color3.fromRGB(104, 64, 34), Enum.Material.Wood)
+	elseif slug == "carol_past" then
+		-- Golden ballroom arches with holly garlands and crimson bows.
+		box("BallroomWall", Vector3.new(maxX - minX + 14, 18, 1), Vector3.new(0, base + 9, backZ - 3), Color3.fromRGB(196, 142, 78), Enum.Material.Wood)
+		for i = -3, 3 do
+			local x = i * 13
+			for _, sx in { -1, 1 } do
+				cyl("BallroomColumn", Vector3.new(x + sx * 5.2, base + 7, backZ), 14, 1.6, gold, Enum.Material.Metal)
+			end
+			for k = -4, 4 do
+				local a = k / 4 * math.rad(84)
+				local seg = box("BallroomArch", Vector3.new(2.2, 1.4, 1.6), Vector3.zero, goldLight, Enum.Material.Metal)
+				seg.CFrame = CFrame.new(x + math.sin(a) * 5.2, base + 14 + math.cos(a) * 3, backZ) * CFrame.Angles(0, 0, -a)
+			end
+			if i % 2 == 0 then
+				box("BallroomWindowFrame", Vector3.new(6, 10, 0.5), Vector3.new(x, base + 7.5, backZ - 2.2), gold, Enum.Material.Metal)
+				local win = box("BallroomWindow", Vector3.new(5, 9, 0.4), Vector3.new(x, base + 7.5, backZ - 1.9), Color3.fromRGB(255, 224, 150), Enum.Material.Neon)
+				if i == 0 then
+					glow(win, warm, 1.2, 20)
+				end
+			end
+		end
+		-- Holly garland swags across the arches.
+		for i = -3, 2 do
+			local x0 = i * 13
+			for k = 0, 6 do
+				local t = k / 6
+				local x = x0 + t * 13
+				local sag = math.sin(t * math.pi) * 1.8
+				ball("HollyGarland", Vector3.new(1.5, 1.2, 1.2), Vector3.new(x, base + 15.6 - sag, backZ + 1.2), Color3.fromRGB(36, 112, 54), Enum.Material.Grass)
+				if k % 3 == 1 then
+					ball("HollyBerry", Vector3.new(0.5, 0.5, 0.5), Vector3.new(x, base + 15.2 - sag, backZ + 1.8), Color3.fromRGB(190, 30, 40), Enum.Material.SmoothPlastic)
+				end
+			end
+			box("RibbonBow", Vector3.new(2.2, 1.2, 0.6), Vector3.new(x0, base + 15.8, backZ + 1.6), Color3.fromRGB(190, 30, 46), Enum.Material.Fabric)
+			box("RibbonTail", Vector3.new(0.6, 2, 0.4), Vector3.new(x0 - 0.5, base + 14.4, backZ + 1.6), Color3.fromRGB(190, 30, 46), Enum.Material.Fabric)
+		end
+		-- Fairy-light lantern strands overhead, behind the back edge.
+		for strand = 0, 1 do
+			local z = backZ + 5 + strand * 3
+			for k = 0, 16 do
+				local t = k / 16
+				local x = minX - 4 + t * (maxX - minX + 8)
+				local sag = math.sin(t * math.pi * 4) * 0.8
+				local bulb = ball("FairyLight", Vector3.new(0.6, 0.6, 0.6), Vector3.new(x, base + 19 - math.abs(sag), z), if k % 2 == 0 then warm else Color3.fromRGB(255, 236, 170), Enum.Material.Neon)
+				if k == 8 and strand == 0 then
+					glow(bulb, warm, 1.2, 18)
+					sparkle(bulb, goldLight)
+				end
+			end
+		end
+		for _, lx in { leftX, rightX } do
+			cyl("BallroomSideLamp", Vector3.new(lx, base + 3, 0), 6, 0.4, gold, Enum.Material.Metal)
+			local l = box("BallroomLantern", Vector3.new(1.2, 1.6, 1.2), Vector3.new(lx, base + 6.8, 0), warm, Enum.Material.Neon)
+			glow(l, warm, 1, 14)
+		end
+	elseif slug == "carol_present" then
+		-- Winter market stalls with striped awnings, wreaths, and ornaments.
+		local awnings = { Color3.fromRGB(190, 40, 48), Color3.fromRGB(40, 120, 70) }
+		local stalls = { { minX + 8, backZ }, { minX + 30, backZ }, { maxX - 8, backZ } }
+		for i, s in stalls do
+			local x, z = s[1], s[2]
+			box("MarketStallBody", Vector3.new(14, 5, 6), Vector3.new(x, base + 2.5, z), Color3.fromRGB(124, 78, 44), Enum.Material.Wood)
+			box("MarketCounter", Vector3.new(14.4, 0.5, 2), Vector3.new(x, base + 5.2, z + 3), Color3.fromRGB(150, 98, 56), Enum.Material.Wood)
+			for _, sx in { -1, 1 } do
+				box("StallPost", Vector3.new(0.5, 9, 0.5), Vector3.new(x + sx * 6.6, base + 4.5, z + 3.2), Color3.fromRGB(96, 60, 34), Enum.Material.Wood)
+			end
+			for k = 0, 6 do
+				box("StallAwning", Vector3.new(2.1, 0.4, 7.4), Vector3.new(x - 6.3 + k * 2.1, base + 9.2, z + 0.6), if k % 2 == 0 then awnings[i % 2 + 1] else cream, Enum.Material.Fabric)
+			end
+			box("StallRoofSnow", Vector3.new(15, 1, 6.6), Vector3.new(x, base + 9.8, z - 0.4), snow, Enum.Material.Snow)
+			disc("StallWreath", Vector3.new(x, base + 7.6, z + 3.4), 0.4, 3, Color3.fromRGB(36, 104, 52), Enum.Material.Grass)
+			ball("WreathBow", Vector3.new(0.8, 0.8, 0.5), Vector3.new(x, base + 6.3, z + 3.7), Color3.fromRGB(190, 30, 46), Enum.Material.Fabric)
+			for k = 0, 5 do
+				ball("StallOrnament", Vector3.new(0.7, 0.7, 0.7), Vector3.new(x - 5 + k * 2, base + 8.4, z + 4.2), if k % 2 == 0 then Color3.fromRGB(200, 36, 48) else goldLight, Enum.Material.Neon)
+			end
+			for k = 0, 2 do
+				box("StallGoods", Vector3.new(1.6, 1.2, 1.2), Vector3.new(x - 3.6 + k * 3.6, base + 6, z + 3), Color3.fromRGB(214, 150, 70), Enum.Material.Wood)
+			end
+			local lamp = ball("StallLight", Vector3.new(0.6, 0.6, 0.6), Vector3.new(x, base + 8.6, z + 4.4), warm, Enum.Material.Neon)
+			if i == 2 then
+				glow(lamp, warm, 1.2, 16)
+			end
+		end
+		-- Cottage hearth facade beside snow-dusted pines.
+		local hx = maxX - 30
+		box("CottageHearthWall", Vector3.new(14, 10, 5), Vector3.new(hx, base + 5, backZ - 1), Color3.fromRGB(206, 176, 132), Enum.Material.Brick)
+		for _, sx in { -1, 1 } do
+			local r = put({ Class = "WedgePart", Name = "HearthRoof", Size = Vector3.new(15.4, 4.6, 3.4), Color = snow, Material = Enum.Material.Snow })
+			r.CFrame = CFrame.new(hx, base + 12.3, backZ - 1 + sx * 1.7) * CFrame.Angles(0, if sx > 0 then 0 else math.pi, 0)
+		end
+		box("HearthDoorFrame", Vector3.new(6, 7.4, 0.5), Vector3.new(hx, base + 3.7, backZ + 1.6), Color3.fromRGB(110, 70, 40), Enum.Material.Wood)
+		box("HearthDoorGlow", Vector3.new(4.6, 6, 0.4), Vector3.new(hx, base + 3, backZ + 1.9), Color3.fromRGB(255, 140, 50), Enum.Material.Neon)
+		local hf = box("HearthDoorFire", Vector3.new(3, 2.6, 0.3), Vector3.new(hx, base + 1.6, backZ + 2.1), Color3.fromRGB(255, 196, 80), Enum.Material.Neon)
+		glow(hf, Color3.fromRGB(255, 150, 60), 1.8, 20)
+		disc("HearthWreath", Vector3.new(hx, base + 8.6, backZ + 1.8), 0.4, 2.6, Color3.fromRGB(36, 104, 52), Enum.Material.Grass)
+		for _, px in { leftX - 1, minX + 19, maxX + 12 } do
+			local pz = if px > maxX then minZ + 4 else (if px < minX then maxZ - 8 else backZ - 5)
+			cyl("PresentPineTrunk", Vector3.new(px, base + 1.5, pz), 3, 1, Color3.fromRGB(84, 56, 34), Enum.Material.Wood)
+			for tier = 0, 2 do
+				local w = 6 - tier * 1.4
+				ball("PresentPine", Vector3.new(w, w * 0.8, w), Vector3.new(px, base + 3.6 + tier * 2.2, pz), Color3.fromRGB(38, 96, 58), Enum.Material.Grass)
+				ball("PresentPineSnow", Vector3.new(w * 0.8, 0.9, w * 0.8), Vector3.new(px, base + 4.6 + tier * 2.2, pz), snow, Enum.Material.Snow)
+			end
+		end
+	elseif slug == "carol_future" then
+		-- Sunrise glow band along the far horizon.
+		local band = box("SunriseGlowBand", Vector3.new(maxX - minX + 60, 5, 0.6), Vector3.new(0, base + 5, backZ - 14), Color3.fromRGB(255, 176, 110), Enum.Material.Neon)
+		band.Transparency = 0.25
+		band.CastShadow = false
+		local band2 = box("SunriseGlowUpper", Vector3.new(maxX - minX + 60, 6, 0.5), Vector3.new(0, base + 10, backZ - 14.4), Color3.fromRGB(214, 130, 170), Enum.Material.Neon)
+		band2.Transparency = 0.55
+		band2.CastShadow = false
+		ball("SunriseSun", Vector3.new(7, 7, 7), Vector3.new(10, base + 6, backZ - 13), Color3.fromRGB(255, 226, 150), Enum.Material.Neon)
+		-- Curved wrought-iron churchyard archway.
+		local ironV = Color3.fromRGB(46, 40, 64)
+		for _, sx in { -1, 1 } do
+			box("ChurchArchPillar", Vector3.new(2.6, 12, 2.6), Vector3.new(sx * 9, base + 6, backZ), Color3.fromRGB(92, 84, 112), Enum.Material.Slate)
+			box("ChurchArchPillarCap", Vector3.new(3.2, 0.6, 3.2), Vector3.new(sx * 9, base + 12.3, backZ), ironV, Enum.Material.Metal)
+			for k = 0, 3 do
+				ball("ArchBlossom", Vector3.new(1.2, 1.2, 1.2), Vector3.new(sx * (9 - k * 0.4), base + 4 + k * 2.4, backZ + 1.4), Color3.fromRGB(150, 110, 200), Enum.Material.Grass)
+			end
+		end
+		for k = 0, 10 do
+			local a = k / 10 * math.pi
+			local seg = box("ChurchArchCurve", Vector3.new(2.4, 0.7, 0.7), Vector3.zero, ironV, Enum.Material.Metal)
+			seg.CFrame = CFrame.new(math.cos(a) * 9, base + 12.6 + math.sin(a) * 5, backZ) * CFrame.Angles(0, 0, a + math.pi / 2)
+		end
+		ball("ArchFinial", Vector3.new(1.4, 1.8, 1.4), Vector3.new(0, base + 18.4, backZ), ironV, Enum.Material.Metal)
+		for _, sx in { -1, 1 } do
+			for k = 0, 4 do
+				box("ChurchGateBar", Vector3.new(0.2, 7, 0.2), Vector3.new(sx * (1.2 + k * 1.5), base + 3.5, backZ + 0.4), ironV, Enum.Material.Metal)
+			end
+		end
+		-- Lavender lantern posts.
+		local lav = Color3.fromRGB(196, 140, 255)
+		for _, l in { { -20, backZ + 2 }, { 20, backZ + 2 }, { leftX, minZ + 6 }, { rightX, maxZ - 8 }, { minX + 10, maxZ + 6 }, { maxX - 10, maxZ + 6 } } do
+			local post = box("LanternPost", Vector3.new(0.4, 8, 0.4), Vector3.zero, ironV, Enum.Material.Metal)
+			post.CFrame = CFrame.new(l[1], base + 4, l[2])
+			local arm = box("LanternArm", Vector3.new(2.2, 0.3, 0.3), Vector3.zero, ironV, Enum.Material.Metal)
+			arm.CFrame = CFrame.new(l[1] + 0.9, base + 7.8, l[2])
+			ball("LanternScroll", Vector3.new(0.8, 0.8, 0.8), Vector3.new(l[1], base + 8.4, l[2]), ironV, Enum.Material.Metal)
+			local lamp = box("LavenderLantern", Vector3.new(1.2, 1.6, 1.2), Vector3.new(l[1] + 1.8, base + 6.8, l[2]), lav, Enum.Material.Neon)
+			box("LanternCap", Vector3.new(1.6, 0.4, 1.6), Vector3.new(l[1] + 1.8, base + 7.8, l[2]), ironV, Enum.Material.Metal)
+			if l[2] < 0 then
+				glow(lamp, lav, 1.4, 16)
+			end
+		end
+		-- Rounded cartoon stone markers along the outer border.
+		local stone = Color3.fromRGB(120, 116, 146)
+		for i, m in { { minX + 2, maxZ + 6 }, { minX + 22, maxZ + 6.5 }, { maxX - 24, maxZ + 6 }, { leftX - 1, maxZ - 2 }, { maxX + 12, minZ + 14 }, { minX - 6, minZ - 7 } } do
+			local h = 3 + (i % 3) * 0.6
+			box("StoneMarker", Vector3.new(2.6, h, 1), Vector3.new(m[1], base + h / 2, m[2]), stone, Enum.Material.Slate)
+			cyl("StoneMarkerTop", Vector3.new(m[1], base + h, m[2]), 1, 2.6, stone, Enum.Material.Slate).CFrame = CFrame.new(m[1], base + h, m[2]) * CFrame.Angles(math.rad(90), 0, 0)
+			box("StoneMarkerSnow", Vector3.new(2.8, 0.5, 1.3), Vector3.new(m[1], base + h + 1.1, m[2]), snow, Enum.Material.Snow)
+		end
+	end
+
+	-- Camera framing: the back margin only shows low props, and the left margin of
+	-- large boards falls off wide screens. Tall signature landmarks move to the right
+	-- margin, away from the Home Base gate, and back-row props slide closer to the board.
+	local waypoints = Config.Waypoints(Levels.Stages[stageIndex])
+	local exitZ = waypoints[#waypoints].Z
+	local backLimit = minZ - 4.2
+	local tallNames: { [string]: boolean } = {}
+	local tallList: { string } = {}
+	if slug == "lawn" then
+		tallList = { "ClockHall", "ClockHallRoof", "ClockHallWindow", "ClockTower", "ClockTowerBand", "ClockTowerBand2", "ClockFace", "ClockTick", "ClockHand", "ClockTowerRoof" }
+	elseif slug == "lobby" then
+		tallList = { "ChandelierChain", "ChandelierRing", "ChandelierRingLower", "ChandelierGlow", "ChandelierCandle", "ChandelierFlame", "ChandelierDrop" }
+	elseif slug == "stage" then
+		tallList = { "OrganCase", "OrganPipe", "OrganPipeTop", "OrganCrown" }
+	elseif slug == "carol_future" then
+		tallList = { "ChurchArchPillar", "ChurchArchPillarCap", "ArchBlossom", "ChurchArchCurve", "ArchFinial", "ChurchGateBar" }
+	elseif slug == "carol_manor" then
+		tallList = { "StudyDesk", "DeskPedestal", "DeskAccent", "DeskLedger", "DeskLampBase", "DeskLampStem", "DeskLampShade", "DeskChair", "DeskChairBack" }
+	end
+	for _, n in tallList do
+		tallNames[n] = true
+	end
+	local tallParts = {}
+	for _, d in folder:GetChildren() do
+		if d:IsA("BasePart") then
+			if tallNames[d.Name] then
+				table.insert(tallParts, d)
+			elseif d.CFrame.Position.Z < backLimit and d.CFrame.Position.Z > minZ - 30 then
+				d.CFrame = d.CFrame + Vector3.new(0, 0, backLimit - (if indoor then minZ - 8 else minZ - 6.5))
+			end
+		end
+	end
+	if #tallParts > 0 then
+		local anchorZ = if math.abs((minZ + 9) - exitZ) >= math.abs((maxZ - 9) - exitZ) then minZ + 9 else maxZ - 9
+		local anchorX = maxX + 6.5
+		local cx, cz, count = 0, 0, 0
+		for _, d in tallParts do
+			cx += d.CFrame.Position.X
+			cz += d.CFrame.Position.Z
+			count += 1
+		end
+		cx /= count
+		cz /= count
+		-- Rotate a quarter turn so facades that faced +Z now face -X, toward the board.
+		local rot = CFrame.Angles(0, math.rad(90), 0)
+		local origin = Vector3.new(cx, 0, cz)
+		local target = Vector3.new(anchorX, 0, anchorZ)
+		for _, d in tallParts do
+			local rel = d.CFrame.Position - origin
+			local turned = rot * rel
+			d.CFrame = CFrame.new(target + turned) * rot * d.CFrame.Rotation
+		end
+		-- Scale tall groups down a little if they would spill past the right wall.
+		for _, d in tallParts do
+			if d.CFrame.Position.X < maxX + 1.5 then
+				d.CFrame = d.CFrame + Vector3.new((maxX + 1.5) - d.CFrame.Position.X, 0, 0)
+			end
+		end
+	end
+	-- Lawn arch was built on the far left; bring it to the visible left margin.
+	if slug == "lawn" then
+		for _, d in folder:GetChildren() do
+			if d:IsA("BasePart") and d.CFrame.Position.X < minX - 7 then
+				d.CFrame = d.CFrame + Vector3.new((minX - 5.2) - leftX, 0, 0)
+			end
+		end
+	end
+	-- Side props beyond the right wall or far left are pulled into the visible margin.
+	for _, d in folder:GetChildren() do
+		if d:IsA("BasePart") and not tallNames[d.Name] then
+			if d.CFrame.Position.X > maxX + 8 then
+				d.CFrame = d.CFrame - Vector3.new(d.CFrame.Position.X - (maxX + 5.5), 0, 0)
+			elseif d.CFrame.Position.X < minX - 6.5 and d.CFrame.Position.Z > minZ - 1 then
+				d.CFrame = d.CFrame + Vector3.new((minX - 5) - d.CFrame.Position.X, 0, 0)
+			end
+			if d.CFrame.Position.Z > maxZ + 4.5 then
+				d.CFrame = d.CFrame - Vector3.new(0, 0, d.CFrame.Position.Z - (maxZ + 3.2))
+			end
+		end
+	end
+
+	-- Final guard: slide any landmark whose footprint crosses the board edge back outside.
+	local pad = 0.3
+	for _, d in folder:GetChildren() do
+		if d:IsA("BasePart") then
+			local cf, sz = d.CFrame, d.Size
+			local minx, maxx, minz, maxz = math.huge, -math.huge, math.huge, -math.huge
+			for _, cx in { -0.5, 0.5 } do
+				for _, cy in { -0.5, 0.5 } do
+					for _, cz in { -0.5, 0.5 } do
+						local w = cf * Vector3.new(cx * sz.X, cy * sz.Y, cz * sz.Z)
+						minx = math.min(minx, w.X)
+						maxx = math.max(maxx, w.X)
+						minz = math.min(minz, w.Z)
+						maxz = math.max(maxz, w.Z)
+					end
+				end
+			end
+			if maxx > minX + 0.01 and minx < maxX - 0.01 and maxz > minZ + 0.01 and minz < maxZ - 0.01 then
+				local pushRight = (maxX + pad) - minx
+				local pushLeft = maxx - (minX - pad)
+				local pushBack = maxz - (minZ - pad)
+				local pushFront = (maxZ + pad) - minz
+				local best = math.min(pushRight, pushLeft, pushBack, pushFront)
+				if best == pushBack then
+					d.CFrame = d.CFrame - Vector3.new(0, 0, pushBack)
+				elseif best == pushRight then
+					d.CFrame = d.CFrame + Vector3.new(pushRight, 0, 0)
+				elseif best == pushLeft then
+					d.CFrame = d.CFrame - Vector3.new(pushLeft, 0, 0)
+				else
+					d.CFrame = d.CFrame + Vector3.new(0, 0, pushFront)
+				end
+			end
+		end
+	end
+end
+
 local function buildWorld(stageIndex: number)
 	for _, child in Workspace:GetChildren() do
 		if child:IsA("SpawnLocation") or (child:IsA("BasePart") and child.Name == "Baseplate") then
@@ -6731,8 +7422,9 @@ local function buildWorld(stageIndex: number)
 	else
 		-- Walls around indoor stages.
 		local wallColor = theme.Ground:Lerp(theme.Floor, 0.35)
-		part({ Name = "WallBack", Size = Vector3.new(width + 8, 12, 2), Position = Vector3.new(0, 6, minZ - 3), Color = wallColor, Material = Enum.Material.Wood }, world)
-		part({ Name = "WallLeft", Size = Vector3.new(2, 12, depth + 8), Position = Vector3.new(minX - 3, 6, 0), Color = wallColor, Material = Enum.Material.Wood }, world)
+		-- Pushed back and left so the banner-matched perimeter landmarks have room in view.
+		part({ Name = "WallBack", Size = Vector3.new(width + 40, 12, 2), Position = Vector3.new(0, 6, minZ - 20), Color = wallColor, Material = Enum.Material.Wood }, world)
+		part({ Name = "WallLeft", Size = Vector3.new(2, 12, depth + 40), Position = Vector3.new(minX - 17, 6, 0), Color = wallColor, Material = Enum.Material.Wood }, world)
 		part({ Name = "WallRight", Size = Vector3.new(2, 12, depth + 8), Position = Vector3.new(maxX + 9, 6, 0), Color = wallColor, Material = Enum.Material.Wood }, world)
 		part({ Name = "TrimBack", Size = Vector3.new(width + 8, 0.4, 2.2), Position = Vector3.new(0, 4.5, minZ - 3), Color = P.GoldMuted, Material = Enum.Material.Metal }, world)
 	end
@@ -6745,6 +7437,7 @@ local function buildWorld(stageIndex: number)
 
 	buildSurround(theme, minX, maxX, minZ, maxZ)
 	buildStageDetail(theme.Scenery, stage, minX, maxX, minZ, maxZ)
+	buildBannerScenery(Levels.BannerSlugForStage(stageIndex), stageIndex, minX, maxX, minZ, maxZ, not (theme.Scenery == "garden" or theme.Outdoor == true))
 
 	notesFolder.Parent = world
 	singersFolder.Parent = world
@@ -15879,6 +16572,19 @@ end)
 				elseif d:IsA("PointLight") then
 					d.Enabled = on
 					d.Brightness = if q == "High" then 2.4 elseif q == "Medium" then 1.5 else 0.8
+				end
+			end
+		end
+		-- Banner landmark lights and sparkles follow FX On/Off and Quality too.
+		local bannerFolder = stageFolder:FindFirstChild("BannerScenery")
+		if bannerFolder then
+			for _, d in bannerFolder:GetDescendants() do
+				if d:GetAttribute("BannerFx") == true then
+					if d:IsA("Sparkles") then
+						d.Enabled = on and q == "High"
+					elseif d:IsA("PointLight") then
+						d.Enabled = on and q ~= "Low"
+					end
 				end
 			end
 		end
