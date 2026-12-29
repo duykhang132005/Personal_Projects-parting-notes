@@ -316,9 +316,6 @@ local function fitCamera(dt: number?)
 		CAM.Reset(st)
 	end
 	local large = CAM.IsLarge(st)
-	if CAM.Controls then
-		CAM.Controls.Visible = large and front.Mode == "play"
-	end
 
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = CAM.Fov
@@ -810,29 +807,15 @@ AUD.SafeLayout = (function()
 		L.Round = M.Rect(colX - bm - 120 * rs, bottom - bm - 64 * rs, 120 * rs, 64 * rs)
 		L.Abilities = M.Rect(left + bm, bottom - bm - 56 * as, L.AbilityBarW * as, 56 * as)
 
-		if compact then
-			L.CameraButtonW = { 44, 44, 76 }
-			L.Camera = M.Rect(left + bm, L.Abilities.Y - 6 - 52, 44 + 44 + 76 + 20, 52)
-			L.CameraScale = 1
-		else
-			L.CameraButtonW = { 36, 36, 76 }
-			L.Camera = M.Rect(left + 16, bottom - 18 - 36, 172, 36)
-			L.CameraScale = 1
-		end
-
 		local boardCenter = (left + colX) / 2
 		L.BoardCenter = boardCenter
 		if compact then
 			local nowW = math.max(1, colX - left - bm * 2)
 			local bottomTop = math.min(L.Abilities.Y, L.Round.Y)
 			L.Now = M.Rect(left + bm, bottomTop - 4 - 20, nowW, 20)
-			L.Camera.Y = L.Now.Y - 4 - L.Camera.H
 		else
 			local nowW = math.min(420, safeW)
 			L.Now = M.Rect(W / 2 + (left - (W - right)) / 2 - nowW / 2, bottom - 8 - 22, nowW, 22)
-		end
-		if not compact then
-			L.Camera.Y = math.min(L.Camera.Y, L.Abilities.Y - 6 - L.Camera.H)
 		end
 		return L
 	end
@@ -1954,37 +1937,6 @@ do
 		end)
 	end
 
-	-- Compact on-screen camera pan/zoom bar for large 3x Carol boards.
-	local camControls = frame({
-		Name = "CameraControls",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -18),
-		Size = UDim2.fromOffset(172, 36),
-		BackgroundColor3 = P.Panel,
-		BackgroundTransparency = 0.12,
-		Visible = false,
-		ZIndex = 10,
-	}, gui)
-	corner(camControls, 8)
-	stroke(camControls, P.PanelEdge, 1.5)
-	CAM.Controls = camControls
-	local camZoomInBtn = button({ Name = "CamZoomIn", Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(36, 28), BackgroundColor3 = P.Wood, Text = "+", TextSize = 18, ZIndex = 11 }, camControls)
-	corner(camZoomInBtn, 6)
-	local camZoomOutBtn = button({ Name = "CamZoomOut", Position = UDim2.fromOffset(48, 4), Size = UDim2.fromOffset(36, 28), BackgroundColor3 = P.Wood, Text = "-", TextSize = 18, ZIndex = 11 }, camControls)
-	corner(camZoomOutBtn, 6)
-	local camResetBtn = button({ Name = "CamReset", Position = UDim2.fromOffset(90, 4), Size = UDim2.fromOffset(76, 28), BackgroundColor3 = P.Crimson, Text = "Reset", TextSize = 14, ZIndex = 11 }, camControls)
-	corner(camResetBtn, 6)
-	camZoomInBtn.Activated:Connect(function()
-		CAM.TargetZoom = math.clamp(CAM.TargetZoom - 0.14, CAM.ZoomMin, CAM.ZoomMax)
-		CAM.Clamp(CAM.ActiveStage())
-	end)
-	camZoomOutBtn.Activated:Connect(function()
-		CAM.TargetZoom = math.clamp(CAM.TargetZoom + 0.14, CAM.ZoomMin, CAM.ZoomMax)
-		CAM.Clamp(CAM.ActiveStage())
-	end)
-	camResetBtn.Activated:Connect(function()
-		CAM.Reset(CAM.ActiveStage())
-	end)
 end
 
 local stagesClose = button({
@@ -6495,21 +6447,6 @@ end)
 				entry.Button.AutomaticSize = Enum.AutomaticSize.None
 				entry.Button.Position = UDim2.fromOffset((idx - 1) * (L.AbilityButtonW + 6), 0)
 				entry.Button.Size = UDim2.fromOffset(L.AbilityButtonW, 54)
-			end
-		end
-
-		if CAM.Controls then
-			CAM.Controls.Size = UDim2.fromOffset(L.Camera.W, L.Camera.H)
-			CAM.Controls.Position = UDim2.fromOffset(L.Camera.X, L.Camera.Y + L.Camera.H)
-			local x = if L.Compact then 5 else 6
-			for idx, name in { "CamZoomIn", "CamZoomOut", "CamReset" } do
-				local b = CAM.Controls:FindFirstChild(name) :: GuiObject?
-				if b then
-					local w = L.CameraButtonW[idx]
-					b.Position = UDim2.fromOffset(x, 4)
-					b.Size = UDim2.fromOffset(w, if L.Compact then 44 else 28)
-					x += w + (if L.Compact then 5 else 6)
-				end
 			end
 		end
 
