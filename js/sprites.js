@@ -54,11 +54,19 @@
   const BLACK = '#1a1a1e';
   const BLACK_DARK = '#0c0c0e';
   const WHITE = '#f5f3ef';
+  const ROSE = '#a51c30';
+  const ROSE_DARK = '#5c1a2c';
+  const ROSE_LIGHT = '#c2415a';
+  const EMERALD = '#267a68';
+  const TEAL_DARK = '#18544a';
+  const AMBER = '#d08a2a';
+  const INDIGO = '#303878';
+  const GOLD = '#e8c547';
 
-  function bodyDress(ctx, cx, cy) {
+  function bodyDress(ctx, cx, cy, main, dark, stole, trim) {
     const grd = ctx.createLinearGradient(cx - 20, cy + 8, cx + 20, cy + 48);
-    grd.addColorStop(0, BLACK);
-    grd.addColorStop(1, BLACK_DARK);
+    grd.addColorStop(0, main);
+    grd.addColorStop(1, dark);
     ctx.fillStyle = grd;
     ctx.beginPath();
     ctx.moveTo(cx - 10, cy + 10);
@@ -67,32 +75,42 @@
     ctx.lineTo(cx - 22, cy + 48);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = BLACK;
+    ctx.fillStyle = main;
     roundRect(ctx, cx - 22, cy + 12, 10, 18, 4);
     ctx.fill();
     roundRect(ctx, cx + 12, cy + 12, 10, 18, 4);
     ctx.fill();
-    ctx.fillStyle = CRIMSON;
-    roundRect(ctx, cx - 14, cy + 26, 28, 5, 2);
+    ctx.fillStyle = stole;
+    roundRect(ctx, cx - 12, cy + 16, 5, 26, 2);
     ctx.fill();
-    ctx.fillStyle = CRIMSON_DARK;
-    roundRect(ctx, cx - 14, cy + 29, 28, 2, 1);
+    roundRect(ctx, cx + 7, cy + 16, 5, 26, 2);
     ctx.fill();
-    ctx.strokeStyle = CRIMSON;
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = trim;
+    ctx.fillRect(cx - 22, cy + 46, 44, 2);
+    ctx.fillStyle = WHITE;
     ctx.beginPath();
-    ctx.moveTo(cx - 8, cy + 12);
-    ctx.quadraticCurveTo(cx, cy + 18, cx + 8, cy + 12);
-    ctx.stroke();
+    ctx.moveTo(cx, cy + 10);
+    ctx.lineTo(cx - 5, cy + 17);
+    ctx.lineTo(cx + 5, cy + 17);
+    ctx.closePath();
+    ctx.fill();
   }
 
-  function bodyTux(ctx, cx, cy) {
+  function bodyTux(ctx, cx, cy, main, dark, stole, trim) {
     const grd = ctx.createLinearGradient(cx - 18, cy + 10, cx + 18, cy + 42);
-    grd.addColorStop(0, BLACK);
-    grd.addColorStop(1, BLACK_DARK);
+    grd.addColorStop(0, main);
+    grd.addColorStop(1, dark);
     ctx.fillStyle = grd;
     roundRect(ctx, cx - 18, cy + 12, 36, 30, 6);
     ctx.fill();
+    ctx.fillStyle = stole;
+    roundRect(ctx, cx - 11, cy + 15, 4, 25, 1);
+    ctx.fill();
+    roundRect(ctx, cx + 7, cy + 15, 4, 25, 1);
+    ctx.fill();
+    ctx.fillStyle = trim;
+    ctx.fillRect(cx - 12, cy + 15, 1.2, 25);
+    ctx.fillRect(cx + 10, cy + 15, 1.2, 25);
     ctx.fillStyle = WHITE;
     ctx.beginPath();
     ctx.moveTo(cx, cy + 12);
@@ -114,10 +132,10 @@
     ctx.fill();
     ellipse(ctx, cx, cy + 17, 3, 2.5);
     ctx.fill();
-    ctx.fillStyle = CRIMSON;
+    ctx.fillStyle = trim;
     roundRect(ctx, cx + 6, cy + 22, 7, 5, 1);
     ctx.fill();
-    ctx.fillStyle = BLACK_DARK;
+    ctx.fillStyle = dark;
     ctx.beginPath();
     ctx.moveTo(cx - 18, cy + 36);
     ctx.lineTo(cx - 28, cy + 50);
@@ -134,6 +152,37 @@
     ctx.fill();
     roundRect(ctx, cx + 4, cy + 40, 8, 10, 2);
     ctx.fill();
+  }
+
+  function drawMusicFolio(ctx, cx, cy, cover, open) {
+    ctx.save();
+    ctx.translate(cx + 15, cy + 29);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = cover;
+    roundRect(ctx, -8, -7, 16, 13, 1.5);
+    ctx.fill();
+    ctx.fillStyle = WHITE;
+    roundRect(ctx, -6.5, -6, 6, 10, 0.8);
+    ctx.fill();
+    if (open) {
+      roundRect(ctx, 0.5, -6, 6, 10, 0.8);
+      ctx.fill();
+      ctx.strokeStyle = '#6e604c';
+      ctx.lineWidth = 0.55;
+      for (let line = -3; line <= 2; line += 2) {
+        ctx.beginPath();
+        ctx.moveTo(-5.5, line);
+        ctx.lineTo(-1.5, line);
+        ctx.moveTo(1.5, line);
+        ctx.lineTo(5.5, line);
+        ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = GOLD;
+      ctx.fillRect(-0.7, -4.5, 1.4, 7);
+      ctx.fillRect(-3, -2, 6, 1.4);
+    }
+    ctx.restore();
   }
 
   function hairDome(ctx, cx, cy, color, colorDark, style) {
@@ -175,9 +224,13 @@
   }
 
   function drawSoprano(ctx, cx, cy) {
-    bodyDress(ctx, cx, cy);
+    bodyDress(ctx, cx, cy, ROSE, ROSE_DARK, ROSE_LIGHT, GOLD);
+    drawMusicFolio(ctx, cx, cy, ROSE_DARK, true);
     faceBase(ctx, cx, cy - 6, '#f2cbb0', '#e0a888');
     hairDome(ctx, cx, cy - 6, '#3d2914', '#2a1a0c', 'volume');
+    ctx.fillStyle = GOLD;
+    ellipse(ctx, cx, cy - 24, 5, 2);
+    ctx.fill();
     ctx.fillStyle = CRIMSON;
     ellipse(ctx, cx, cy + 6, 5, 2.2);
     ctx.fill();
@@ -187,9 +240,13 @@
   }
 
   function drawAlto(ctx, cx, cy) {
-    bodyDress(ctx, cx, cy);
+    bodyDress(ctx, cx, cy, EMERALD, TEAL_DARK, TEAL_DARK, GOLD);
+    drawMusicFolio(ctx, cx, cy, '#60402a', false);
     faceBase(ctx, cx, cy - 6, '#e8b898', '#d4a07e');
-    hairDome(ctx, cx, cy - 6, '#d8d4cc', '#9a968e', 'gray');
+    hairDome(ctx, cx, cy - 6, '#462c1e', '#2a1a0c', 'volume');
+    ctx.fillStyle = GOLD;
+    roundRect(ctx, cx - 10, cy - 21, 5, 2, 1);
+    ctx.fill();
     ctx.strokeStyle = '#b08070';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -198,7 +255,8 @@
   }
 
   function drawTenor(ctx, cx, cy) {
-    bodyTux(ctx, cx, cy);
+    bodyTux(ctx, cx, cy, AMBER, '#654015', ROSE_DARK, GOLD);
+    drawMusicFolio(ctx, cx, cy, ROSE_DARK, true);
     faceBase(ctx, cx, cy - 6, '#e8b898', '#d4a07e');
     hairDome(ctx, cx, cy - 6, '#5c3d1e', '#3d2914', 'short');
     ctx.strokeStyle = 'rgba(180,120,90,0.35)';
@@ -214,7 +272,7 @@
   }
 
   function drawBass(ctx, cx, cy) {
-    bodyTux(ctx, cx, cy);
+    bodyTux(ctx, cx, cy, '#22222a', '#101014', INDIGO, GOLD);
     faceBase(ctx, cx, cy - 6, '#d4a882', '#c09068');
     hairDome(ctx, cx, cy - 6, '#2a1a0c', '#1a1008', 'short');
     const beard = ctx.createRadialGradient(cx, cy + 4, 2, cx, cy + 8, 16);
@@ -275,11 +333,11 @@
 
 
   const PART_COLORS = {
-    soprano: { main: '#1a1a1e', dark: '#0c0c0e', mark: '#a51c30' },
-    alto: { main: '#222226', dark: '#101014', mark: '#c41e3a' },
-    tenor: { main: '#1a1a1e', dark: '#0c0c0e', mark: '#f5f3ef' },
-    bass: { main: '#141418', dark: '#08080a', mark: '#a51c30' },
-    andy: { main: '#1a1a1e', dark: '#0a0a0c', mark: '#e8c547' },
+    soprano: { main: ROSE, dark: ROSE_DARK, mark: ROSE_LIGHT, trim: GOLD },
+    alto: { main: EMERALD, dark: TEAL_DARK, mark: TEAL_DARK, trim: GOLD },
+    tenor: { main: AMBER, dark: '#654015', mark: ROSE_DARK, trim: GOLD },
+    bass: { main: '#22222a', dark: '#101014', mark: INDIGO, trim: GOLD },
+    andy: { main: '#1a1a1e', dark: '#0a0a0c', mark: '#e8c547', trim: '#e8c547' },
   };
 
   /** Compact abstract token for the playfield (shop keeps full portraits). */
@@ -311,6 +369,11 @@
     ctx.strokeStyle = 'rgba(26,31,22,0.45)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
+    ctx.fillStyle = cols.mark;
+    roundRect(ctx, -2, -2, 4, 14, 1.5);
+    ctx.fill();
+    ctx.fillStyle = cols.trim;
+    ctx.fillRect(-3.5, 10, 7, 1.5);
 
     // head disc
     ctx.fillStyle = '#f0c8a8';

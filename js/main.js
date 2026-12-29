@@ -1765,7 +1765,40 @@
     raf = requestAnimationFrame(frame);
   }
 
+  function startLoadingIntro() {
+    const overlay = document.getElementById('loading-screen');
+    const status = document.getElementById('loading-status');
+    const track = overlay && overlay.querySelector('.loading-track');
+    const fill = document.getElementById('loading-fill');
+    const skip = document.getElementById('loading-skip');
+    if (!overlay || !status || !track || !fill || !skip) return;
+
+    const started = performance.now();
+    let opening = false;
+    const openCurtains = () => {
+      if (opening || overlay.hidden) return;
+      opening = true;
+      overlay.classList.add('is-opening');
+      overlay.setAttribute('aria-hidden', 'true');
+      window.setTimeout(() => {
+        overlay.hidden = true;
+      }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 850);
+    };
+    const finishLoading = () => {
+      if (opening || overlay.hidden) return;
+      fill.style.width = '100%';
+      track.setAttribute('aria-valuenow', '100');
+      status.textContent = 'The hall is ready.';
+      window.setTimeout(openCurtains, Math.max(0, 950 - (performance.now() - started)));
+    };
+
+    skip.addEventListener('click', openCurtains, { once: true });
+    if (document.readyState === 'complete') finishLoading();
+    else window.addEventListener('load', finishLoading, { once: true });
+  }
+
   bindControls();
   goTitle();
+  startLoadingIntro();
   raf = requestAnimationFrame(frame);
 })();
