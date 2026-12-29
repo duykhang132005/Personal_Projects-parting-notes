@@ -2003,7 +2003,7 @@ corner(stagesClose, 8)
 -- Music
 --------------------------------------------------------------------------------
 
-local muted = false
+local muted = true
 AUD.Music = Config.Music
 AUD.A = Instance.new("Sound")
 AUD.A.Name = "PartingNotesBGM_A"

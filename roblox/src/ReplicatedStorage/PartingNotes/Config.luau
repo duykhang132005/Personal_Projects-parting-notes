@@ -967,6 +967,7 @@ Config.TutorialDialogue = {
 	Stages = {
 		[1] = {
 			"Welcome to the choir! I am Andy, and I will guide you through your first concert.",
+			"Audio starts muted. If you would like music and sound effects, open Settings and choose Unmute All. This is optional.",
 			"See the glowing blue Spawn Beacon? That is where the notes come in. Follow the track to the crimson Home Base Gate. That is what we defend!",
 			"Pick a singer from the shop, place them beside the track, then press Start to begin the round.",
 		},
