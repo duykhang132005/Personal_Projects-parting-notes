@@ -2949,7 +2949,7 @@ local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string,
 		else
 			local cost = Config.ScaledCost(costs[nextTier], activeDifficulty(), discountMult)
 			ui.Foot.Text = "$" .. tostring(cost)
-			card.BackgroundColor3 = if gold < cost then P.Invalid else P.Valid
+			card.BackgroundColor3 = if gold < cost then P.Wine else P.GrassDeep
 			card.BackgroundTransparency = 0
 		end
 	end
