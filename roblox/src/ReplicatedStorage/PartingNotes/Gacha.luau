@@ -22,10 +22,10 @@ Gacha.UnlockAllTickets = 5000
 
 -- Rarity tiers, lowest to highest, with published odds.
 Gacha.Rarities = {
-	{ Id = "ensemble", Name = "Ensemble", Label = "Common", Chance = 0.55, Color = Color3.fromRGB(150, 140, 120) },
-	{ Id = "soloist", Name = "Soloist", Label = "Rare", Chance = 0.30, Color = Color3.fromRGB(70, 130, 200) },
-	{ Id = "principal", Name = "Principal", Label = "Epic", Chance = 0.12, Color = Color3.fromRGB(150, 80, 200) },
-	{ Id = "maestro", Name = "Maestro", Label = "Legendary", Chance = 0.03, Color = Color3.fromRGB(222, 170, 50) },
+	{ Id = "ensemble", Name = "Ensemble", Label = "Common", Stars = 1, Chance = 0.55, Color = Color3.fromRGB(150, 140, 120) },
+	{ Id = "soloist", Name = "Soloist", Label = "Rare", Stars = 2, Chance = 0.30, Color = Color3.fromRGB(70, 130, 200) },
+	{ Id = "principal", Name = "Principal", Label = "Epic", Stars = 3, Chance = 0.12, Color = Color3.fromRGB(150, 80, 200) },
+	{ Id = "maestro", Name = "Maestro", Label = "Legendary", Stars = 5, Chance = 0.03, Color = Color3.fromRGB(222, 170, 50) },
 }
 
 -- The pullable pool. Core = true marks the 5 tutorial singers.

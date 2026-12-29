@@ -149,6 +149,12 @@ AUD.TicketShopBalance = label({
 	ZIndex = 62,
 }, card)
 local packs = Config.TicketProducts or {}
+local anyAvailable = false
+for _, pack in packs do
+	if Config.IsValidRobloxId(pack.ProductId) then
+		anyAvailable = true
+	end
+end
 for i, pack in packs do
 	local row = frame({
 		Name = "TicketPack_" .. pack.Id,
@@ -189,8 +195,19 @@ for i, pack in packs do
 	}, row)
 	corner(buy, 8)
 	stroke(buy, P.GoldLight, 1)
+	local available = Config.IsValidRobloxId(pack.ProductId)
+	if not available then
+		buy.Text = "Coming soon"
+		buy.Active = false
+		buy.AutoButtonColor = false
+		buy.Selectable = false
+		buy.BackgroundColor3 = Color3.fromRGB(70, 66, 60)
+		buy.TextColor3 = P.Cream
+	end
 	buy.Activated:Connect(function()
-		remote("BuyTickets"):FireServer(pack.Id)
+		if Config.IsValidRobloxId(pack.ProductId) then
+			remote("BuyTickets"):FireServer(pack.Id)
+		end
 	end)
 end
 local function setOpen(open: boolean)
@@ -204,6 +221,9 @@ close.Activated:Connect(function()
 	setOpen(false)
 end)
 if AUD.HomeBuyTickets then
+	if not anyAvailable then
+		AUD.HomeBuyTickets:SetAttribute("Tip", "Ticket purchases coming soon")
+	end
 	AUD.HomeBuyTickets.Activated:Connect(function()
 		if gui:GetAttribute("TutorialComplete") == false then
 			return
@@ -225,8 +245,17 @@ if auditionsCard then
 	}, auditionsCard)
 	corner(getTickets, 8)
 	stroke(getTickets, P.GoldLight, 1)
+	if not anyAvailable then
+		getTickets.Text = "Coming soon"
+		getTickets.Active = false
+		getTickets.AutoButtonColor = false
+		getTickets.Selectable = false
+		getTickets.BackgroundColor3 = Color3.fromRGB(70, 66, 60)
+	end
 	getTickets.Activated:Connect(function()
-		setOpen(true)
+		if anyAvailable then
+			setOpen(true)
+		end
 	end)
 end
 onState = function()

@@ -6431,14 +6431,6 @@ local function setupFrontScreens()
 		stroke(holder, P.PanelEdge, 1)
 		return label({ Size = UDim2.fromScale(1, 1), TextColor3 = color, TextSize = 17, ZIndex = 11 }, holder)
 	end
-	local homeMute = button({
-		Name = "HomeMute",
-		LayoutOrder = 5,
-		Size = UDim2.fromOffset(76, 36),
-		BackgroundColor3 = P.Wood,
-		Text = "Mute",
-		ZIndex = 10,
-	}, AUD.HomeRight)
 	AUD.HomeVolume = button({
 		Name = "HomeSettings",
 		LayoutOrder = 1,
@@ -6450,8 +6442,6 @@ local function setupFrontScreens()
 	corner(AUD.HomeVolume, 8)
 	stroke(AUD.HomeVolume, P.GoldMuted, 1)
 	AUD.HomeVolume.Activated:Connect(AUD.CycleVolume)
-	corner(homeMute, 8)
-	stroke(homeMute, P.GoldMuted, 1)
 	local homeTickets = headerBadge("HomeTickets", 3, 130, P.GoldLight)
 	local homeUnlocked = headerBadge("HomeUnlocked", 2, 150, P.Cream)
 	-- Menu-only currency: the + opens the Audition Ticket Shop (Robux packs).
@@ -6767,7 +6757,6 @@ local function setupFrontScreens()
 	playButton.Activated:Connect(function()
 		setMode("home")
 	end)
-	homeMute.Activated:Connect(toggleMute)
 	-- Home action is triggered via SettingsHome inside the Settings modal.
 
 	-- Home on the end card replaces the old Stages button spot; Stages stays in the top bar.
@@ -6888,7 +6877,6 @@ local function setupFrontScreens()
 			local total = #Gacha.Characters
 			homeTickets.Text = "Tickets " .. tostring(tickets)
 			homeUnlocked.Text = "Singers " .. tostring(owned) .. "/" .. tostring(total)
-			homeMute.Text = if muted then "Unmute" else "Mute"
 			local cleared = 0
 			for i = 1, #Levels.Stages do
 				if state.Cleared and state.Cleared[i] then

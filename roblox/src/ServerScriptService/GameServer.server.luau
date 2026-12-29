@@ -1992,6 +1992,8 @@ end
 -- Game state
 --------------------------------------------------------------------------------
 
+local PD: { [string]: any } = {}
+
 local game_ = {
 	StageIndex = 1,
 	Gold = 130,
@@ -3355,6 +3357,9 @@ local function onStageCleared()
 			tutorialEvent("andy")
 		end
 	end
+	if PD.checkBadges then
+		PD.checkBadges()
+	end
 end
 
 local function tickDirector(dt: number, rawDt: number)
@@ -3896,6 +3901,9 @@ local function onPull(player: Player, count: any)
 	game_.PullResults = results
 	game_.PullSeq += 1
 	game_.Dirty = true
+	if PD.checkBadges then
+		PD.checkBadges()
+	end
 end
 
 local function onEquip(player: Player, slot: any, id: any)
@@ -4123,8 +4131,6 @@ getState.OnServerInvoke = function()
 	return snapshot()
 end
 
-local PD = {}
-
 Players.PlayerAdded:Connect(function(player)
 	task.defer(function()
 		PD.onJoin(player)
@@ -4178,23 +4184,23 @@ local function onBuyTickets(_player: Player, packId: any)
 	if typeof(packId) ~= "string" then
 		return
 	end
+	local pack = Config.TicketPackById(packId)
+	if not pack or not Config.IsValidRobloxId(pack.ProductId) then
+		return
+	end
 	if not tutorialDone() then
 		toast("Complete Tutorial Stages 1 to 5 to unlock the Ticket Shop.")
 		return
 	end
-	local pack = Config.TicketPackById(packId)
-	if not pack then
+	if PD.canPurchase and not PD.canPurchase(_player) then
+		toast("Ticket purchases are unavailable until your saved progress can be loaded for your account.")
 		return
 	end
-	if typeof(pack.ProductId) == "number" and pack.ProductId > 0 then
-		local ok = pcall(function()
-			MarketplaceService:PromptProductPurchase(_player, pack.ProductId)
-		end)
-		if not ok then
-			toast("Could not open the Robux purchase prompt. Please try again.")
-		end
-	else
-		toast(Config.TICKETS_NOT_LINKED)
+	local ok = pcall(function()
+		MarketplaceService:PromptProductPurchase(_player, pack.ProductId)
+	end)
+	if not ok then
+		toast("Could not open the Robux purchase prompt. Please try again.")
 	end
 end
 remote("BuyTickets").OnServerEvent:Connect(onBuyTickets)
@@ -4204,36 +4210,68 @@ remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
 remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
+	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
+	if typeof(receiptInfo) ~= "table" then
+		return notYet
+	end
 	local pack = Config.TicketPackByProductId(receiptInfo.ProductId)
 	if not pack then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+		return notYet
 	end
-	local purchaseId = tostring(receiptInfo.PurchaseId)
+	local rawId = receiptInfo.PurchaseId
+	if (typeof(rawId) ~= "string" and typeof(rawId) ~= "number") or tostring(rawId) == "" then
+		return notYet
+	end
+	local purchaseId = tostring(rawId)
+	if PD.PendingReceipts and PD.PendingReceipts[purchaseId] then
+		return notYet
+	end
+	if PD.UserId ~= nil and receiptInfo.PlayerId ~= PD.UserId then
+		return notYet
+	end
 	if processedReceipts[purchaseId] then
 		-- Already granted this session: acknowledge again without granting twice.
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 	local buyer = Players:GetPlayerByUserId(receiptInfo.PlayerId)
 	if not buyer then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+		return notYet
+	end
+	if PD.canPurchase and not PD.canPurchase(buyer) then
+		-- Do not grant until this player's cloud save is loaded.
+		return notYet
 	end
 	if PD.State == "loading" or PD.State == "failed" then
-		-- Do not grant until this player's cloud save is loaded, or a later save could be skipped.
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+		return notYet
 	end
+	PD.PendingReceipts = PD.PendingReceipts or {}
+	PD.PendingReceipts[purchaseId] = true
+	local previousOrder = table.clone(PD.ReceiptOrder)
 	PD.rememberReceipt(purchaseId)
 	game_.Profile.Tickets += pack.Tickets
-	local status = PD.saveReceipt(purchaseId)
+	local called, status = pcall(PD.saveReceipt, purchaseId)
+	PD.PendingReceipts[purchaseId] = nil
+	if not called then
+		status = "failed"
+	end
 	if status == "failed" then
 		game_.Profile.Tickets -= pack.Tickets
-		processedReceipts[purchaseId] = nil
 		for i, id in PD.ReceiptOrder do
 			if id == purchaseId then
 				table.remove(PD.ReceiptOrder, i)
 				break
 			end
 		end
-		return Enum.ProductPurchaseDecision.NotProcessedYet
+		processedReceipts[purchaseId] = nil
+		-- Restore an older receipt only if recording this one pushed it out.
+		if #previousOrder >= 100 then
+			local oldest = previousOrder[1]
+			if oldest and not processedReceipts[oldest] and #PD.ReceiptOrder < 100 then
+				table.insert(PD.ReceiptOrder, 1, oldest)
+				processedReceipts[oldest] = true
+			end
+		end
+		return notYet
 	end
 	if status == "already" then
 		game_.Profile.Tickets -= pack.Tickets
@@ -4604,6 +4642,7 @@ function PD.load(player: any)
 		return
 	end
 	PD.UserId = userId
+	PD.BadgeUserId = userId
 	PD.State = "loading"
 	local store = PD.getStore()
 	if not store then
@@ -4642,6 +4681,9 @@ function PD.load(player: any)
 	PD.SaveDirty = false
 	PD.LastAutoAt = os.clock()
 	game_.Dirty = true
+	if PD.checkBadges then
+		PD.checkBadges()
+	end
 end
 
 function PD.onJoin(player: any)
@@ -4806,8 +4848,8 @@ function PD.saveReceipt(purchaseId: string): string
 	PD.Saving = false
 	PD.LastSaveAt = os.clock()
 	if ok and not already then
-		PD.Baseline = PD.fingerprint()
-		PD.SaveDirty = false
+		PD.Baseline = PD.fingerprintOf(payload)
+		PD.SaveDirty = PD.fingerprint() ~= PD.Baseline
 	end
 	if ok and already then
 		return "already"
@@ -4816,6 +4858,152 @@ function PD.saveReceipt(purchaseId: string): string
 		return "saved"
 	end
 	return "failed"
+end
+
+--------------------------------------------------------------------------------
+-- Badges (server only)
+--------------------------------------------------------------------------------
+
+PD.BadgeCache = {}
+PD.BadgePending = {}
+
+-- Preserve the existing offline Studio and headless behavior, but never charge
+-- a live player when their purchase cannot be saved.
+function PD.canPurchase(player: any): boolean
+	if PD.UserId ~= nil and player.UserId ~= PD.UserId then
+		return false
+	end
+	if PD.State == "loaded" then
+		return player.UserId == PD.UserId
+	end
+	if PD.State == "loading" or PD.State == "failed" then
+		return false
+	end
+	local live = false
+	pcall(function()
+		live = RunService:IsRunning() and not RunService:IsStudio() and game.GameId > 0
+	end)
+	return not live
+end
+
+function PD.ownsOriginal(id: string): boolean
+	if game_.Profile.Owned[id] == true then
+		return true
+	end
+	if id == "andy" then
+		return game_.AndyUnlocked == true
+	end
+	local need = Levels.SingerUnlockStage[id]
+	return need ~= nil and game_.UnlockedStage >= need
+end
+
+function PD.campaignCleared(campaign: string): boolean
+	local found = false
+	for i, st in Levels.Stages do
+		if st.Campaign == campaign then
+			found = true
+			if game_.Cleared[i] ~= true then
+				return false
+			end
+		end
+	end
+	return found
+end
+
+function PD.earnedBadges(): { [string]: boolean }
+	local earned = {
+		TutorialComplete = PD.campaignCleared("playtest"),
+		CarolActI = PD.campaignCleared("carol_act1"),
+		CarolActII = PD.campaignCleared("carol_act2"),
+		ThreeStarChorister = false,
+		FiveStarChorister = false,
+		AllOriginalChoristers = #Config.OriginalChoristers > 0,
+	}
+	for _, c in Gacha.Characters do
+		if PD.ownsOriginal(c.Id) then
+			local rarity = Gacha.RarityOf(c.Id)
+			if rarity and rarity.Stars == 3 then
+				earned.ThreeStarChorister = true
+			elseif rarity and rarity.Stars == 5 then
+				earned.FiveStarChorister = true
+			end
+		end
+	end
+	for _, id in Config.OriginalChoristers do
+		if not PD.ownsOriginal(id) then
+			earned.AllOriginalChoristers = false
+			break
+		end
+	end
+	return earned
+end
+
+function PD.validBadge(badge: any): boolean
+	return typeof(badge) == "table" and Config.IsValidRobloxId(badge.Id)
+end
+
+function PD.awardEarnedBadges(userId: number, earned: { [string]: boolean })
+	if typeof(userId) ~= "number" or userId <= 0 then
+		return
+	end
+	local service: any = nil
+	for name, badge in Config.Badges do
+		if PD.validBadge(badge) and earned[name] == true then
+			local badgeId = badge.Id
+			local key = tostring(userId) .. ":" .. tostring(badgeId)
+			if not PD.BadgeCache[key] and not PD.BadgePending[key] then
+				PD.BadgePending[key] = true
+				local ok, err = pcall(function()
+					if service == nil then
+						service = game:GetService("BadgeService")
+					end
+					local checkOk, hasBadge = pcall(function()
+						return service:UserHasBadgeAsync(userId, badgeId)
+					end)
+					if not checkOk then
+						error(hasBadge)
+					end
+					if hasBadge then
+						PD.BadgeCache[key] = true
+						return
+					end
+					local awarded = service:AwardBadge(userId, badgeId)
+					if awarded == true then
+						PD.BadgeCache[key] = true
+					end
+				end)
+				PD.BadgePending[key] = nil
+				if not ok then
+					warn("Parting Notes: could not award badge " .. tostring(name) .. ": " .. tostring(err))
+				end
+			end
+		end
+	end
+end
+
+function PD.checkBadges()
+	local userId = PD.BadgeUserId
+	if typeof(userId) ~= "number" or userId <= 0 or PD.State == "loading" then
+		return
+	end
+	local enabled = false
+	for _, badge in Config.Badges do
+		if PD.validBadge(badge) then
+			enabled = true
+			break
+		end
+	end
+	if not enabled then
+		return
+	end
+	local ok, earned = pcall(PD.earnedBadges)
+	if not ok then
+		warn("Parting Notes: could not check badges: " .. tostring(earned))
+		return
+	end
+	task.spawn(function()
+		PD.awardEarnedBadges(userId, earned)
+	end)
 end
 
 pcall(function()

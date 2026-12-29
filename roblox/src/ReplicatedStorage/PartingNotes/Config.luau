@@ -875,9 +875,9 @@ Config.SPLASH_IMAGE_ID = ""
 
 -- Audition Ticket bundles sold for Robux through Developer Products.
 -- ProductId is 0 until the product exists: create each Developer Product on
--- Creator Hub (Experiences > Parting Notes > Monetization > Developer Products),
+-- Creator Hub (Creations > Parting Notes > Monetization > Developer Products),
 -- then paste its numeric ID into ProductId below. While ProductId is 0 the shop
--- shows a friendly notice instead of a purchase prompt.
+-- shows Coming soon and the server ignores purchase requests.
 Config.TicketProducts = {
 	{ Id = "tickets_small", Name = "Pocket of Tickets", Tickets = 150, Robux = 49, ProductId = 0 },
 	{ Id = "tickets_medium", Name = "Satchel of Tickets", Tickets = 500, Robux = 149, ProductId = 0 },
@@ -886,6 +886,39 @@ Config.TicketProducts = {
 }
 
 Config.TICKETS_NOT_LINKED = "Robux packs are not linked to Developer Product IDs yet. Set ProductId in Config.luau after creating them in Creator Hub."
+
+-- Badge IDs: Creator Hub > Creations > Parting Notes > Engagement > Badges.
+-- Paste each numeric badge ID below. A value of 0 disables that badge.
+Config.Badges = {
+	TutorialComplete = { Id = 0, Name = "Tutorial Complete", Description = "Complete all 5 Tutorial stages." },
+	CarolActI = { Id = 0, Name = "A Christmas Carol: Act I", Description = "Complete every movement in Christmas Carol Act I." },
+	CarolActII = { Id = 0, Name = "A Christmas Carol: Act II", Description = "Complete every movement in Christmas Carol Act II." },
+	ThreeStarChorister = { Id = 0, Name = "3-Star Chorister", Description = "Own a 3-star Principal chorister." },
+	FiveStarChorister = { Id = 0, Name = "5-Star Chorister", Description = "Own a 5-star Maestro chorister." },
+	AllOriginalChoristers = { Id = 0, Name = "Full Original Choir", Description = "Own all 40 original choristers." },
+}
+
+-- Three-star choristers are Principals; five-star choristers are Maestros.
+Config.BadgeStarRarities = {
+	[3] = "principal",
+	[5] = "maestro",
+}
+
+-- Fixed list of the original 40 choristers for AllOriginalChoristers.
+Config.OriginalChoristers = {
+	"soprano", "alto", "tenor", "bass", "baritone",
+	"countertenor", "accompanist", "andy", "primadonna", "mezzo",
+	"frosh", "scholar", "boysoprano", "pageturner", "librarian",
+	"balladeer", "madrigal", "sectionleader", "scat", "clarinetist",
+	"flutist", "lyrictenor", "beatboxer", "falsettist", "gospel",
+	"barbershop", "cellist", "violinist", "trumpeter", "stagemanager",
+	"profundo", "cantor", "organist", "harpsichordist", "harpist",
+	"hornist", "timpanist", "concertmaster", "choirmaster", "grandorganist",
+}
+
+function Config.IsValidRobloxId(id: any): boolean
+	return typeof(id) == "number" and id > 0 and id < math.huge and id == math.floor(id)
+end
 
 function Config.TicketPackById(packId: string): any
 	for _, pack in Config.TicketProducts do
@@ -896,8 +929,8 @@ function Config.TicketPackById(packId: string): any
 	return nil
 end
 
-function Config.TicketPackByProductId(productId: number): any
-	if productId <= 0 then
+function Config.TicketPackByProductId(productId: any): any
+	if not Config.IsValidRobloxId(productId) then
 		return nil
 	end
 	for _, pack in Config.TicketProducts do
