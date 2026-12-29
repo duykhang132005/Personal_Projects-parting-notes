@@ -890,11 +890,11 @@ Config.TICKETS_NOT_LINKED = "Robux packs are not linked to Developer Product IDs
 -- Badge IDs: Creator Hub > Creations > Parting Notes > Engagement > Badges.
 -- Paste each numeric badge ID below. A value of 0 disables that badge.
 Config.Badges = {
-	TutorialComplete = { Id = 0, Name = "Tutorial Complete", Description = "Complete all 5 Tutorial stages." },
-	CarolActI = { Id = 0, Name = "A Christmas Carol: Act I", Description = "Complete every movement in Christmas Carol Act I." },
-	CarolActII = { Id = 0, Name = "A Christmas Carol: Act II", Description = "Complete every movement in Christmas Carol Act II." },
-	ChoristerLevel3 = { Id = 0, Name = "Level 3 Chorister", Description = "Raise any chorister to level 3 or higher." },
-	ChoristerLevel5 = { Id = 0, Name = "Level 5 Chorister", Description = "Raise any chorister to the maximum level, 5." },
+	TutorialComplete = { Id = 735926942782285, Name = "Tutorial Complete", Description = "Complete all 5 Tutorial stages." },
+	CarolActI = { Id = 2120495476456090, Name = "A Christmas Carol: Act I", Description = "Complete every movement in Christmas Carol Act I." },
+	CarolActII = { Id = 2447381681079037, Name = "A Christmas Carol: Act II", Description = "Complete every movement in Christmas Carol Act II." },
+	ChoristerLevel3 = { Id = 3843793315590260, Name = "Level 3 Chorister", Description = "Raise any chorister to level 3 or higher." },
+	ChoristerLevel5 = { Id = 4208792876257189, Name = "Level 5 Chorister", Description = "Raise any chorister to the maximum level, 5." },
 	AllOriginalChoristers = { Id = 0, Name = "Full Original Choir", Description = "Own all 40 original choristers." },
 }
 
