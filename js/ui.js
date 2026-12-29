@@ -1,7 +1,7 @@
 /* Parting Notes: HUD + shop + adventure map + dictionary */
 (function (global) {
   function showScreen(name) {
-    ['title', 'adventure', 'play', 'congrats', 'transition', 'dictionary'].forEach((id) => {
+    ['title', 'adventure', 'roster', 'play', 'congrats', 'transition', 'dictionary'].forEach((id) => {
       const el = document.getElementById('screen-' + id);
       if (el) el.hidden = id !== name;
     });
@@ -139,13 +139,84 @@
     }
   }
 
+  let shopLoadoutKey = '';
+  function populateShop() {
+    if (!global.PNRoster) return;
+    const buttons = Array.from(document.querySelectorAll('.shop .shop-btn'));
+    const ids = PNRoster.loadout();
+    const key = ids.join('|');
+    if (key === shopLoadoutKey) return;
+    shopLoadoutKey = key;
+    buttons.forEach((btn, i) => {
+      const id = ids[i];
+      const def = id && PNTowers.DEFS[id];
+      btn.hidden = !def;
+      if (!def) {
+        btn.removeAttribute('data-tower');
+        return;
+      }
+      btn.setAttribute('data-tower', id);
+      btn.title = def.name + ' · ' + (def.rarity || 'Ensemble') + ' · ' + def.cost + 'g';
+      setText(btn.querySelector('.shop-name'), def.name);
+      setText(btn.querySelector('.shop-role'), def.kind || 'Singer');
+      const cost = btn.querySelector('[data-cost]');
+      if (cost) {
+        setAttr(cost, 'data-cost', String(def.cost));
+        setText(cost, def.cost + 'g');
+      }
+      const icon = btn.querySelector('[data-icon]');
+      if (icon) icon.setAttribute('data-icon', id);
+    });
+    iconsPainted = false;
+  }
+
+  let rosterSlot = 0;
+  function selectRosterSlot(slot) {
+    if (Number.isInteger(slot) && slot >= 0 && slot < 5) rosterSlot = slot;
+    renderRoster();
+  }
+  function getRosterSlot() { return rosterSlot; }
+  function renderRoster(message) {
+    if (!global.PNRoster) return;
+    const tickets = document.getElementById('roster-tickets');
+    const note = document.getElementById('roster-message');
+    const slots = document.getElementById('roster-loadout');
+    const catalog = document.getElementById('roster-catalog');
+    if (tickets) setText(tickets, PNRoster.profile.tickets + ' audition tickets');
+    if (note && message) setText(note, message);
+    const loadout = PNRoster.loadout();
+    if (slots) {
+      slots.innerHTML = loadout.map((id, i) => {
+        const def = id && PNRoster.character(id);
+        const rank = id ? PNRoster.rank(id) : 0;
+        return '<button type="button" class="roster-slot' + (i === rosterSlot ? ' active' : '') + '" data-roster-slot="' + i + '" aria-pressed="' + (i === rosterSlot ? 'true' : 'false') + '">' +
+          '<span class="roster-slot-number">Slot ' + (i + 1) + '</span><strong>' + escapeHtml(def ? def.name : 'Empty') + '</strong>' +
+          (def ? '<span>' + escapeHtml(def.rarity) + ' · Rank ' + rank + '</span>' : '<span>Choose an owned singer</span>') + '</button>';
+      }).join('');
+    }
+    if (catalog) {
+      catalog.innerHTML = PNRoster.CHARACTERS.map((c) => {
+        const owned = !!PNRoster.profile.owned[c.id];
+        const rank = PNRoster.rank(c.id);
+        const dupes = PNRoster.profile.duplicates[c.id] || 0;
+        const need = [0, 5, 10, 15, 20][rank] || 0;
+        return '<button type="button" class="roster-card rarity-' + c.rarity + (owned ? ' owned' : ' locked') + '" data-roster-singer="' + c.id + '"' + (owned ? '' : ' disabled') + '>' +
+          '<span class="roster-rarity">' + escapeHtml(c.rarity) + '</span><strong>' + escapeHtml(c.name) + '</strong>' +
+          '<span>' + (owned ? 'Rank ' + rank + (rank < 5 ? ' · ' + dupes + '/' + need + ' dupes' : ' · Max rank') : 'Not recruited') + '</span>' +
+          '<span class="roster-card-cost">' + c.cost + 'g · ' + c.damage + ' damage</span></button>';
+      }).join('');
+    }
+  }
+
   function syncShop(state) {
+    populateShop();
     paintShopIcons();
     document.querySelectorAll('[data-tower]').forEach((btn) => {
       const id = btn.getAttribute('data-tower');
       const def = PNTowers.DEFS[id];
+      const owned = !global.PNRoster || !!PNRoster.profile.owned[id];
       const unlocked =
-        !def || !def.unlockId ||
+        !def || !def.unlockId || owned ||
         (PNLevels.isTowerUnlocked ? PNLevels.isTowerUnlocked(id) : true);
       if (id === 'andy' || def && def.unlockId) {
         setHidden(btn, !unlocked);
@@ -153,7 +224,7 @@
       }
       btn.classList.toggle('active', state.selectedType === id);
       setAttr(btn, 'aria-pressed', state.selectedType === id ? 'true' : 'false');
-      setDisabled(btn, !def || !unlocked);
+      setDisabled(btn, !def || !unlocked || !owned);
       const cost = btn.querySelector('[data-cost]');
       if (cost && def) {
         setAttr(cost, 'data-cost', String(def.cost));
@@ -615,6 +686,7 @@
         if (!def) return '';
         const unlocked =
           !def.unlockId ||
+          (global.PNRoster && PNRoster.profile.owned[id]) ||
           (PNLevels.isTowerUnlocked ? PNLevels.isTowerUnlocked(id) : false);
         if (!unlocked) {
           return (
@@ -649,11 +721,11 @@
           def.name +
           '</h3>' +
           '<p class="dict-role">' +
-          (SINGER_ROLES[id] || '') +
+          (SINGER_ROLES[id] || def.kind || '') +
           '</p>' +
           '<p class="dict-cost">' +
           def.cost +
-          'g</p>' +
+          'g · ' + (def.rarity || 'Ensemble') + '</p>' +
           '</div></div>' +
           skillPathsHtml(id) +
           '</article>'
@@ -822,6 +894,10 @@
     selectNextUnclearedPage,
     jumpToNextUncleared,
     renderDictionary,
+    renderRoster,
+    selectRosterSlot,
+    getRosterSlot,
+    populateShop,
     setDictionaryTab,
     paintDictionaryIcons,
     MAP_PAGES,

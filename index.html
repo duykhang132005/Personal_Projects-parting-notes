@@ -12,6 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <title>Parting Notes</title>
   <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/roster.css" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
 </head>
@@ -98,6 +99,7 @@
         <div class="adv-header-bar">
           <button type="button" class="ctrl-btn" id="btn-adv-back">← Title</button>
           <h2>Adventure</h2>
+          <button type="button" class="ctrl-btn" id="btn-adv-roster">Roster &amp; Auditions</button>
           <button type="button" class="ctrl-btn" id="btn-adv-dictionary">Dictionary</button>
         </div>
         <p class="adv-sub">Approach the hall from outside in. Clear a stage to unlock the next.</p>
@@ -118,6 +120,27 @@
         </div>
         <button type="button" class="map-nav" id="btn-map-next" aria-label="Next pages">›</button>
       </div>
+    </section>
+
+    <section id="screen-roster" class="screen screen-roster" hidden>
+      <header class="roster-header">
+        <button type="button" class="ctrl-btn" id="btn-roster-back">← Adventure</button>
+        <h2>Roster &amp; Auditions</h2>
+        <p class="roster-tickets" id="roster-tickets" aria-live="polite"></p>
+        <div class="roster-auditions">
+          <button type="button" class="ctrl-btn" id="btn-audition-one">Audition ×1 · 100 tickets</button>
+          <button type="button" class="ctrl-btn" id="btn-audition-five">Audition ×5 · 450 tickets</button>
+        </div>
+        <p class="roster-message" id="roster-message" role="status">Clear stages to earn tickets. Select a slot, then an owned singer to equip.</p>
+      </header>
+      <section class="roster-loadout-wrap" aria-label="Equipped singers">
+        <h3>Equipped singers · choose a slot to edit</h3>
+        <div id="roster-loadout" class="roster-loadout"></div>
+      </section>
+      <section class="roster-catalog-wrap" aria-label="Singer collection">
+        <h3>Choir collection</h3>
+        <div id="roster-catalog" class="roster-catalog"></div>
+      </section>
     </section>
 
     <!-- Dictionary / Codex -->
@@ -418,6 +441,7 @@
 
   </div>
 
+  <script src="js/roster.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/levels.js"></script>
   <script src="js/map.js"></script>

@@ -299,6 +299,67 @@
     bass: drawBass,
   };
 
+  function drawRosterPortrait(ctx, typeId, cx, cy, scale, selected) {
+    const singer = global.PNRoster && PNRoster.character(typeId);
+    if (!singer) return false;
+    const colors = {
+      ensemble: { coat: '#8b6340', dark: '#4d3827', hair: '#38261e' },
+      soloist: { coat: '#456b99', dark: '#263c59', hair: '#2c2524' },
+      principal: { coat: '#79558f', dark: '#443052', hair: '#332528' },
+      maestro: { coat: '#a27c2f', dark: '#5e471c', hair: '#35291e' },
+    }[singer.rarity] || { coat: '#7a1424', dark: '#48101a', hair: '#30231d' };
+    const style = Array.from(typeId).reduce((n, c) => n + c.charCodeAt(0), 0) % 3;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#e2bb91';
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 11, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = colors.hair;
+    ctx.beginPath();
+    ctx.ellipse(style === 1 ? -2 : 0, -22, style === 2 ? 14 : 12, 8, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+    if (style === 1) {
+      ctx.beginPath();
+      ctx.ellipse(-11, -11, 4, 10, 0.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = colors.dark;
+    ctx.beginPath();
+    ctx.moveTo(-20, 27);
+    ctx.lineTo(-16, 3);
+    ctx.quadraticCurveTo(0, -5, 16, 3);
+    ctx.lineTo(20, 27);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = colors.coat;
+    ctx.beginPath();
+    ctx.moveTo(-15, 27);
+    ctx.lineTo(-12, 4);
+    ctx.quadraticCurveTo(0, -1, 12, 4);
+    ctx.lineTo(15, 27);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#e8c547';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(0, 24);
+    ctx.stroke();
+    ctx.fillStyle = '#f3efe4';
+    roundRect(ctx, style === 2 ? 10 : -19, 7, 10, 14, 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(243,239,228,0.85)';
+    ctx.lineWidth = 2;
+    if (selected) {
+      roundRect(ctx, -23, -35, 46, 70, 10);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return true;
+  }
+
   function drawPart(ctx, typeId, cx, cy, selected, scaleOpt) {
     const scale = scaleOpt || 1;
     // Choir Andy shop/dict portrait, smaller than boss sprite.
@@ -317,7 +378,10 @@
       return;
     }
     const fn = PART_DRAW[typeId];
-    if (!fn) return;
+    if (!fn) {
+      drawRosterPortrait(ctx, typeId, cx, cy, scale, selected);
+      return;
+    }
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(scale, scale);
@@ -339,10 +403,17 @@
     bass: { main: '#22222a', dark: '#101014', mark: INDIGO, trim: GOLD },
     andy: { main: '#1a1a1e', dark: '#0a0a0c', mark: '#e8c547', trim: '#e8c547' },
   };
+  const RARITY_FIELD_COLORS = {
+    ensemble: { main: '#9a7652', dark: '#57402d', mark: '#e8c547', trim: '#e8c547' },
+    soloist: { main: '#537fbd', dark: '#2e496d', mark: '#e8c547', trim: '#e8c547' },
+    principal: { main: '#9a69bd', dark: '#553a6a', mark: '#e8c547', trim: '#e8c547' },
+    maestro: { main: '#c29a3d', dark: '#6f571f', mark: '#f3efe4', trim: '#f3efe4' },
+  };
 
   /** Compact abstract token for the playfield (shop keeps full portraits). */
   function drawPartField(ctx, typeId, cx, cy, selected) {
-    const cols = PART_COLORS[typeId] || PART_COLORS.soprano;
+    const singer = global.PNRoster && PNRoster.character(typeId);
+    const cols = PART_COLORS[typeId] || (singer && RARITY_FIELD_COLORS[singer.rarity]) || PART_COLORS.soprano;
     const letter = (typeId || '?')[0].toUpperCase();
 
     ctx.save();

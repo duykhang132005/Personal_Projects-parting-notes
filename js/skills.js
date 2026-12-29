@@ -111,10 +111,13 @@
     }
     if (b.jazzCapBonus !== a.jazzCapBonus) out.push('+' + (b.jazzCapBonus - a.jazzCapBonus) + ' Jazz hit cap in aura');
     if (b.folkAssist !== a.folkAssist) out.push('+' + (b.folkAssist - a.folkAssist) + ' toward the Folk threshold in aura');
-    if (b.goldPerKill !== a.goldPerKill) out.push('+' + b.goldPerKill + ' gold per kill per Alto (was +' + a.goldPerKill + ')');
+    if (b.goldPerKill !== a.goldPerKill) out.push('+' + b.goldPerKill + ' gold per kill (was +' + a.goldPerKill + ')');
+    if (b.trill !== a.trill) out.push(b.trill + ' notes per trill');
     if (b.hitSlowDuration !== a.hitSlowDuration || b.hitSlowMult !== a.hitSlowMult) {
       out.push('hits slow notes to ' + pct(b.hitSlowMult) + ' speed for ' + secs(b.hitSlowDuration));
     }
+    if (b.stunDuration !== a.stunDuration) out.push('stuns notes for ' + secs(b.stunDuration));
+    if (b.knockbackFolk !== a.knockbackFolk) out.push('knocks Folk notes back ' + b.knockbackFolk);
     if (b.splashSlowDuration !== a.splashSlowDuration || b.splashSlowMult !== a.splashSlowMult) {
       out.push('splash slows notes to ' + pct(b.splashSlowMult) + ' speed for ' + secs(b.splashSlowDuration));
     }
@@ -146,15 +149,21 @@
     const plain = new Set(nums.map(label));
     const withOther = diffLines(at(tier, 1), at(tier + 1, 1), T.CRESCENDO).filter((l) => !plain.has(label(l)));
     withOther.forEach((l) => nums.push('with ' + names[other][0] + ': ' + l));
+    const pathLabels = T.PATH_LABELS[type] || { range: 'Range', damage: 'Damage' };
+    const costTower = {
+      type: type,
+      upgRange: path === 'range' ? tier : 0,
+      upgDamage: path === 'damage' ? tier : 0,
+    };
     const crossNote = tier + 1 > T.UPGRADE_CROSS_CAP
-      ? 'Needs the ' + T.PATH_LABELS[type][other] + ' path at tier ' + T.UPGRADE_CROSS_CAP + ' or lower.'
+      ? 'Needs the ' + pathLabels[other] + ' path at tier ' + T.UPGRADE_CROSS_CAP + ' or lower.'
       : '';
     return {
       type: type,
       path: path,
       tier: tier + 1,
       name: names[path][tier],
-      cost: T.UPGRADE_COSTS[path][tier],
+      cost: T.nextUpgradeCost(costTower, path),
       what: (WHAT[type] && WHAT[type][path] && WHAT[type][path][tier]) || '',
       nums: nums,
       note: crossNote,
@@ -172,6 +181,7 @@
       'Shot delay ' + secs(s.fireRate),
     ];
     if (s.splash) out.push('Splash ' + s.splash);
+    if (s.trill) out.push(s.trill + ' notes per trill');
     if (s.auraRange) out.push('Aura ' + s.auraRange + ', +' + pct(s.auraDamageBonus) + ' damage');
     if (s.goldPerKill) out.push('+' + s.goldPerKill + ' gold per kill');
     if (s.cueRadius) out.push('Cue ' + s.cueRadius + ' radius, ' + secs(s.cueStunDuration) + ' freeze');

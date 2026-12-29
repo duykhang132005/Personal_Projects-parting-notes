@@ -82,8 +82,46 @@
     },
   };
 
+  const rarityColors = {
+    ensemble: '#a78962',
+    soloist: '#537fbd',
+    principal: '#9a69bd',
+    maestro: '#c29a3d',
+  };
+  if (global.PNRoster) {
+    global.PNRoster.CHARACTERS.forEach((singer) => {
+      if (DEFS[singer.id]) {
+        DEFS[singer.id].rarity = singer.rarity;
+        return;
+      }
+      DEFS[singer.id] = {
+        id: singer.id,
+        name: singer.name,
+        cost: singer.cost,
+        range: singer.range,
+        fireRate: singer.fireRate,
+        damage: singer.damage,
+        color: rarityColors[singer.rarity],
+        projectileSpeed: singer.projectileSpeed,
+        kind: singer.archetype,
+        defaultTarget: singer.defaultTarget,
+        rarity: singer.rarity,
+        trill: singer.trill,
+        splash: singer.splash,
+        auraRange: singer.auraRange,
+        auraDamageBonus: singer.auraDamageBonus,
+        auraFireRateBonus: singer.auraFireRateBonus,
+        goldPerKill: singer.goldPerKill,
+        rosterUpgrades: singer.upgrades,
+        rosterFx: singer.fx,
+      };
+    });
+  }
+
   const ORDER = ['soprano', 'alto', 'tenor', 'bass'];
-  const ORDER_ALL = [...ORDER, 'andy'];
+  const ORDER_ALL = global.PNRoster
+    ? global.PNRoster.CHARACTERS.map((singer) => singer.id)
+    : [...ORDER, 'andy'];
   const SHOP_ORDER = ORDER_ALL;
 
   // Crosspath rule (classic 2-path feel): each path max 3 tiers; after any upgrade
@@ -133,6 +171,19 @@
     bass: { range: 'Tempo', damage: 'Weight' },
     andy: { range: 'Cue', damage: 'Baton' },
   };
+  if (global.PNRoster) {
+    global.PNRoster.CHARACTERS.forEach((singer) => {
+      if (UPGRADE_NAMES_BY_VOICE[singer.id]) return;
+      UPGRADE_NAMES_BY_VOICE[singer.id] = {
+        range: singer.upgrades[0],
+        damage: singer.upgrades[1],
+      };
+      PATH_LABELS[singer.id] = {
+        range: singer.pathLabels[0],
+        damage: singer.pathLabels[1],
+      };
+    });
+  }
 
   function cellKey(c, r) {
     return c + ',' + r;
@@ -154,6 +205,7 @@
       color: def.color,
       cost: def.cost,
       cooldown: 0,
+      rankMultiplier: global.PNRoster ? 1 + (global.PNRoster.rank(typeId) - 1) * 0.05 : 1,
       chainJumps: def.chainJumps || 0,
       chainRange: def.chainRange || 0,
       chainDamageScale: def.chainDamageScale || 0.7,
@@ -185,6 +237,7 @@
       fireRate: def.fireRate,
       damage: def.damage,
       splash: def.splash || 0,
+      trill: def.trill || 0,
       chainJumps: def.chainJumps || 0,
       chainRange: def.chainRange || 0,
       chainDamageScale: def.chainDamageScale || 0.7,
@@ -194,18 +247,20 @@
       auraFireRateBonus: 0,
       jazzCapBonus: 0,
       folkAssist: 0,
-      goldPerKill: def.id === 'alto' ? 1 : 0,
+      goldPerKill: def.goldPerKill == null ? (def.id === 'alto' ? 1 : 0) : def.goldPerKill,
       projectileSpeed: def.projectileSpeed || 320,
       hitSlowDuration: 0,
       hitSlowMult: 1,
       splashSlowDuration: 0,
       splashSlowMult: 1,
+      stunDuration: 0,
       clusterMin: 0,
       clusterMult: 1,
       crescendo: false,
       heavyBonusMult: 1,
       cueRadius: def.cueRadius || 0,
       cueStunDuration: def.cueStunDuration || 0,
+      knockbackFolk: 0,
     };
 
     const type = def.id;
@@ -354,6 +409,41 @@
       }
     }
 
+    if (def.rosterFx) {
+      const applyFx = (fx) => {
+        if (!fx) return;
+        if (fx.range) s.range += fx.range;
+        if (fx.damage) s.damage += fx.damage;
+        if (fx.fireRateMult) s.fireRate *= fx.fireRateMult;
+        if (fx.splash) s.splash += fx.splash;
+        if (fx.splashMax) s.splash = Math.max(s.splash, fx.splashMax);
+        if (fx.trill) s.trill += fx.trill;
+        if (fx.trillSet) s.trill = fx.trillSet;
+        if (fx.chainJumps) {
+          s.chainJumps = Math.max(s.chainJumps, fx.chainJumps);
+          s.chainRange = Math.max(s.chainRange, fx.chainRange || 100);
+        }
+        if (fx.auraRange) s.auraRange += fx.auraRange;
+        if (fx.auraDamageBonus) s.auraDamageBonus += fx.auraDamageBonus;
+        if (fx.auraFireRateBonus) s.auraFireRateBonus += fx.auraFireRateBonus;
+        if (fx.auraFireRateBonusSet) s.auraFireRateBonus = fx.auraFireRateBonusSet;
+        if (fx.goldPerKill) s.goldPerKill += fx.goldPerKill;
+        if (fx.hitSlowDuration) {
+          s.hitSlowDuration = Math.max(s.hitSlowDuration, fx.hitSlowDuration);
+          s.hitSlowMult = Math.min(s.hitSlowMult, fx.hitSlowMult || 1);
+        }
+        if (fx.splashSlowDuration) {
+          s.splashSlowDuration = Math.max(s.splashSlowDuration, fx.splashSlowDuration);
+          s.splashSlowMult = Math.min(s.splashSlowMult, fx.splashSlowMult || 1);
+        }
+        if (fx.knockbackFolk) s.knockbackFolk = Math.max(s.knockbackFolk, fx.knockbackFolk);
+        if (fx.stunDurationSet) s.stunDuration = Math.max(s.stunDuration, fx.stunDurationSet);
+      };
+      for (let i = 0; i < ur; i++) applyFx(def.rosterFx.range[i]);
+      for (let i = 0; i < ud; i++) applyFx(def.rosterFx.damage[i]);
+    }
+
+    s.damage *= tower.rankMultiplier || 1;
     return s;
   }
 
@@ -499,8 +589,9 @@
       tower.crescendoStreak = 0;
     }
 
-    projectiles.push(
-      PNProjectiles.createProjectile({
+    const burst = Math.max(1, stats.trill || 1);
+    for (let i = 0; i < burst; i++) {
+      projectiles.push(PNProjectiles.createProjectile({
         x: tower.x,
         y: tower.y,
         tx: target.x,
@@ -526,8 +617,10 @@
         crescendo: !!stats.crescendo,
         cueRadius: stats.cueRadius || 0,
         cueStunDuration: stats.cueStunDuration || 0,
-      })
-    );
+        knockbackFolk: stats.knockbackFolk || 0,
+        stunDuration: stats.stunDuration || 0,
+      }));
+    }
     tower.cooldown = stats.fireRate / (rateMult || 1);
   }
 
@@ -678,7 +771,9 @@
 
   function nextUpgradeCost(tower, path) {
     const tier = upgradeTier(tower, path);
-    const costs = UPGRADE_COSTS[path];
+    const def = tower && DEFS[tower.type];
+    const rarityCosts = def && global.PNRoster && global.PNRoster.RARITY_COSTS[def.rarity];
+    const costs = rarityCosts ? rarityCosts[path] : UPGRADE_COSTS[path];
     if (!costs || tier >= costs.length) return null;
     return costs[tier];
   }
@@ -692,6 +787,10 @@
 
   function upgradeName(tower, path, tierIndex) {
     const type = tower && (tower.type || tower.kind);
+    const rosterDef = type && DEFS[type];
+    if (rosterDef && rosterDef.rosterUpgrades && rosterDef.rosterUpgrades[path === 'range' ? 0 : 1]) {
+      return rosterDef.rosterUpgrades[path === 'range' ? 0 : 1][tierIndex];
+    }
     const byVoice = type && UPGRADE_NAMES_BY_VOICE[type];
     if (byVoice && byVoice[path] && byVoice[path][tierIndex]) {
       return byVoice[path][tierIndex];

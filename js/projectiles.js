@@ -25,6 +25,8 @@
       clusterMin: opts.clusterMin || 0,
       clusterMult: opts.clusterMult != null ? opts.clusterMult : 1,
       heavyBonusMult: opts.heavyBonusMult != null ? opts.heavyBonusMult : 1,
+      knockbackFolk: opts.knockbackFolk || 0,
+      stunDuration: opts.stunDuration || 0,
       crescendo: !!opts.crescendo,
       cueRadius: opts.cueRadius || 0,
       cueStunDuration: opts.cueStunDuration || 0,

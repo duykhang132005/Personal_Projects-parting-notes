@@ -345,7 +345,7 @@
     });
   }
 
-  function showLevelTransition(cleared, next) {
+  function showLevelTransition(cleared, next, ticketReward) {
     pendingNextLevelId = next ? next.id : null;
     hideEnd();
     state.screen = 'transition';
@@ -368,7 +368,10 @@
     if (title) title.textContent = 'Stage cleared';
     if (fromEl) fromEl.textContent = cleared ? cleared.name + ': done' : '';
     if (toName) toName.textContent = next ? next.name : '';
-    if (body) body.textContent = next ? (next.blurb || 'The path continues.') : '';
+    if (body) {
+      body.textContent = next ? (next.blurb || 'The path continues.') : '';
+      if (ticketReward) body.textContent += ' Earned ' + ticketReward + ' audition tickets.';
+    }
     if (cont) {
       cont.hidden = !next;
       cont.textContent = next ? 'Enter ' + next.name : 'Continue';
@@ -378,19 +381,21 @@
     focusPrimary(cont && !cont.hidden ? cont : document.getElementById('btn-transition-adventure'));
   }
 
-  function goCongrats() {
+  function goCongrats(ticketReward) {
     state.screen = 'congrats';
     state.paused = true;
     hideEnd();
-    // Closing Night victory unlocks Choir Andy for the shop.
+    // Closing Night opens Choir Andy in both the collection and the shop.
     if (PNLevels.unlockTower) PNLevels.unlockTower('andy');
+    if (window.PNRoster) PNRoster.unlock('andy');
     const body = document.querySelector('.congrats-body');
     if (body) {
       body.textContent =
         'You walked the choir from the lawn to Closing Night and held the stage ' +
         'against jazz, folk, and conductor Andy Clark. Andy joins the choir: ' +
         'hire him from the shop on your next run. The house is on its feet. ' +
-        'A Christmas Carol is now open on the next map page.';
+        'A Christmas Carol is now open on the next map page.' +
+        (ticketReward ? ' You earned ' + ticketReward + ' audition tickets.' : '');
     }
     PNUI.showScreen('congrats');
     endFocusPending = false;
@@ -605,13 +610,13 @@
     if (a) a.lose();
   }
 
-  /** Gold bonus from living Altos (Articulate raises goldPerKill). */
-  function altoGoldBonus() {
+  /** Gold bonus from living singers with a gold-per-kill effect. */
+  function singerGoldBonus() {
     let n = 0;
     for (const t of state.towers) {
-      if (!t || t.type !== 'alto') continue;
+      if (!t) continue;
       const s = PNTowers.combatStats ? PNTowers.combatStats(t) : null;
-      n += s && s.goldPerKill != null ? s.goldPerKill : 1;
+      n += s && s.goldPerKill ? s.goldPerKill : 0;
     }
     return n;
   }
@@ -660,7 +665,7 @@
     if (!hit.applied) return false;
     if (hit.killed) {
       invalidateLiving();
-      state.gold += (enemy.gold || 0) + altoGoldBonus();
+      state.gold += (enemy.gold || 0) + singerGoldBonus();
       if (a) a.kill();
     }
     return true; // damage applied
@@ -700,6 +705,26 @@
     return dmg;
   }
 
+  function knockbackFolk(enemy, distance) {
+    if (!enemy || enemy.style !== 'folk' || !map || !map.waypoints) return;
+    let remaining = distance;
+    while (remaining > 0 && enemy.wpIndex > 0) {
+      const previous = map.waypoints[enemy.wpIndex];
+      const dx = previous.x - enemy.x;
+      const dy = previous.y - enemy.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= remaining) {
+        enemy.x += dx / (d || 1) * remaining;
+        enemy.y += dy / (d || 1) * remaining;
+        return;
+      }
+      enemy.x = previous.x;
+      enemy.y = previous.y;
+      enemy.wpIndex -= 1;
+      remaining -= d;
+    }
+  }
+
   function onProjectileHit(p) {
     const hit = p.target && p.target.alive ? p.target : null;
     const splashR = p.splash || 0;
@@ -717,13 +742,21 @@
         splashDmgMult = p.clusterMult || 1.25;
       }
       for (const e of inSplash) {
-        if (applyDamage(e, hitDamageFor(p, e) * splashDmgMult, meta)) damagedCount += 1;
+        if (applyDamage(e, hitDamageFor(p, e) * splashDmgMult, meta)) {
+          damagedCount += 1;
+          knockbackFolk(e, p.knockbackFolk || 0);
+          if (p.stunDuration > 0) PNEnemies.applyStun(e, p.stunDuration);
+        }
         if (p.splashSlowDuration > 0 && PNEnemies.applySlow) {
           PNEnemies.applySlow(e, p.splashSlowDuration, p.splashSlowMult || 0.65);
         }
       }
     } else if (hit) {
-      if (applyDamage(hit, hitDamageFor(p, hit), meta)) damagedCount += 1;
+      if (applyDamage(hit, hitDamageFor(p, hit), meta)) {
+        damagedCount += 1;
+        knockbackFolk(hit, p.knockbackFolk || 0);
+        if (p.stunDuration > 0) PNEnemies.applyStun(hit, p.stunDuration);
+      }
       if (p.hitSlowDuration > 0 && PNEnemies.applySlow) {
         PNEnemies.applySlow(hit, p.hitSlowDuration, p.hitSlowMult || 0.7);
       }
@@ -869,7 +902,8 @@
     if (drag || btn.disabled || state.screen !== 'play' || state.status !== 'playing' || !map) return;
     const id = btn.getAttribute('data-tower');
     if (!PNTowers.DEFS[id]) return;
-    if (PNLevels.isTowerUnlocked && !PNLevels.isTowerUnlocked(id)) return;
+    if (PNLevels.isTowerUnlocked && !PNLevels.isTowerUnlocked(id) &&
+      !(window.PNRoster && PNRoster.profile.owned[id])) return;
     drag = {
       id,
       pointerId: ev.pointerId,
@@ -1170,6 +1204,48 @@
       if (a) a.uiClick();
       goDictionary('adventure');
     });
+    document.getElementById('btn-adv-roster')?.addEventListener('click', () => {
+      const a = audio();
+      if (a) a.uiClick();
+      state.screen = 'roster';
+      state.paused = true;
+      PNUI.showScreen('roster');
+      PNUI.renderRoster();
+      focusPrimary(document.getElementById('btn-roster-back'));
+    });
+    document.getElementById('btn-roster-back')?.addEventListener('click', () => {
+      const a = audio();
+      if (a) a.uiClick();
+      goAdventure(true);
+    });
+    document.getElementById('roster-loadout')?.addEventListener('click', (ev) => {
+      const slot = ev.target instanceof Element ? ev.target.closest('[data-roster-slot]') : null;
+      if (!slot) return;
+      PNUI.selectRosterSlot(Number(slot.getAttribute('data-roster-slot')));
+    });
+    document.getElementById('roster-catalog')?.addEventListener('click', (ev) => {
+      const card = ev.target instanceof Element ? ev.target.closest('[data-roster-singer]') : null;
+      if (!card || card.disabled) return;
+      const id = card.getAttribute('data-roster-singer');
+      if (!PNRoster.equip(PNUI.getRosterSlot(), id)) return;
+      PNUI.renderRoster(PNRoster.character(id).name + ' equipped in slot ' + (PNUI.getRosterSlot() + 1) + '.');
+      PNUI.populateShop();
+    });
+    function audition(count) {
+      const result = PNRoster.pull(count);
+      if (!result.ok) {
+        PNUI.renderRoster(result.message);
+        return;
+      }
+      const lines = result.results.map((pull) =>
+        pull.character.name + ' (' + pull.character.rarity + '): ' + pull.message +
+        (pull.pity ? ' ' + pull.pity + ' activated.' : '')
+      );
+      PNUI.renderRoster(lines.join(' '));
+      PNUI.populateShop();
+    }
+    document.getElementById('btn-audition-one')?.addEventListener('click', () => audition(1));
+    document.getElementById('btn-audition-five')?.addEventListener('click', () => audition(5));
     document.getElementById('btn-dict-back')?.addEventListener('click', () => {
       const a = audio();
       if (a) a.uiClick();
@@ -1317,7 +1393,8 @@
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-tower');
         if (!PNTowers.DEFS[id]) return;
-        if (PNLevels.isTowerUnlocked && !PNLevels.isTowerUnlocked(id)) return;
+        if (PNLevels.isTowerUnlocked && !PNLevels.isTowerUnlocked(id) &&
+          !(window.PNRoster && PNRoster.profile.owned[id])) return;
         const a = audio();
         if (a) a.uiClick();
         state.selectedType = state.selectedType === id ? null : id;
@@ -1536,7 +1613,12 @@
       state.message = currentLevel
         ? currentLevel.name + ' cleared!'
         : 'The phrase is broken.';
-      if (currentLevel) PNLevels.markCleared(currentLevel.id);
+      let ticketReward = 0;
+      if (currentLevel) {
+        PNLevels.markCleared(currentLevel.id);
+        if (window.PNRoster) ticketReward = PNRoster.addClearReward(currentLevel.id);
+      }
+      if (ticketReward) state.message += ' +' + ticketReward + ' audition tickets.';
       if (currentLevel && window.PNStats) {
         const before = PNStats.get(currentLevel.id);
         setRecordBadge(PNStats.winImprovements(before, state.lives, state.runTime));
@@ -1544,10 +1626,10 @@
       }
       // Final stage → full congratulations screen
       if (currentLevel && (currentLevel.id === 'closing' || currentLevel.index === 9)) {
-        goCongrats();
+        goCongrats(ticketReward);
       } else {
         const next = PNLevels.getNextLevel(currentLevel.id);
-        if (next) showLevelTransition(currentLevel, next);
+        if (next) showLevelTransition(currentLevel, next, ticketReward);
         else {
           if (currentLevel.act) state.message = 'God bless us, every one. A Christmas Carol is complete.';
           showEnd('Victory', state.message);
