@@ -236,13 +236,32 @@ end
 -- Ticket award for clearing a combination.
 -- isTutorial: the stage belongs to the 5-stage tutorial chapter.
 -- alreadyCleared: this exact combination is already in the profile's ClearedCombos.
+-- stageClearedBefore: the stage was cleared before, on any difficulty.
+-- The very first clear of a tutorial stage gives no stage tickets; the player gets the
+-- one-time 450-ticket gift at the end of the tutorial. Later first clears on other
+-- difficulties give the full reward for that difficulty.
 -- Returns (tickets, kind) where kind is "tutorial_first", "first_clear" or "repeat_clear".
-function Rules.ClearTicketAward(baseReward: number, isTutorial: boolean, alreadyCleared: boolean): (number, string)
+function Rules.StageClearedBefore(stageId: any, cleared: any, index: number, combos: any): boolean
+	if typeof(cleared) == "table" and (cleared[index] == true or cleared[tostring(index)] == true) then
+		return true
+	end
+	if typeof(combos) == "table" then
+		local prefix = tostring(stageId) .. "|"
+		for key, value in combos do
+			if value == true and typeof(key) == "string" and string.sub(key, 1, #prefix) == prefix then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function Rules.ClearTicketAward(baseReward: number, isTutorial: boolean, alreadyCleared: boolean, stageClearedBefore: boolean?): (number, string)
 	local base = math.max(0, math.floor(baseReward))
 	if alreadyCleared then
 		return math.floor(base * Rules.RepeatClearFraction), "repeat_clear"
 	end
-	if isTutorial then
+	if isTutorial and stageClearedBefore ~= true then
 		return 0, "tutorial_first"
 	end
 	return base, "first_clear"

@@ -97,6 +97,7 @@ local REMOTE_EVENTS = {
 	"BuyCosmetic",
 	"EquipCosmetic",
 	"SetFavoriteSinger",
+	"BadgeEarned",
 }
 for _, name in REMOTE_EVENTS do
 	local ev = Instance.new("RemoteEvent")
@@ -3401,7 +3402,8 @@ local function tickDirector(dt: number, rawDt: number)
 				end
 				local alreadyCleared = game_.Profile.ClearedCombos[comboKey] == true
 				local baseTickets = Config.MatchTicketReward(stage.MapTier or "easy", difficultyId)
-				local matchTickets, clearKind = Rules.ClearTicketAward(baseTickets, isTutorial, alreadyCleared)
+				local stageBefore = Rules.StageClearedBefore(if clearedStage then (clearedStage.Id or game_.StageIndex) else game_.StageIndex, game_.Cleared, game_.StageIndex, game_.Profile.ClearedCombos)
+				local matchTickets, clearKind = Rules.ClearTicketAward(baseTickets, isTutorial, alreadyCleared, stageBefore)
 				game_.Profile.ClearedCombos[comboKey] = true
 				game_.Profile.Tickets += matchTickets
 				game_.WaveClearTickets = matchTickets
@@ -4172,6 +4174,9 @@ RunService.Heartbeat:Connect(function(rawDt)
 	if PD.tick then
 		PD.tick()
 	end
+	if PD.retryBadges then
+		PD.retryBadges()
+	end
 end)
 
 print("Parting Notes: tutorial stages 1 to 5 (Checkpoint 2) ready.")
@@ -4596,6 +4601,13 @@ function PD.apply(saved: any)
 	if saved.AndyUnlocked == true then
 		game_.AndyUnlocked = true
 	end
+	-- A saved difficulty-specific clear also means the stage itself was cleared.
+	for idx, st in Levels.Stages do
+		if game_.Cleared[idx] ~= true and Rules.StageClearedBefore(st.Id or idx, nil, idx, profile.ClearedCombos) then
+			game_.Cleared[idx] = true
+		end
+	end
+
 	-- A save that recorded clears but lost the unlock counters still reopens those stages.
 	for idx, done in game_.Cleared do
 		if done then
@@ -4685,6 +4697,7 @@ function PD.load(player: any)
 			saved = result
 			break
 		end
+		warn("Parting Notes: could not load player data (attempt " .. tostring(attempt) .. "): " .. tostring(if ok then "unexpected saved data" else result))
 		if attempt < PD.LoadAttempts then
 			task.wait(0.2 * attempt)
 		end
@@ -4924,7 +4937,8 @@ function PD.campaignCleared(campaign: string): boolean
 	for i, st in Levels.Stages do
 		if st.Campaign == campaign then
 			found = true
-			if game_.Cleared[i] ~= true then
+			-- Each stage counts once, regardless of which difficulty cleared it.
+			if not Rules.StageClearedBefore(st.Id or i, game_.Cleared, i, game_.Profile.ClearedCombos) then
 				return false
 			end
 		end
@@ -4965,6 +4979,100 @@ function PD.validBadge(badge: any): boolean
 	return typeof(badge) == "table" and Config.IsValidRobloxId(badge.Id)
 end
 
+PD.BadgeRetryCounts = {}
+PD.BadgeRetryAt = nil
+PD.MaxBadgeRetries = 3
+
+function PD.scheduleBadgeRetry(key: string)
+	local count = PD.BadgeRetryCounts[key] or 0
+	if count >= PD.MaxBadgeRetries then
+		return
+	end
+	PD.BadgeRetryCounts[key] = count + 1
+	local at = os.clock() + 10 * (count + 1)
+	if PD.BadgeRetryAt == nil or at < PD.BadgeRetryAt then
+		PD.BadgeRetryAt = at
+	end
+end
+
+PD.BadgeInfoCache = {}
+PD.BadgeNoticeReady = {}
+PD.BadgeNoticePending = {}
+
+function PD.badgeText(value: any, fallback: any): string
+	if typeof(value) == "string" and string.match(value, "%S") then
+		return value
+	end
+	if typeof(fallback) == "string" then
+		return fallback
+	end
+	return ""
+end
+
+function PD.deliverBadgeNotice(player: any, payload: any)
+	remote("BadgeEarned"):FireClient(player, payload.Key, payload)
+end
+
+function PD.notifyBadge(userId: number, name: string, badge: any, service: any)
+	if not Players:GetPlayerByUserId(userId) then
+		return
+	end
+	local info = PD.BadgeInfoCache[badge.Id]
+	if info == nil then
+		local ok, result = pcall(function()
+			return service:GetBadgeInfoAsync(badge.Id)
+		end)
+		if ok and typeof(result) == "table" then
+			info = result
+			PD.BadgeInfoCache[badge.Id] = result
+		else
+			warn("Parting Notes: could not read badge info for " .. tostring(name) .. ": " .. tostring(if ok then "unexpected badge info" else result))
+		end
+	end
+	info = info or {}
+	local icon = info.IconImageId
+	local payload = {
+		Key = name,
+		Name = PD.badgeText(info.Name, badge.Name),
+		Description = PD.badgeText(info.Description, badge.Description),
+		IconImageId = if typeof(icon) == "number" and icon > 0 and icon < math.huge then icon else 0,
+	}
+	-- The player may have left while Roblox was fetching the badge information.
+	local player = Players:GetPlayerByUserId(userId)
+	if not player then
+		return
+	end
+	if PD.BadgeNoticeReady[player] then
+		PD.deliverBadgeNotice(player, payload)
+	else
+		-- Retroactive badges can be awarded on load before the client is listening.
+		local pending = PD.BadgeNoticePending[player]
+		if pending == nil then
+			pending = {}
+			PD.BadgeNoticePending[player] = pending
+		end
+		table.insert(pending, payload)
+	end
+end
+
+do
+	local function onBadgeNoticeReady(player: Player, action: any)
+		if action ~= "Ready" or PD.BadgeNoticeReady[player] then
+			return
+		end
+		PD.BadgeNoticeReady[player] = true
+		local pending = PD.BadgeNoticePending[player] or {}
+		PD.BadgeNoticePending[player] = nil
+		for _, payload in pending do
+			local ok, err = pcall(PD.deliverBadgeNotice, player, payload)
+			if not ok then
+				warn("Parting Notes: could not send badge notification: " .. tostring(err))
+			end
+		end
+	end
+	remote("BadgeEarned").OnServerEvent:Connect(onBadgeNoticeReady)
+end
+
 function PD.awardEarnedBadges(userId: number, earned: { [string]: boolean })
 	if typeof(userId) ~= "number" or userId <= 0 then
 		return
@@ -4976,6 +5084,7 @@ function PD.awardEarnedBadges(userId: number, earned: { [string]: boolean })
 			local key = tostring(userId) .. ":" .. tostring(badgeId)
 			if not PD.BadgeCache[key] and not PD.BadgePending[key] then
 				PD.BadgePending[key] = true
+				local failed = false
 				local ok, err = pcall(function()
 					if service == nil then
 						service = game:GetService("BadgeService")
@@ -4984,20 +5093,62 @@ function PD.awardEarnedBadges(userId: number, earned: { [string]: boolean })
 						return service:UserHasBadgeAsync(userId, badgeId)
 					end)
 					if not checkOk then
-						error(hasBadge)
+						-- Awarding is still safe to try; Roblox refuses to award a badge the player already owns.
+						warn("Parting Notes: could not check badge " .. tostring(name) .. " (" .. tostring(badgeId) .. "): " .. tostring(hasBadge) .. ". Trying to award it anyway.")
 					end
-					if hasBadge then
+					if checkOk and hasBadge then
 						PD.BadgeCache[key] = true
 						return
 					end
-					local awarded = service:AwardBadge(userId, badgeId)
+					local hasAsync, awardAsync = pcall(function()
+						return service.AwardBadgeAsync
+					end)
+					local awarded
+					if hasAsync and awardAsync ~= nil then
+						awarded = service:AwardBadgeAsync(userId, badgeId)
+					else
+						awarded = service:AwardBadge(userId, badgeId)
+					end
 					if awarded == true then
 						PD.BadgeCache[key] = true
+						local notifyOk, notifyErr = pcall(PD.notifyBadge, userId, name, badge, service)
+						if not notifyOk then
+							warn("Parting Notes: could not send badge notification for " .. tostring(name) .. ": " .. tostring(notifyErr))
+						end
+					else
+						-- The ownership lookup or a previous attempt may have failed while the player actually owns it.
+						local againOk, ownsNow = pcall(function()
+							return service:UserHasBadgeAsync(userId, badgeId)
+						end)
+						if againOk and ownsNow == true then
+							PD.BadgeCache[key] = true
+						else
+							failed = true
+							local reason = "AwardBadge returned " .. tostring(awarded)
+							local infoOk, info = pcall(function()
+								return service:GetBadgeInfoAsync(badgeId)
+							end)
+							if infoOk and typeof(info) == "table" and info.IsEnabled == false then
+								reason ..= "; the badge is disabled in Creator Hub"
+							elseif not infoOk then
+								reason ..= "; could not read badge info: " .. tostring(info)
+							end
+							if not againOk then
+								reason ..= "; ownership recheck failed: " .. tostring(ownsNow)
+							end
+							warn("Parting Notes: could not award badge " .. tostring(name) .. " (" .. tostring(badgeId) .. "): " .. reason)
+						end
 					end
 				end)
 				PD.BadgePending[key] = nil
 				if not ok then
-					warn("Parting Notes: could not award badge " .. tostring(name) .. ": " .. tostring(err))
+					failed = true
+					warn("Parting Notes: could not award badge " .. tostring(name) .. " (" .. tostring(badgeId) .. "): " .. tostring(err))
+				end
+				if failed then
+					PD.scheduleBadgeRetry(key)
+				elseif PD.BadgeCache[key] then
+					PD.BadgeRetryCounts[key] = nil
 				end
 			end
 		end
@@ -5024,13 +5175,30 @@ function PD.checkBadges()
 		warn("Parting Notes: could not check badges: " .. tostring(earned))
 		return
 	end
-	task.spawn(function()
-		PD.awardEarnedBadges(userId, earned)
+	local spawned, spawnErr = pcall(function()
+		task.spawn(function()
+			local runOk, runErr = pcall(PD.awardEarnedBadges, userId, earned)
+			if not runOk then
+				warn("Parting Notes: badge award task failed: " .. tostring(runErr))
+			end
+		end)
 	end)
+	if not spawned then
+		warn("Parting Notes: could not start badge award task: " .. tostring(spawnErr))
+	end
+end
+
+function PD.retryBadges()
+	if PD.BadgeRetryAt ~= nil and os.clock() >= PD.BadgeRetryAt then
+		PD.BadgeRetryAt = nil
+		PD.checkBadges()
+	end
 end
 
 pcall(function()
 	Players.PlayerRemoving:Connect(function(player)
+		PD.BadgeNoticeReady[player] = nil
+		PD.BadgeNoticePending[player] = nil
 		if PD.UserId ~= nil and player.UserId == PD.UserId then
 			PD.flush()
 		end

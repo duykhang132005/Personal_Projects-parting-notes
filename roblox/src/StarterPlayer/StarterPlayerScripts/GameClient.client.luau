@@ -2465,6 +2465,10 @@ local function pointerOverUi(screenPos: Vector2): boolean
 		if obj:IsA("GuiButton") or obj == topBar or obj == column then
 			return true
 		end
+		local badgeToast = AUD.BadgeToast
+		if badgeToast and badgeToast.Visible and (obj == badgeToast or obj:IsDescendantOf(badgeToast)) then
+			return true
+		end
 		if (endOverlay.Visible and obj:IsDescendantOf(endOverlay)) or (stagesOverlay.Visible and obj:IsDescendantOf(stagesOverlay)) or (andyOverlay.Visible and obj:IsDescendantOf(andyOverlay)) or (auditionsOverlay.Visible and obj:IsDescendantOf(auditionsOverlay)) then
 			return true
 		end
@@ -3027,9 +3031,12 @@ function AUD.RefreshStageRewards()
 			if not tutorialDone then
 				if i == Levels.PlaytestCount then
 					card.Reward.Visible = true
-					card.Reward.Text = "Gift +" .. tostring(Config.TUTORIAL_CLEAR_TICKET_GIFT)
+					local payout = if state and state.TutorialGiftClaimed == true then AUD.StageTicketPayout(i, selectedDifficulty) else Config.TUTORIAL_CLEAR_TICKET_GIFT
+					card.Reward.Text = if state and state.TutorialGiftClaimed == true then "+" .. tostring(payout) .. " Tickets" else "Gift +" .. tostring(Config.TUTORIAL_CLEAR_TICKET_GIFT)
 				else
-					card.Reward.Visible = false
+					local payout = AUD.StageTicketPayout(i, selectedDifficulty)
+					card.Reward.Visible = payout > 0
+					card.Reward.Text = "+" .. tostring(payout) .. " Tickets"
 				end
 			else
 				card.Reward.Visible = true
@@ -3058,7 +3065,8 @@ function AUD.StageTicketPayout(stageIndex: number, runDifficulty: string): numbe
 	local combos = state and state.ClearedCombos
 	local key = Rules.ClearComboKey(st.Id or stageIndex, runDifficulty, nil)
 	local already = typeof(combos) == "table" and combos[key] == true
-	local tickets = Rules.ClearTicketAward(base, isTutorial, already)
+	local before = state ~= nil and Rules.StageClearedBefore(st.Id or stageIndex, state.Cleared, stageIndex, combos)
+	local tickets = Rules.ClearTicketAward(base, isTutorial, already, before or false)
 	return tickets
 end
 
@@ -3491,6 +3499,9 @@ function refresh()
 			endBody.Text = state.StageName .. " cleared on " .. Config.Difficulty(activeDifficulty()).Name .. "! Lives left: " .. tostring(state.Lives) .. "." .. tixNote
 			if state.StageIndex == Levels.PlaytestCount and kind ~= "repeat_clear" then
 				endBody.Text = "All five playtest stages cleared! The concert hall is yours." .. (if state.AndyUnlocked then " Choir Andy is in your shop." else "")
+				if kind == "first_clear" and earnedTix > 0 then
+					endBody.Text ..= tixNote
+				end
 			elseif state.StageIndex == state.StageCount then
 				endBody.Text = "A Christmas Carol Act II Finale cleared! God bless us, every one!" .. tixNote
 			end
@@ -6620,6 +6631,9 @@ end)
 		if AUD.FitTopBars then
 			AUD.FitTopBars()
 		end
+		if AUD.LayoutBadgeToast then
+			AUD.LayoutBadgeToast()
+		end
 		local changed = lastCompact ~= nil and lastCompact ~= L.Compact
 		lastCompact = L.Compact
 		if changed and refresh then
@@ -7350,6 +7364,9 @@ local function setupFrontScreens()
 
 	local function setMode(mode: string)
 		front.Mode = mode
+		if AUD.LayoutBadgeToast then
+			AUD.LayoutBadgeToast()
+		end
 		-- External client scripts (TutorialGuide) read the front-end mode from this attribute.
 		gui:SetAttribute("FrontMode", mode)
 		splash.Visible = mode == "splash"
@@ -8656,3 +8673,278 @@ UserInputService.InputChanged:Connect(function(input)
 	end
 	AUD.SetHubHover(AUD.HubRaycast(Vector2.new(input.Position.X, input.Position.Y)))
 end)
+
+--------------------------------------------------------------------------------
+-- Badge earned notifications
+--------------------------------------------------------------------------------
+;(function()
+	-- BEGIN badge toast queue
+	local function newBadgeQueue(show: (any) -> (), hide: () -> ()): any
+		local Q: any = { Items = {}, Current = nil, Elapsed = 0, Seen = {}, Hold = 4, Fade = 0.2 }
+		function Q.next()
+			Q.Current = table.remove(Q.Items, 1)
+			Q.Elapsed = 0
+			if Q.Current then
+				show(Q.Current)
+			else
+				hide()
+			end
+		end
+		function Q.push(payload: any, ready: boolean)
+			if typeof(payload) ~= "table" or typeof(payload.Key) ~= "string" or Q.Seen[payload.Key] then
+				return false
+			end
+			Q.Seen[payload.Key] = true
+			table.insert(Q.Items, payload)
+			if ready and Q.Current == nil then
+				Q.next()
+			end
+			return true
+		end
+		function Q.dismiss()
+			if Q.Current ~= nil then
+				Q.next()
+			end
+		end
+		function Q.step(dt: number, ready: boolean)
+			if Q.Current == nil then
+				if ready and #Q.Items > 0 then
+					Q.next()
+				end
+				return
+			end
+			Q.Elapsed += dt
+			if Q.Elapsed >= Q.Hold + Q.Fade * 2 then
+				Q.next()
+			end
+		end
+		return Q
+	end
+	-- END badge toast queue
+
+	local W, H = 460, 76
+	local toast = button({
+		Name = "BadgeEarnedToast",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 66),
+		Size = UDim2.fromOffset(W, H),
+		BackgroundColor3 = INK_PANEL,
+		BackgroundTransparency = 0,
+		AutomaticSize = Enum.AutomaticSize.None,
+		Text = "",
+		AutoButtonColor = false,
+		Active = true,
+		Visible = false,
+		ZIndex = 100,
+	}, gui)
+	AUD.BadgeToast = toast
+	corner(toast, 10)
+	local edge = stroke(toast, P.GoldLight, 2)
+	local uiScale = Instance.new("UIScale")
+	uiScale.Name = "BadgeToastScale"
+	uiScale.Parent = toast
+
+	local iconHolder = frame({
+		Name = "BadgeIconHolder",
+		Position = UDim2.fromOffset(10, 14),
+		Size = UDim2.fromOffset(48, 48),
+		BackgroundColor3 = P.Wine,
+		ZIndex = 101,
+	}, toast)
+	corner(iconHolder, 24)
+
+	-- Drawn placeholder, so it does not depend on a music glyph in the font.
+	local noteHead = frame({
+		Name = "NoteHead",
+		Position = UDim2.fromOffset(13, 28),
+		Size = UDim2.fromOffset(14, 10),
+		BackgroundColor3 = P.GoldLight,
+		ZIndex = 102,
+	}, iconHolder)
+	corner(noteHead, 5)
+	frame({
+		Name = "NoteStem",
+		Position = UDim2.fromOffset(23, 11),
+		Size = UDim2.fromOffset(4, 23),
+		BackgroundColor3 = P.GoldLight,
+		ZIndex = 102,
+	}, iconHolder)
+	frame({
+		Name = "NoteFlag",
+		Position = UDim2.fromOffset(23, 11),
+		Size = UDim2.fromOffset(12, 6),
+		BackgroundColor3 = P.GoldLight,
+		ZIndex = 102,
+	}, iconHolder)
+
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "BadgeIcon"
+	icon.Size = UDim2.fromScale(1, 1)
+	icon.BackgroundTransparency = 1
+	icon.BorderSizePixel = 0
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.ZIndex = 103
+	icon.Parent = iconHolder
+	corner(icon, 24)
+
+	local function textLine(name: string, y: number, h: number, size: number, font: typeof(Enum.Font.Gotham), color: Color3): TextLabel
+		return label({
+			Name = name,
+			Position = UDim2.fromOffset(66, y),
+			Size = UDim2.new(1, -76, 0, h),
+			Text = "",
+			TextSize = size,
+			Font = font,
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = false,
+			ClipsDescendants = true,
+			ZIndex = 101,
+		}, toast)
+	end
+	textLine("BadgeEarnedLabel", 4, 18, 14, Enum.Font.GothamBold, P.GoldLight).Text = "Badge earned"
+	local nameLabel = textLine("BadgeName", 23, 24, 18, Enum.Font.GothamBold, P.Cream)
+	local descLabel = textLine("BadgeDescription", 48, 22, 15, Enum.Font.Gotham, P.CreamSoft)
+
+	local fades: { { Object: any, Property: string, Base: number } } = {
+		{ Object = toast, Property = "BackgroundTransparency", Base = 0 },
+		{ Object = edge, Property = "Transparency", Base = 0 },
+	}
+	for _, d in toast:GetDescendants() do
+		if d:IsA("TextLabel") then
+			table.insert(fades, { Object = d, Property = "TextTransparency", Base = 0 })
+		elseif d:IsA("ImageLabel") then
+			table.insert(fades, { Object = d, Property = "ImageTransparency", Base = 0 })
+		elseif d:IsA("Frame") then
+			table.insert(fades, { Object = d, Property = "BackgroundTransparency", Base = d.BackgroundTransparency })
+		end
+	end
+
+	local targetX, targetY = 0, 66
+	local slide = 0
+	local function setPosition()
+		toast.Position = UDim2.fromOffset(targetX, targetY + slide)
+	end
+
+	AUD.LayoutBadgeToast = function()
+		local L = AUD.HudLayout
+		if not L then
+			return
+		end
+		-- Top-center of the play area, left of the shop sidebar.
+		local left = L.SafeLeft
+		local right = L.Column.X
+		local available = math.max(1, right - left - 16)
+		-- Use the same readable scale as the shop sidebar on small phones.
+		local scale = L.ColumnScale or L.Scale
+		scale = math.min(scale, available / W)
+		local width, height = W * scale, H * scale
+		local x = math.clamp(L.BoardCenter - width / 2, left + 8, math.max(left + 8, right - 8 - width))
+		local top = math.max(L.ContentTop, L.Top.Y + L.Top.H)
+		if front.Mode == "home" then
+			top = math.max(top, L.Home.Y + L.Home.H)
+		end
+		local y = top + 8
+
+		-- Stay below any temporary notice that already occupies the top of the board.
+		local s = L.Scale
+		local obstacles = {
+			{ Object = DF.HUD2 and DF.HUD2.BossBar, Y = L.ContentTop + math.floor(8 * s), H = 40 * s },
+			{ Object = toastLabel, Y = L.ContentTop + math.floor(136 * s), H = 34 * s },
+			{ Object = waveBanner, Y = L.ContentTop + math.floor(140 * s), H = 40 * s },
+		}
+		for _ = 1, #obstacles do
+			local moved = false
+			for _, o in obstacles do
+				if o.Object and o.Object.Visible and y < o.Y + o.H + 4 and y + height + 4 > o.Y then
+					y = o.Y + o.H + 6
+					moved = true
+				end
+			end
+			if not moved then
+				break
+			end
+		end
+		y = math.min(y, math.max(top + 8, L.SafeBottom - height - 8))
+		uiScale.Scale = scale
+		targetX = x + width / 2
+		targetY = y
+		setPosition()
+	end
+
+	local reduced = false
+	local function render(alpha: number)
+		for _, f in fades do
+			f.Object[f.Property] = 1 - (1 - f.Base) * alpha
+		end
+		slide = if reduced then 0 else math.floor((1 - alpha) * 8 + 0.5)
+		setPosition()
+	end
+
+	local function ready(): boolean
+		return loadingDone and not loadingGui.Enabled and AUD.HudLayout ~= nil
+	end
+
+	local queue: any = nil
+	queue = newBadgeQueue(function(payload: any)
+		nameLabel.Text = if typeof(payload.Name) == "string" then payload.Name else ""
+		local description = if typeof(payload.Description) == "string" then payload.Description else ""
+		descLabel.Text = string.gsub(description, "[%c]+", " ")
+		local id = payload.IconImageId
+		if typeof(id) == "number" and id > 0 and id < math.huge then
+			icon.Image = "rbxassetid://" .. string.format("%.0f", id)
+			icon.Visible = true
+		else
+			icon.Image = ""
+			icon.Visible = false
+		end
+		reduced = false
+		pcall(function()
+			reduced = GuiService.ReducedMotionEnabled == true
+		end)
+		AUD.LayoutBadgeToast()
+		render(if reduced then 1 else 0)
+		toast.Visible = true
+		AUD.PlaySfx("upgrade", 0.4)
+	end, function()
+		toast.Visible = false
+	end)
+
+	toast.Activated:Connect(function()
+		queue.dismiss()
+	end)
+
+
+	RunService.Heartbeat:Connect(function(dt: number)
+		local wasEmpty = queue.Current == nil
+		queue.step(dt, ready())
+		if queue.Current ~= nil then
+			if wasEmpty then
+				return
+			end
+			AUD.LayoutBadgeToast()
+			local t = queue.Elapsed
+			local alpha = 1
+			if not reduced then
+				if t < queue.Fade then
+					alpha = math.clamp(t / queue.Fade, 0, 1)
+				elseif t > queue.Fade + queue.Hold then
+					alpha = math.clamp(1 - (t - queue.Fade - queue.Hold) / queue.Fade, 0, 1)
+				end
+			end
+			render(alpha)
+		end
+	end)
+
+	task.spawn(function()
+		local event = remote("BadgeEarned")
+		event.OnClientEvent:Connect(function(key: any, payload: any)
+			if typeof(key) ~= "string" or typeof(payload) ~= "table" or payload.Key ~= key then
+				return
+			end
+			queue.push(payload, ready())
+		end)
+		event:FireServer("Ready")
+	end)
+end)()
