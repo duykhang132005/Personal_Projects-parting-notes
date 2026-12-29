@@ -6681,16 +6681,18 @@ local function setupFrontScreens()
 
 	-- Choir organization emblems on the back wall, evenly spaced beneath the spotlights.
 	local choirEmblems = {
-		{ Name = "HarvardRadcliffeCollegium", X = -18, AssetId = "rbxassetid://112088912681671" },
-		{ Name = "HarvardGleeClub", X = 0, AssetId = "rbxassetid://89039060089772" },
-		{ Name = "RadcliffeChoralSociety", X = 18, AssetId = "rbxassetid://97984556074334" },
+		{ Name = "HarvardGleeClub", X = -14.5, AssetId = "rbxassetid://89039060089772" },
+		{ Name = "HarvardRadcliffeCollegium", X = 0, AssetId = "rbxassetid://112088912681671" },
+		{ Name = "RadcliffeChoralSociety", X = 14.5, AssetId = "rbxassetid://97984556074334" },
 	}
 	for _, emblemInfo in choirEmblems do
+		local isMiddle = emblemInfo.X == 0
+		local plaqueSize = if isMiddle then Vector3.new(16, 11.5, 0.35) else Vector3.new(12, 8.5, 0.35)
 		local plaque = deco({
 			Name = emblemInfo.Name .. "Plaque",
 			-- Keep the top of each plaque below the Home screen header.
-			Size = Vector3.new(14, 10, 0.35),
-			Position = base + Vector3.new(emblemInfo.X, 16, -21.5),
+			Size = plaqueSize,
+			Position = base + Vector3.new(emblemInfo.X, if isMiddle then 16.5 else 15.5, -21.5),
 			Color = Color3.fromRGB(70, 42, 28),
 			Material = Enum.Material.Wood,
 		}, diorama)
