@@ -3403,7 +3403,7 @@ function refresh()
 
 		for mode, b in targetButtons do
 			local on = selected.Targeting == mode
-			b.BackgroundColor3 = if on then P.Crimson else CARD_BROWN
+			b.BackgroundColor3 = if on then P.GrassDeep else CARD_BROWN
 		end
 		sellButton.Text = "Sell $" .. tostring(selected.SellValue)
 
