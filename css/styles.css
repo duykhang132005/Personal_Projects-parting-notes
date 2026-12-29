@@ -1011,6 +1011,31 @@ kbd {
   padding-left: 1rem;
   padding-right: 1rem;
 }
+.title-credits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: min(100%, 34rem);
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--gold-muted);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(42, 24, 20, 0.94), rgba(26, 16, 12, 0.94));
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(243, 239, 228, 0.08);
+}
+.title-credits .title-credit {
+  max-width: none;
+  margin: 0;
+  color: var(--cream);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-shadow: none;
+  opacity: 1;
+}
+.title-credits .title-credit a {
+  color: var(--gold-light);
+  font-weight: 700;
+}
 @media (min-width: 720px) {
   .title-actions {
     grid-template-columns: repeat(3, 12rem);
@@ -1030,9 +1055,7 @@ kbd {
     padding-top: 0.6rem;
     padding-bottom: 0.55rem;
   }
-  .title-credit {
-    margin-top: 0.55rem;
-  }
+  .title-credits { margin-top: 0.45rem; }
 }
 
 .restart-card {
