@@ -263,6 +263,13 @@
         seen.add(id);
         return id;
       });
+      p.loadout = p.loadout.map((id) => {
+        if (id) return id;
+        const replacement = DATA.find(([id]) => p.owned[id] && !seen.has(id));
+        if (!replacement) return null;
+        seen.add(replacement[0]);
+        return replacement[0];
+      });
     }
     return p;
   }

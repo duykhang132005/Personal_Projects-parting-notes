@@ -300,10 +300,8 @@
       const unlocked =
         !def || !def.unlockId || owned ||
         (PNLevels.isTowerUnlocked ? PNLevels.isTowerUnlocked(id) : true);
-      if (id === 'andy' || def && def.unlockId) {
-        setHidden(btn, !unlocked);
-        btn.classList.toggle('shop-locked', !unlocked);
-      }
+      setHidden(btn, !unlocked);
+      btn.classList.toggle('shop-locked', !unlocked);
       btn.classList.toggle('active', state.selectedType === id);
       setAttr(btn, 'aria-pressed', state.selectedType === id ? 'true' : 'false');
       setDisabled(btn, !def || !unlocked || !owned);

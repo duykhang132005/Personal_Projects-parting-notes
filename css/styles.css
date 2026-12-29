@@ -2032,10 +2032,78 @@ kbd {
   border-width: 2px;
 }
 .drawer-body .target-panel { justify-content: flex-start; }
+.drawer-body .target-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+}
+.drawer-body .target-label { text-align: center; }
+.drawer-body .target-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+  gap: 0.25rem;
+}
+.drawer-body .target-modes .ctrl-btn {
+  min-width: 0;
+  width: 100%;
+  padding-inline: 0.2rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
 .drawer-body .upgrade-cols { flex-direction: column; width: 100%; gap: 0.4rem; }
 .drawer-body .upgrade-col { min-width: 0; width: 100%; }
 .drawer-body .upgrade-btn { min-width: 0; width: 100%; }
 .drawer-body .status-list { flex-direction: column; }
+
+/* Selected-singer controls share the drawer height without needing a scroll area. */
+.play-drawer.has-selection .drawer-body {
+  overflow: hidden;
+  gap: 0.2rem;
+}
+.play-drawer.has-selection .drawer-shop-head {
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+}
+.play-drawer.has-selection .drawer-round-btn {
+  flex-basis: 2.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.play-drawer.has-selection .upgrade-panel {
+  gap: 0.2rem;
+  padding: 0.25rem 0.35rem;
+}
+.play-drawer.has-selection .upgrade-heading {
+  font-size: 0.8rem;
+  line-height: 1.1;
+}
+.play-drawer.has-selection .upgrade-cols {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+}
+.play-drawer.has-selection .upgrade-col {
+  flex: 1 1 0;
+  gap: 0.1rem;
+}
+.play-drawer.has-selection .upgrade-btn {
+  padding: 0.2rem;
+}
+.play-drawer.has-selection .tower-actions {
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+}
+.play-drawer.has-selection .tower-actions .ctrl-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0.25rem;
+}
+
+@media (min-width: 721px) and (max-height: 600px) {
+  .play-drawer.has-selection .status-panel { display: none; }
+}
 
 /* Phones: the drawer becomes a bottom sheet over the lower part of the screen. */
 @media (max-width: 720px) {
@@ -2254,9 +2322,23 @@ body.is-dragging-singer * { cursor: grabbing; }
   .shop-btn { touch-action: pan-x; }
   /* The shop toggle stays above the bottom sheet; round controls are inside the sheet. */
   .play-drawer { align-items: flex-start; }
-  /* A picked singer's panel needs more room than the shop strip: both upgrade paths, targeting, then sell. */
-  .play-drawer.has-selection { max-height: min(58vh, 26rem); }
-  .play-drawer.has-selection .drawer-body { max-height: calc(min(58vh, 26rem) - 3rem); }
+  /* A picked singer's controls get a taller sheet so targeting, upgrades and sell stay visible. */
+  .play-drawer.has-selection { max-height: min(88vh, 34rem); }
+  .play-drawer.has-selection .drawer-body { max-height: calc(min(88vh, 34rem) - 3rem); }
+  .play-drawer.has-selection .drawer-round-btn {
+    flex-basis: 2rem;
+    width: 2rem;
+    height: 2rem;
+  }
+  .play-drawer.has-selection .status-panel { display: none; }
+  .play-drawer.has-selection .target-panel { gap: 0.2rem; }
+  .play-drawer.has-selection .target-modes .ctrl-btn {
+    min-height: 2rem;
+    padding-block: 0.15rem;
+  }
+  .play-drawer.has-selection .upgrade-btn { min-height: 2rem; }
+  .play-drawer.has-selection .upgrade-key { display: none; }
+  .play-drawer.has-selection .tower-actions .ctrl-btn { min-height: 2.25rem; }
   .play-drawer.is-dragging .drawer-body { opacity: 0; pointer-events: none; }
   .round-btn { width: 4.25rem; height: 4.25rem; }
 }
