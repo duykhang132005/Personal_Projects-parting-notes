@@ -2031,6 +2031,8 @@ local game_ = {
 	AndyJustUnlocked = false,
 	TutorialSeq = 0,
 	TutorialEvents = {} :: { string },
+	AudioMuted = true,
+	AudioInitialized = false,
 	Profile = Gacha.NewProfile(),
 	WaveClearSeq = 0,
 	WaveClearGold = 0,
@@ -3502,6 +3504,7 @@ local function snapshot(): { [string]: any }
 			table.insert(abilities, {
 				Id = ab.Id,
 				Name = ab.Name,
+				Summary = ab.Summary,
 				Cooldown = cd,
 				MaxCooldown = ab.Cooldown,
 				Ready = cd <= 0,
@@ -3571,6 +3574,8 @@ local function snapshot(): { [string]: any }
 		WaveClearTickets = game_.WaveClearTickets,
 		TutorialGiftTickets = game_.TutorialGiftTickets,
 		TutorialGiftClaimed = game_.Profile.TutorialGiftClaimed == true,
+		AudioMuted = game_.AudioMuted == true,
+		AudioInitialized = game_.AudioInitialized == true,
 		TutorialComplete = tutorialDone(),
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
@@ -4495,6 +4500,8 @@ function PD.serialize(): any
 		OwnedCosmetics = ownedCosmetics,
 		EquippedCosmetics = equipped,
 		FavoriteSinger = if typeof(game_.FavoriteSinger) == "string" then game_.FavoriteSinger else "soprano",
+		AudioMuted = game_.AudioMuted == true,
+		AudioInitialized = game_.AudioInitialized == true,
 		ProcessedReceipts = PD.receiptList(),
 	}
 end
@@ -4531,6 +4538,8 @@ function PD.apply(saved: any)
 	if typeof(saved) ~= "table" then
 		saved = {}
 	end
+	game_.AudioInitialized = true
+	game_.AudioMuted = saved.AudioInitialized ~= true
 	local profile = game_.Profile
 	profile.Tickets = pdNumber(saved.Tickets, profile.Tickets, 0)
 	if typeof(saved.Owned) == "table" then
@@ -4710,6 +4719,9 @@ function PD.load(player: any)
 	end
 	if saved ~= nil then
 		PD.apply(saved)
+	else
+		game_.AudioInitialized = true
+		game_.AudioMuted = true
 	end
 	PD.State = "loaded"
 	PD.Baseline = PD.fingerprint()

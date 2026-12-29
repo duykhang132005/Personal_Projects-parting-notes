@@ -2004,6 +2004,7 @@ corner(stagesClose, 8)
 --------------------------------------------------------------------------------
 
 local muted = true
+local initialAudioStateReceived = false
 AUD.Music = Config.Music
 AUD.A = Instance.new("Sound")
 AUD.A.Name = "PartingNotesBGM_A"
@@ -2018,7 +2019,7 @@ AUD.B.Parent = SoundService
 AUD.Active = AUD.A
 AUD.MusicVolume = 0.5
 AUD.MasterVolume = 1
-AUD.Settings = { Fx = true, Quality = "High" }
+AUD.Settings = { Fx = true, Quality = "High", ShowDetails = false }
 AUD.OnSettingsChanged = nil :: (() -> ())?
 AUD.FX = { SelectedId = nil, TroopDmg = {} }
 AUD.FX.FormatNumber = function(n: number): string
@@ -2754,7 +2755,7 @@ end
 local shiftHeld = false
 
 local function detailsShown(): boolean
-	return shiftHeld
+	return shiftHeld or AUD.Settings.ShowDetails == true
 end
 
 -- Boss HP bar, bottom-left BTD6-style Ability Bar, and selected-singer Passive text.
@@ -2770,9 +2771,9 @@ do
 		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		Font = Enum.Font.GothamBold,
-		TextSize = 14,
-		TextColor3 = P.GoldLight,
+		Font = Enum.Font.Gotham,
+		TextSize = 11,
+		TextColor3 = P.CreamSoft,
 		Visible = false,
 	}, panel)
 
@@ -2840,9 +2841,10 @@ do
 		}, DF.HUD2.AbilityBar)
 		corner(b, 10)
 		local edge = stroke(b, P.GoldMuted, 2)
-		local nm = label({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 22), Text = "", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd, TextSize = 13, TextColor3 = P.GoldLight, ZIndex = 9 }, b)
-		local cd = label({ Position = UDim2.fromOffset(4, 28), Size = UDim2.new(1, -8, 0, 20), Text = "Ready", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd, Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = P.Cream, ZIndex = 9 }, b)
-		local entry = { Button = b, Edge = edge, Name = nm, Cooldown = cd, Id = "" }
+		local nm = label({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -46, 0, 18), Text = "", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd, TextSize = 12, TextColor3 = P.GoldLight, ZIndex = 9 }, b)
+		local cd = label({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(38, 18), Text = "Ready", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd, Font = Enum.Font.Gotham, TextSize = 11, TextColor3 = P.Cream, ZIndex = 9 }, b)
+		local description = label({ Position = UDim2.fromOffset(4, 26), Size = UDim2.new(1, -8, 0, 24), Text = "", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = P.CreamSoft, Visible = false, ZIndex = 9 }, b)
+		local entry = { Button = b, Edge = edge, Name = nm, Cooldown = cd, Description = description, Id = "" }
 		b.Activated:Connect(function()
 			if entry.Id ~= "" then
 				remote("TriggerAbility"):FireServer(entry.Id)
@@ -2921,6 +2923,9 @@ local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string,
 			card.BackgroundTransparency = 0
 		end
 	end
+	ui.Body.Font = if detailsShown() then Enum.Font.Gotham else Enum.Font.GothamBold
+	ui.Body.TextSize = if detailsShown() then 11 else 14
+	ui.Body.TextColor3 = if detailsShown() then P.CreamSoft else P.Cream
 	card.AutomaticSize = Enum.AutomaticSize.None
 	if AUD.CompactHud then
 		local shownTier = if tier >= 3 then 3 else tier + 1
@@ -3353,17 +3358,11 @@ function refresh()
 		refreshPath(leftUi, leftCard, def, "left", selected.Left, selected.Right, state.Gold, rarityId, selected.UpgradeDiscount)
 		refreshPath(rightUi, rightCard, def, "right", selected.Right, selected.Left, state.Gold, rarityId, selected.UpgradeDiscount)
 		local passive = (Config.Passives :: any)[selected.Voice]
-		if passive and detailsShown() and AUD.CompactHud then
-			DF.HUD2.PassiveLabel.Text = passive.Name
-			DF.HUD2.PassiveLabel.Visible = true
-		elseif passive and detailsShown() then
+		if passive then
 			DF.HUD2.PassiveLabel.Text = passive.Name .. ": " .. passive.Text
 			DF.HUD2.PassiveLabel.Visible = true
-		elseif selected.RevealGhost == true and detailsShown() then
+		elseif selected.RevealGhost == true then
 			DF.HUD2.PassiveLabel.Text = if selected.Silenced then "Ghost Reveal: paused while silenced" else "Ghost Reveal: reveals Ghost notes in range"
-			if AUD.CompactHud then
-				DF.HUD2.PassiveLabel.Text = if selected.Silenced then "Ghost Reveal: paused" else "Ghost Reveal"
-			end
 			DF.HUD2.PassiveLabel.Visible = true
 		else
 			DF.HUD2.PassiveLabel.Visible = false
@@ -3405,6 +3404,8 @@ function refresh()
 		if ab then
 			slot.Id = ab.Id
 			slot.Name.Text = ab.Name
+			slot.Description.Text = if typeof(ab.Summary) == "string" then ab.Summary else ""
+			slot.Description.Visible = detailsShown()
 			slot.Edge.Color = ab.Color or P.GoldMuted
 			if ab.Ready then
 				slot.Cooldown.Text = "Ready"
@@ -6210,6 +6211,11 @@ end)
 
 remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	state = newState
+	if not initialAudioStateReceived then
+		initialAudioStateReceived = true
+		muted = newState.AudioMuted == true
+		AUD.ApplyVolumes()
+	end
 	refresh()
 end)
 
@@ -6672,6 +6678,36 @@ local function setupFrontScreens()
 	-- Floor tiles (top 0) and FloorBase (top -0.25), above OuterSurround (top -0.8).
 	deco({ Name = "DioramaFloor", Size = Vector3.new(900, 2, 900), Position = base + Vector3.new(0, -1.45, 0), CastShadow = false, Color = Color3.fromRGB(34, 20, 16), Material = Enum.Material.WoodPlanks }, diorama)
 	deco({ Name = "DioramaBackWall", Size = Vector3.new(900, 300, 2), Position = base + Vector3.new(0, 150, -60), Color = Color3.fromRGB(28, 12, 16), Material = Enum.Material.Fabric }, diorama)
+
+	-- Choir organization emblems on the back wall, evenly spaced beneath the spotlights.
+	local choirEmblems = {
+		{ Name = "HarvardRadcliffeCollegium", X = -18, AssetId = "rbxassetid://112088912681671" },
+		{ Name = "HarvardGleeClub", X = 0, AssetId = "rbxassetid://89039060089772" },
+		{ Name = "RadcliffeChoralSociety", X = 18, AssetId = "rbxassetid://97984556074334" },
+	}
+	for _, emblemInfo in choirEmblems do
+		local plaque = deco({
+			Name = emblemInfo.Name .. "Plaque",
+			Size = Vector3.new(14, 14, 0.35),
+			Position = base + Vector3.new(emblemInfo.X, 18, -21.5),
+			Color = Color3.fromRGB(70, 42, 28),
+			Material = Enum.Material.Wood,
+		}, diorama)
+		local surface = Instance.new("SurfaceGui")
+		surface.Name = emblemInfo.Name .. "Surface"
+		surface.Face = Enum.NormalId.Front
+		surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		surface.PixelsPerStud = 50
+		surface.LightInfluence = 0
+		surface.Parent = plaque
+		local image = Instance.new("ImageLabel")
+		image.Name = emblemInfo.Name
+		image.Size = UDim2.fromScale(1, 1)
+		image.BackgroundTransparency = 1
+		image.Image = emblemInfo.AssetId
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Parent = surface
+	end
 
 	-- Curved walnut and crimson riser with gold trim.
 	local walnut = Color3.fromRGB(92, 58, 30)
@@ -7753,6 +7789,19 @@ end)
 	corner(fxToggle, 18)
 	stroke(fxToggle, P.GoldMuted, 1)
 
+	rowLabel("Full Details", 106)
+	local detailsToggle = button({
+		Name = "DetailsToggle",
+		Position = UDim2.fromOffset(250, 106),
+		Size = UDim2.fromOffset(164, 36),
+		BackgroundColor3 = P.Wood,
+		Text = "Details: Off",
+		TextSize = 17,
+		ZIndex = 82,
+	}, card)
+	corner(detailsToggle, 18)
+	stroke(detailsToggle, P.GoldMuted, 1)
+
 	-- Sliders
 	local sliderRefresh: { () -> () } = {}
 	local function makeSlider(name: string, title: string, y: number, get: () -> number, set: (number) -> ())
@@ -7827,14 +7876,14 @@ end)
 		end)
 	end
 
-	makeSlider("MusicVolumeSlider", "Music Volume", 118, function()
+	makeSlider("MusicVolumeSlider", "Music Volume", 158, function()
 		return AUD.MusicVolume
 	end, function(v: number)
 		AUD.MusicVolume = v
 		AUD.ApplyVolumes()
 		AUD.RefreshHud()
 	end)
-	makeSlider("MasterVolumeSlider", "Master Volume", 170, function()
+	makeSlider("MasterVolumeSlider", "Master Volume", 210, function()
 		return AUD.MasterVolume
 	end, function(v: number)
 		AUD.MasterVolume = v
@@ -8050,6 +8099,8 @@ end)
 		local on = settings.Fx == true
 		fxToggle.Text = if on then "FX: On" else "FX: Off"
 		fxToggle.BackgroundColor3 = if on then Color3.fromRGB(46, 122, 62) else Color3.fromRGB(110, 50, 50)
+		detailsToggle.Text = if settings.ShowDetails then "Details: On" else "Details: Off"
+		detailsToggle.BackgroundColor3 = if settings.ShowDetails then Color3.fromRGB(46, 122, 62) else P.Wood
 		for id, b in qualityButtons do
 			b.BackgroundColor3 = if settings.Quality == id then P.Crimson else P.Wood
 		end
@@ -8074,6 +8125,11 @@ end)
 	fxToggle.Activated:Connect(function()
 		settings.Fx = not settings.Fx
 		applyFxSettings()
+	end)
+	detailsToggle.Activated:Connect(function()
+		settings.ShowDetails = not settings.ShowDetails
+		refreshSettingsUi()
+		refresh()
 	end)
 	for id, b in qualityButtons do
 		b.Activated:Connect(function()
