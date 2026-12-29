@@ -893,15 +893,9 @@ Config.Badges = {
 	TutorialComplete = { Id = 0, Name = "Tutorial Complete", Description = "Complete all 5 Tutorial stages." },
 	CarolActI = { Id = 0, Name = "A Christmas Carol: Act I", Description = "Complete every movement in Christmas Carol Act I." },
 	CarolActII = { Id = 0, Name = "A Christmas Carol: Act II", Description = "Complete every movement in Christmas Carol Act II." },
-	ThreeStarChorister = { Id = 0, Name = "3-Star Chorister", Description = "Own a 3-star Principal chorister." },
-	FiveStarChorister = { Id = 0, Name = "5-Star Chorister", Description = "Own a 5-star Maestro chorister." },
+	ChoristerLevel3 = { Id = 0, Name = "Level 3 Chorister", Description = "Raise any chorister to level 3 or higher." },
+	ChoristerLevel5 = { Id = 0, Name = "Level 5 Chorister", Description = "Raise any chorister to the maximum level, 5." },
 	AllOriginalChoristers = { Id = 0, Name = "Full Original Choir", Description = "Own all 40 original choristers." },
-}
-
--- Three-star choristers are Principals; five-star choristers are Maestros.
-Config.BadgeStarRarities = {
-	[3] = "principal",
-	[5] = "maestro",
 }
 
 -- Fixed list of the original 40 choristers for AllOriginalChoristers.

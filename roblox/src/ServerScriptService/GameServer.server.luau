@@ -3558,6 +3558,8 @@ local function snapshot(): { [string]: any }
 		Tickets = game_.Profile.Tickets,
 		Owned = owned,
 		Ranks = ranks,
+		Levels = table.clone(game_.Profile.Levels),
+		Duplicates = table.clone(game_.Profile.Duplicates),
 		Loadout = table.clone(game_.Profile.Loadout),
 		SinceRare = game_.Profile.SinceRare,
 		SinceEpic = game_.Profile.SinceEpic,
@@ -4446,6 +4448,9 @@ function PD.serialize(): any
 	pdCopyStringMap(game_.Profile.Owned, owned, false)
 	local ranks = {}
 	pdCopyStringMap(game_.Profile.Ranks, ranks, true)
+	Gacha.NormalizeLevels(game_.Profile)
+	local choristerLevels = table.clone(game_.Profile.Levels)
+	local choristerDuplicates = table.clone(game_.Profile.Duplicates)
 	local combos = {}
 	pdCopyStringMap(game_.Profile.ClearedCombos, combos, false)
 	local ownedCosmetics = {}
@@ -4468,6 +4473,8 @@ function PD.serialize(): any
 		Tickets = pdNumber(game_.Profile.Tickets, 0, 0),
 		Owned = owned,
 		Ranks = ranks,
+		Levels = choristerLevels,
+		Duplicates = choristerDuplicates,
 		Loadout = loadout,
 		SinceRare = pdNumber(game_.Profile.SinceRare, 0, 0),
 		SinceEpic = pdNumber(game_.Profile.SinceEpic, 0, 0),
@@ -4531,6 +4538,21 @@ function PD.apply(saved: any)
 		pdCopyStringMap(saved.Ranks, ranks, true)
 		profile.Ranks = ranks
 	end
+	-- Older saves start at level 1. Only legacy Encore Ranks recorded duplicates;
+	-- carry those recorded duplicates forward once.
+	if typeof(saved.Levels) == "table" or typeof(saved.Duplicates) == "table" then
+		profile.Levels = if typeof(saved.Levels) == "table" then saved.Levels else {}
+		profile.Duplicates = if typeof(saved.Duplicates) == "table" then saved.Duplicates else {}
+	else
+		profile.Levels = {}
+		profile.Duplicates = {}
+		for id, legacy in profile.Ranks do
+			if typeof(id) == "string" and typeof(legacy) == "number" and legacy == legacy and legacy > 0 and legacy < math.huge then
+				profile.Duplicates[id] = math.min(math.floor(legacy), Gacha.MaxRank)
+			end
+		end
+	end
+	Gacha.NormalizeLevels(profile)
 	if typeof(saved.ClearedCombos) == "table" then
 		local combos = {}
 		pdCopyStringMap(saved.ClearedCombos, combos, false)
@@ -4915,17 +4937,18 @@ function PD.earnedBadges(): { [string]: boolean }
 		TutorialComplete = PD.campaignCleared("playtest"),
 		CarolActI = PD.campaignCleared("carol_act1"),
 		CarolActII = PD.campaignCleared("carol_act2"),
-		ThreeStarChorister = false,
-		FiveStarChorister = false,
+		ChoristerLevel3 = false,
+		ChoristerLevel5 = false,
 		AllOriginalChoristers = #Config.OriginalChoristers > 0,
 	}
 	for _, c in Gacha.Characters do
 		if PD.ownsOriginal(c.Id) then
-			local rarity = Gacha.RarityOf(c.Id)
-			if rarity and rarity.Stars == 3 then
-				earned.ThreeStarChorister = true
-			elseif rarity and rarity.Stars == 5 then
-				earned.FiveStarChorister = true
+			local level = Gacha.LevelProgress(game_.Profile, c.Id)
+			if level >= 3 then
+				earned.ChoristerLevel3 = true
+			end
+			if level >= 5 then
+				earned.ChoristerLevel5 = true
 			end
 		end
 	end

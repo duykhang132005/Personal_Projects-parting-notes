@@ -911,15 +911,9 @@ Config.Badges = {
 	TutorialComplete = { Id = 0, Name = "Tutorial Complete", Description = "Complete all 5 Tutorial stages." },
 	CarolActI = { Id = 0, Name = "A Christmas Carol: Act I", Description = "Complete every movement in Christmas Carol Act I." },
 	CarolActII = { Id = 0, Name = "A Christmas Carol: Act II", Description = "Complete every movement in Christmas Carol Act II." },
-	ThreeStarChorister = { Id = 0, Name = "3-Star Chorister", Description = "Own a 3-star Principal chorister." },
-	FiveStarChorister = { Id = 0, Name = "5-Star Chorister", Description = "Own a 5-star Maestro chorister." },
+	ChoristerLevel3 = { Id = 0, Name = "Level 3 Chorister", Description = "Raise any chorister to level 3 or higher." },
+	ChoristerLevel5 = { Id = 0, Name = "Level 5 Chorister", Description = "Raise any chorister to the maximum level, 5." },
 	AllOriginalChoristers = { Id = 0, Name = "Full Original Choir", Description = "Own all 40 original choristers." },
-}
-
--- Three-star choristers are Principals; five-star choristers are Maestros.
-Config.BadgeStarRarities = {
-	[3] = "principal",
-	[5] = "maestro",
 }
 
 -- Fixed list of the original 40 choristers for AllOriginalChoristers.
@@ -1148,6 +1142,8 @@ Gacha.VictoryTickets = 100
 Gacha.DuplicateRefund = 35
 Gacha.MaxRank = 5
 Gacha.RankDamageBonus = 0.05
+-- Duplicates needed to reach each level. Level 1 is the base.
+Gacha.DuplicateCosts = { [2] = 5, [3] = 10, [4] = 15, [5] = 20 }
 Gacha.LoadoutSize = 5
 Gacha.RarePity = 5 -- every 5th pull without a Rare or better is Rare or better
 Gacha.EpicPity = 10 -- every 10th pull without an Epic or better is Epic or better
@@ -1155,10 +1151,10 @@ Gacha.UnlockAllTickets = 5000
 
 -- Rarity tiers, lowest to highest, with published odds.
 Gacha.Rarities = {
-	{ Id = "ensemble", Name = "Ensemble", Label = "Common", Stars = 1, Chance = 0.55, Color = Color3.fromRGB(150, 140, 120) },
-	{ Id = "soloist", Name = "Soloist", Label = "Rare", Stars = 2, Chance = 0.30, Color = Color3.fromRGB(70, 130, 200) },
-	{ Id = "principal", Name = "Principal", Label = "Epic", Stars = 3, Chance = 0.12, Color = Color3.fromRGB(150, 80, 200) },
-	{ Id = "maestro", Name = "Maestro", Label = "Legendary", Stars = 5, Chance = 0.03, Color = Color3.fromRGB(222, 170, 50) },
+	{ Id = "ensemble", Name = "Ensemble", Label = "Common", Chance = 0.55, Color = Color3.fromRGB(150, 140, 120) },
+	{ Id = "soloist", Name = "Soloist", Label = "Rare", Chance = 0.30, Color = Color3.fromRGB(70, 130, 200) },
+	{ Id = "principal", Name = "Principal", Label = "Epic", Chance = 0.12, Color = Color3.fromRGB(150, 80, 200) },
+	{ Id = "maestro", Name = "Maestro", Label = "Legendary", Chance = 0.03, Color = Color3.fromRGB(222, 170, 50) },
 }
 
 -- The pullable pool. Core = true marks the 5 tutorial singers.
@@ -1212,6 +1208,8 @@ export type Profile = {
 	Tickets: number,
 	Owned: { [string]: boolean },
 	Ranks: { [string]: number },
+	Levels: { [string]: number },
+	Duplicates: { [string]: number },
 	SinceRare: number,
 	SinceEpic: number,
 	Pulls: number,
@@ -1256,6 +1254,8 @@ function Gacha.NewProfile(): Profile
 		Tickets = Gacha.StartTickets,
 		Owned = {},
 		Ranks = {},
+		Levels = {},
+		Duplicates = {},
 		SinceRare = 0,
 		SinceEpic = 0,
 		Pulls = 0,
@@ -1290,6 +1290,75 @@ end
 
 -- Performs one pull without charging tickets. rng returns a number in [0, 1).
 -- Returns { Id, Rarity, New, Rank, Refund, Pity } where Pity is "rare", "epic" or nil.
+local function whole(value: any, fallback: number): number
+	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return fallback
+	end
+	return math.floor(value)
+end
+
+function Gacha.LevelProgress(profile: any, id: string): (number, number, number)
+	local levels = if typeof(profile.Levels) == "table" then profile.Levels else {}
+	local dupes = if typeof(profile.Duplicates) == "table" then profile.Duplicates else {}
+	local level = math.clamp(whole(levels[id], 1), 1, Gacha.MaxRank)
+	local count = math.max(0, whole(dupes[id], 0))
+	while level < Gacha.MaxRank and count >= Gacha.DuplicateCosts[level + 1] do
+		count -= Gacha.DuplicateCosts[level + 1]
+		level += 1
+	end
+	if level >= Gacha.MaxRank then
+		return Gacha.MaxRank, 0, 0
+	end
+	return level, count, Gacha.DuplicateCosts[level + 1]
+end
+
+function Gacha.LevelText(profile: any, id: string): (string, string)
+	local level, count, needed = Gacha.LevelProgress(profile, id)
+	if level >= Gacha.MaxRank then
+		return "Lv " .. tostring(level), "Max"
+	end
+	return "Lv " .. tostring(level), tostring(count) .. "/" .. tostring(needed) .. " dupes"
+end
+
+function Gacha.NormalizeLevels(profile: any)
+	local levels = {}
+	local duplicates = {}
+	local keys = {}
+	for _, source in { profile.Owned or {}, profile.Levels or {}, profile.Duplicates or {} } do
+		if typeof(source) == "table" then
+			for k in source do
+				if typeof(k) == "string" then
+					keys[k] = true
+				end
+			end
+		end
+	end
+	for id in keys do
+		local level, count = Gacha.LevelProgress(profile, id)
+		levels[id] = level
+		duplicates[id] = count
+	end
+	profile.Levels = levels
+	profile.Duplicates = duplicates
+end
+
+function Gacha.AddDuplicate(profile: any, id: string): (number, number)
+	Gacha.NormalizeLevels(profile)
+	local level, count, needed = Gacha.LevelProgress(profile, id)
+	if level >= Gacha.MaxRank then
+		profile.Tickets += Gacha.DuplicateRefund
+		return level, Gacha.DuplicateRefund
+	end
+	count += 1
+	if count >= needed then
+		level += 1
+		count = 0
+	end
+	profile.Levels[id] = level
+	profile.Duplicates[id] = count
+	return level, 0
+end
+
 function Gacha.PullOne(profile: Profile, rng: () -> number): any
 	local tier = rollRarity(rng())
 	local pity: string? = nil
@@ -1319,22 +1388,18 @@ function Gacha.PullOne(profile: Profile, rng: () -> number): any
 		profile.SinceEpic += 1
 	end
 
-	local result = { Id = pick.Id, Rarity = pick.Rarity, New = false, Rank = 0, Refund = 0, Pity = pity }
+	local result = { Id = pick.Id, Rarity = pick.Rarity, New = false, Rank = 1, Refund = 0, Pity = pity }
 	if not profile.Owned[pick.Id] then
 		profile.Owned[pick.Id] = true
 		profile.Ranks[pick.Id] = 0
 		result.New = true
+		Gacha.NormalizeLevels(profile)
+		result.Rank = (Gacha.LevelProgress(profile, pick.Id))
 	else
-		local rank = profile.Ranks[pick.Id] or 0
-		if rank < Gacha.MaxRank then
-			rank += 1
-			profile.Ranks[pick.Id] = rank
-		else
-			profile.Tickets += Gacha.DuplicateRefund
-			result.Refund = Gacha.DuplicateRefund
-		end
+		local level, refund = Gacha.AddDuplicate(profile, pick.Id)
+		result.Rank = level
+		result.Refund = refund
 	end
-	result.Rank = profile.Ranks[pick.Id] or 0
 	return result
 end
 
@@ -1355,10 +1420,10 @@ function Gacha.Pull(profile: Profile, count: number, rng: () -> number): ({ any 
 	return results, nil
 end
 
--- Damage multiplier from Encore Rank: +5% per rank, up to +25%.
+-- Damage multiplier from chorister level: +5% per level above 1, up to +20%.
 function Gacha.RankMultiplier(profile: Profile, id: string): number
-	local rank = profile.Ranks[id] or 0
-	return 1 + Gacha.RankDamageBonus * math.clamp(rank, 0, Gacha.MaxRank)
+	local level = Gacha.LevelProgress(profile, id)
+	return 1 + Gacha.RankDamageBonus * (level - 1)
 end
 
 -- Validates a loadout: 1 to 5 distinct known characters, each owned (or all owned when unlockAll).
@@ -9074,6 +9139,8 @@ local function snapshot(): { [string]: any }
 		Tickets = game_.Profile.Tickets,
 		Owned = owned,
 		Ranks = ranks,
+		Levels = table.clone(game_.Profile.Levels),
+		Duplicates = table.clone(game_.Profile.Duplicates),
 		Loadout = table.clone(game_.Profile.Loadout),
 		SinceRare = game_.Profile.SinceRare,
 		SinceEpic = game_.Profile.SinceEpic,
@@ -9962,6 +10029,9 @@ function PD.serialize(): any
 	pdCopyStringMap(game_.Profile.Owned, owned, false)
 	local ranks = {}
 	pdCopyStringMap(game_.Profile.Ranks, ranks, true)
+	Gacha.NormalizeLevels(game_.Profile)
+	local choristerLevels = table.clone(game_.Profile.Levels)
+	local choristerDuplicates = table.clone(game_.Profile.Duplicates)
 	local combos = {}
 	pdCopyStringMap(game_.Profile.ClearedCombos, combos, false)
 	local ownedCosmetics = {}
@@ -9984,6 +10054,8 @@ function PD.serialize(): any
 		Tickets = pdNumber(game_.Profile.Tickets, 0, 0),
 		Owned = owned,
 		Ranks = ranks,
+		Levels = choristerLevels,
+		Duplicates = choristerDuplicates,
 		Loadout = loadout,
 		SinceRare = pdNumber(game_.Profile.SinceRare, 0, 0),
 		SinceEpic = pdNumber(game_.Profile.SinceEpic, 0, 0),
@@ -10047,6 +10119,21 @@ function PD.apply(saved: any)
 		pdCopyStringMap(saved.Ranks, ranks, true)
 		profile.Ranks = ranks
 	end
+	-- Older saves start at level 1. Only legacy Encore Ranks recorded duplicates;
+	-- carry those recorded duplicates forward once.
+	if typeof(saved.Levels) == "table" or typeof(saved.Duplicates) == "table" then
+		profile.Levels = if typeof(saved.Levels) == "table" then saved.Levels else {}
+		profile.Duplicates = if typeof(saved.Duplicates) == "table" then saved.Duplicates else {}
+	else
+		profile.Levels = {}
+		profile.Duplicates = {}
+		for id, legacy in profile.Ranks do
+			if typeof(id) == "string" and typeof(legacy) == "number" and legacy == legacy and legacy > 0 and legacy < math.huge then
+				profile.Duplicates[id] = math.min(math.floor(legacy), Gacha.MaxRank)
+			end
+		end
+	end
+	Gacha.NormalizeLevels(profile)
 	if typeof(saved.ClearedCombos) == "table" then
 		local combos = {}
 		pdCopyStringMap(saved.ClearedCombos, combos, false)
@@ -10431,17 +10518,18 @@ function PD.earnedBadges(): { [string]: boolean }
 		TutorialComplete = PD.campaignCleared("playtest"),
 		CarolActI = PD.campaignCleared("carol_act1"),
 		CarolActII = PD.campaignCleared("carol_act2"),
-		ThreeStarChorister = false,
-		FiveStarChorister = false,
+		ChoristerLevel3 = false,
+		ChoristerLevel5 = false,
 		AllOriginalChoristers = #Config.OriginalChoristers > 0,
 	}
 	for _, c in Gacha.Characters do
 		if PD.ownsOriginal(c.Id) then
-			local rarity = Gacha.RarityOf(c.Id)
-			if rarity and rarity.Stars == 3 then
-				earned.ThreeStarChorister = true
-			elseif rarity and rarity.Stars == 5 then
-				earned.FiveStarChorister = true
+			local level = Gacha.LevelProgress(game_.Profile, c.Id)
+			if level >= 3 then
+				earned.ChoristerLevel3 = true
+			end
+			if level >= 5 then
+				earned.ChoristerLevel5 = true
 			end
 		end
 	end
@@ -14377,7 +14465,7 @@ local pityLabel = label({
 label({
 	Position = UDim2.fromOffset(20, 246),
 	Size = UDim2.new(1, -40, 0, 60),
-	Text = "Duplicates raise Encore Rank (+5% damage each, up to 5). Maxed duplicates refund 35 Tickets.",
+	Text = "Duplicates raise chorister levels (+5% damage per level, up to Lv 5). Maxed duplicates refund 35 Tickets.",
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
@@ -14848,7 +14936,7 @@ U.resultTag = function(res: any): string
 	elseif res.Refund and res.Refund > 0 then
 		return "+" .. tostring(res.Refund) .. " Tickets"
 	end
-	return "Rank " .. tostring(res.Rank or 1)
+	return "Lv " .. tostring(res.Rank or 1)
 end
 
 U.showSummary = function()
@@ -15198,7 +15286,7 @@ for i, f in { { "all", "All" }, { "owned", "Owned" }, { "unowned", "Unowned" } }
 	corner(b, 14)
 	RF.OwnButtons[f[1]] = b
 end
-for i, f in { { "any", "Any Lv" }, { "0", "Lv 0" }, { "1", "Lv 1+" }, { "3", "Lv 3+" }, { "5", "Max (5)" } } do
+for i, f in { { "any", "Any Lv" }, { "0", "Lv 1" }, { "1", "Lv 2+" }, { "3", "Lv 3+" }, { "5", "Max (5)" } } do
 	local b = button({
 		Name = "LevelFilter" .. f[2],
 		Position = UDim2.fromOffset(222 + (i - 1) * 66, 78),
@@ -15381,7 +15469,27 @@ for i, c in Gacha.Characters do
 	}, dim)
 	corner(lockText, 8)
 
-	rosterCards[c.Id] = { Card = card, Edge = edge, Portrait = portrait, Image = image, View = view, Cost = cost, Status = status, Name = nm, Footer = footer, Dim = dim }
+	local levelProgress = label({
+		Name = "LevelProgress",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, 116),
+		Size = UDim2.new(1, -16, 0, 22),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = Color3.fromRGB(58, 40, 28),
+		Text = "",
+		TextSize = 12,
+		TextColor3 = P.Cream,
+		TextScaled = true,
+		Visible = false,
+		ZIndex = 24,
+	}, card)
+	local levelLimit = Instance.new("UITextSizeConstraint")
+	levelLimit.MinTextSize = 9
+	levelLimit.MaxTextSize = 12
+	levelLimit.Parent = levelProgress
+	corner(levelProgress, 6)
+
+	rosterCards[c.Id] = { Card = card, Edge = edge, Portrait = portrait, Image = image, View = view, Cost = cost, Status = status, Name = nm, Footer = footer, Dim = dim, LevelProgress = levelProgress }
 end
 
 local function layoutRoster()
@@ -15421,13 +15529,13 @@ local function layoutRoster()
 		elseif RF.Own == "unowned" and owned then
 			visible = false
 		end
-		if RF.Level == "0" and rank ~= 0 then
+		if RF.Level == "0" and (not owned or rank ~= 1) then
 			visible = false
-		elseif RF.Level == "1" and rank < 1 then
+		elseif RF.Level == "1" and (not owned or rank < 2) then
 			visible = false
-		elseif RF.Level == "3" and rank < 3 then
+		elseif RF.Level == "3" and (not owned or rank < 3) then
 			visible = false
-		elseif RF.Level == "5" and rank < 5 then
+		elseif RF.Level == "5" and (not owned or rank < 5) then
 			visible = false
 		end
 		card.Visible = visible
@@ -15616,15 +15724,13 @@ function refreshAuditions()
 			collected += 1
 		end
 		rc.Edge.Color = rarityColor(c.Id)
-		local rank = (state.Ranks and state.Ranks[c.Id]) or 0
+		local levelText, progressText = Gacha.LevelText(state, c.Id)
+		rc.LevelProgress.Text = levelText .. "  |  " .. progressText
+		rc.LevelProgress.Visible = owned
 		local slot = table.find(loadout, c.Id)
 		if slot then
 			rc.Status.Text = "Slot " .. tostring(slot)
 			rc.Status.BackgroundColor3 = Color3.fromRGB(150, 100, 20)
-			rc.Status.Visible = true
-		elseif owned and rank > 0 then
-			rc.Status.Text = string.rep("*", rank)
-			rc.Status.BackgroundColor3 = Color3.fromRGB(58, 40, 28)
 			rc.Status.Visible = true
 		else
 			rc.Status.Visible = false
@@ -15642,7 +15748,11 @@ function refreshAuditions()
 		end
 	end
 	RF.Owned = state.Owned or {}
-	RF.Ranks = state.Ranks or {}
+	local levels = {}
+	for _, c in Gacha.Characters do
+		levels[c.Id] = (Gacha.LevelProgress(state, c.Id))
+	end
+	RF.Ranks = levels
 	layoutRoster()
 	rosterCount.Text = tostring(collected) .. " / " .. tostring(#Gacha.Characters) .. " Collected, showing " .. tostring(RF.Shown or 0)
 	if AUD.RefreshRosterDetail then
@@ -15764,6 +15874,21 @@ end
 	detailSplashView.LightDirection = Vector3.new(-0.5, -1, -0.7)
 	detailSplashView.ZIndex = 48
 	detailSplashView.Parent = detailSplashBox
+
+	AUD.DetailLevelProgress = label({
+		Name = "DetailLevelProgress",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.new(1, -16, 0, 28),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = Color3.fromRGB(58, 40, 28),
+		Text = "",
+		TextSize = 15,
+		TextColor3 = P.Cream,
+		Visible = false,
+		ZIndex = 50,
+	}, detailSplashBox)
+	corner(AUD.DetailLevelProgress, 6)
 
 	local detailStatsBox = frame({
 		Name = "DetailStats",
@@ -16000,10 +16125,10 @@ end
 		local rarityName = if rarityObj then rarityObj.Name else "Starter"
 		local rColor = rarityColor(id)
 		local owned = state ~= nil and state.Owned ~= nil and state.Owned[id] == true
-		local rank = if state and state.Ranks then (state.Ranks[id] or 0) else 0
+		local level = if state then (Gacha.LevelProgress(state, id)) else 1
 		local loadout = (state and state.Loadout) or slotVoice
 		local equippedSlot = table.find(loadout, id)
-		local rankMult = if rank > 1 then (1 + (rank - 1) * 0.05) else 1
+		local rankMult = 1 + (level - 1) * Gacha.RankDamageBonus
 
 		detailName.Text = def.Name
 		detailRarity.Text = rarityName
@@ -16013,9 +16138,13 @@ end
 		detailSplashBox.BackgroundColor3 = RARITY_TINT[rarityId] or RARITY_TINT.ensemble
 		if owned then
 			local bonusPct = math.floor((rankMult - 1) * 100 + 0.5)
-			detailRank.Text = if bonusPct > 0 then string.format("Rank %d  (+%d%% DMG)", rank, bonusPct) else string.format("Rank %d  (Owned)", math.max(1, rank))
+			detailRank.Text = string.format("Lv %d  (+%d%% DMG)", level, bonusPct)
+			local _, progressText = Gacha.LevelText(state or {}, id)
+			AUD.DetailLevelProgress.Text = if level >= Gacha.MaxRank then "Lv 5  |  Max level" else "Lv " .. tostring(level) .. "  |  " .. progressText
+			AUD.DetailLevelProgress.Visible = true
 		else
 			detailRank.Text = "Unowned"
+			AUD.DetailLevelProgress.Visible = false
 		end
 
 		local baseDmg = def.Damage * rankMult

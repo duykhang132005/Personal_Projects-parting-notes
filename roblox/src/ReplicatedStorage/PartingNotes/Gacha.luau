@@ -15,6 +15,8 @@ Gacha.VictoryTickets = 100
 Gacha.DuplicateRefund = 35
 Gacha.MaxRank = 5
 Gacha.RankDamageBonus = 0.05
+-- Duplicates needed to reach each level. Level 1 is the base.
+Gacha.DuplicateCosts = { [2] = 5, [3] = 10, [4] = 15, [5] = 20 }
 Gacha.LoadoutSize = 5
 Gacha.RarePity = 5 -- every 5th pull without a Rare or better is Rare or better
 Gacha.EpicPity = 10 -- every 10th pull without an Epic or better is Epic or better
@@ -22,10 +24,10 @@ Gacha.UnlockAllTickets = 5000
 
 -- Rarity tiers, lowest to highest, with published odds.
 Gacha.Rarities = {
-	{ Id = "ensemble", Name = "Ensemble", Label = "Common", Stars = 1, Chance = 0.55, Color = Color3.fromRGB(150, 140, 120) },
-	{ Id = "soloist", Name = "Soloist", Label = "Rare", Stars = 2, Chance = 0.30, Color = Color3.fromRGB(70, 130, 200) },
-	{ Id = "principal", Name = "Principal", Label = "Epic", Stars = 3, Chance = 0.12, Color = Color3.fromRGB(150, 80, 200) },
-	{ Id = "maestro", Name = "Maestro", Label = "Legendary", Stars = 5, Chance = 0.03, Color = Color3.fromRGB(222, 170, 50) },
+	{ Id = "ensemble", Name = "Ensemble", Label = "Common", Chance = 0.55, Color = Color3.fromRGB(150, 140, 120) },
+	{ Id = "soloist", Name = "Soloist", Label = "Rare", Chance = 0.30, Color = Color3.fromRGB(70, 130, 200) },
+	{ Id = "principal", Name = "Principal", Label = "Epic", Chance = 0.12, Color = Color3.fromRGB(150, 80, 200) },
+	{ Id = "maestro", Name = "Maestro", Label = "Legendary", Chance = 0.03, Color = Color3.fromRGB(222, 170, 50) },
 }
 
 -- The pullable pool. Core = true marks the 5 tutorial singers.
@@ -79,6 +81,8 @@ export type Profile = {
 	Tickets: number,
 	Owned: { [string]: boolean },
 	Ranks: { [string]: number },
+	Levels: { [string]: number },
+	Duplicates: { [string]: number },
 	SinceRare: number,
 	SinceEpic: number,
 	Pulls: number,
@@ -123,6 +127,8 @@ function Gacha.NewProfile(): Profile
 		Tickets = Gacha.StartTickets,
 		Owned = {},
 		Ranks = {},
+		Levels = {},
+		Duplicates = {},
 		SinceRare = 0,
 		SinceEpic = 0,
 		Pulls = 0,
@@ -157,6 +163,75 @@ end
 
 -- Performs one pull without charging tickets. rng returns a number in [0, 1).
 -- Returns { Id, Rarity, New, Rank, Refund, Pity } where Pity is "rare", "epic" or nil.
+local function whole(value: any, fallback: number): number
+	if typeof(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+		return fallback
+	end
+	return math.floor(value)
+end
+
+function Gacha.LevelProgress(profile: any, id: string): (number, number, number)
+	local levels = if typeof(profile.Levels) == "table" then profile.Levels else {}
+	local dupes = if typeof(profile.Duplicates) == "table" then profile.Duplicates else {}
+	local level = math.clamp(whole(levels[id], 1), 1, Gacha.MaxRank)
+	local count = math.max(0, whole(dupes[id], 0))
+	while level < Gacha.MaxRank and count >= Gacha.DuplicateCosts[level + 1] do
+		count -= Gacha.DuplicateCosts[level + 1]
+		level += 1
+	end
+	if level >= Gacha.MaxRank then
+		return Gacha.MaxRank, 0, 0
+	end
+	return level, count, Gacha.DuplicateCosts[level + 1]
+end
+
+function Gacha.LevelText(profile: any, id: string): (string, string)
+	local level, count, needed = Gacha.LevelProgress(profile, id)
+	if level >= Gacha.MaxRank then
+		return "Lv " .. tostring(level), "Max"
+	end
+	return "Lv " .. tostring(level), tostring(count) .. "/" .. tostring(needed) .. " dupes"
+end
+
+function Gacha.NormalizeLevels(profile: any)
+	local levels = {}
+	local duplicates = {}
+	local keys = {}
+	for _, source in { profile.Owned or {}, profile.Levels or {}, profile.Duplicates or {} } do
+		if typeof(source) == "table" then
+			for k in source do
+				if typeof(k) == "string" then
+					keys[k] = true
+				end
+			end
+		end
+	end
+	for id in keys do
+		local level, count = Gacha.LevelProgress(profile, id)
+		levels[id] = level
+		duplicates[id] = count
+	end
+	profile.Levels = levels
+	profile.Duplicates = duplicates
+end
+
+function Gacha.AddDuplicate(profile: any, id: string): (number, number)
+	Gacha.NormalizeLevels(profile)
+	local level, count, needed = Gacha.LevelProgress(profile, id)
+	if level >= Gacha.MaxRank then
+		profile.Tickets += Gacha.DuplicateRefund
+		return level, Gacha.DuplicateRefund
+	end
+	count += 1
+	if count >= needed then
+		level += 1
+		count = 0
+	end
+	profile.Levels[id] = level
+	profile.Duplicates[id] = count
+	return level, 0
+end
+
 function Gacha.PullOne(profile: Profile, rng: () -> number): any
 	local tier = rollRarity(rng())
 	local pity: string? = nil
@@ -186,22 +261,18 @@ function Gacha.PullOne(profile: Profile, rng: () -> number): any
 		profile.SinceEpic += 1
 	end
 
-	local result = { Id = pick.Id, Rarity = pick.Rarity, New = false, Rank = 0, Refund = 0, Pity = pity }
+	local result = { Id = pick.Id, Rarity = pick.Rarity, New = false, Rank = 1, Refund = 0, Pity = pity }
 	if not profile.Owned[pick.Id] then
 		profile.Owned[pick.Id] = true
 		profile.Ranks[pick.Id] = 0
 		result.New = true
+		Gacha.NormalizeLevels(profile)
+		result.Rank = (Gacha.LevelProgress(profile, pick.Id))
 	else
-		local rank = profile.Ranks[pick.Id] or 0
-		if rank < Gacha.MaxRank then
-			rank += 1
-			profile.Ranks[pick.Id] = rank
-		else
-			profile.Tickets += Gacha.DuplicateRefund
-			result.Refund = Gacha.DuplicateRefund
-		end
+		local level, refund = Gacha.AddDuplicate(profile, pick.Id)
+		result.Rank = level
+		result.Refund = refund
 	end
-	result.Rank = profile.Ranks[pick.Id] or 0
 	return result
 end
 
@@ -222,10 +293,10 @@ function Gacha.Pull(profile: Profile, count: number, rng: () -> number): ({ any 
 	return results, nil
 end
 
--- Damage multiplier from Encore Rank: +5% per rank, up to +25%.
+-- Damage multiplier from chorister level: +5% per level above 1, up to +20%.
 function Gacha.RankMultiplier(profile: Profile, id: string): number
-	local rank = profile.Ranks[id] or 0
-	return 1 + Gacha.RankDamageBonus * math.clamp(rank, 0, Gacha.MaxRank)
+	local level = Gacha.LevelProgress(profile, id)
+	return 1 + Gacha.RankDamageBonus * (level - 1)
 end
 
 -- Validates a loadout: 1 to 5 distinct known characters, each owned (or all owned when unlockAll).

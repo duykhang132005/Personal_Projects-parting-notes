@@ -3377,7 +3377,7 @@ local pityLabel = label({
 label({
 	Position = UDim2.fromOffset(20, 246),
 	Size = UDim2.new(1, -40, 0, 60),
-	Text = "Duplicates raise Encore Rank (+5% damage each, up to 5). Maxed duplicates refund 35 Tickets.",
+	Text = "Duplicates raise chorister levels (+5% damage per level, up to Lv 5). Maxed duplicates refund 35 Tickets.",
 	TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextYAlignment = Enum.TextYAlignment.Top,
@@ -3848,7 +3848,7 @@ U.resultTag = function(res: any): string
 	elseif res.Refund and res.Refund > 0 then
 		return "+" .. tostring(res.Refund) .. " Tickets"
 	end
-	return "Rank " .. tostring(res.Rank or 1)
+	return "Lv " .. tostring(res.Rank or 1)
 end
 
 U.showSummary = function()
@@ -4198,7 +4198,7 @@ for i, f in { { "all", "All" }, { "owned", "Owned" }, { "unowned", "Unowned" } }
 	corner(b, 14)
 	RF.OwnButtons[f[1]] = b
 end
-for i, f in { { "any", "Any Lv" }, { "0", "Lv 0" }, { "1", "Lv 1+" }, { "3", "Lv 3+" }, { "5", "Max (5)" } } do
+for i, f in { { "any", "Any Lv" }, { "0", "Lv 1" }, { "1", "Lv 2+" }, { "3", "Lv 3+" }, { "5", "Max (5)" } } do
 	local b = button({
 		Name = "LevelFilter" .. f[2],
 		Position = UDim2.fromOffset(222 + (i - 1) * 66, 78),
@@ -4381,7 +4381,27 @@ for i, c in Gacha.Characters do
 	}, dim)
 	corner(lockText, 8)
 
-	rosterCards[c.Id] = { Card = card, Edge = edge, Portrait = portrait, Image = image, View = view, Cost = cost, Status = status, Name = nm, Footer = footer, Dim = dim }
+	local levelProgress = label({
+		Name = "LevelProgress",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, 116),
+		Size = UDim2.new(1, -16, 0, 22),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = Color3.fromRGB(58, 40, 28),
+		Text = "",
+		TextSize = 12,
+		TextColor3 = P.Cream,
+		TextScaled = true,
+		Visible = false,
+		ZIndex = 24,
+	}, card)
+	local levelLimit = Instance.new("UITextSizeConstraint")
+	levelLimit.MinTextSize = 9
+	levelLimit.MaxTextSize = 12
+	levelLimit.Parent = levelProgress
+	corner(levelProgress, 6)
+
+	rosterCards[c.Id] = { Card = card, Edge = edge, Portrait = portrait, Image = image, View = view, Cost = cost, Status = status, Name = nm, Footer = footer, Dim = dim, LevelProgress = levelProgress }
 end
 
 local function layoutRoster()
@@ -4421,13 +4441,13 @@ local function layoutRoster()
 		elseif RF.Own == "unowned" and owned then
 			visible = false
 		end
-		if RF.Level == "0" and rank ~= 0 then
+		if RF.Level == "0" and (not owned or rank ~= 1) then
 			visible = false
-		elseif RF.Level == "1" and rank < 1 then
+		elseif RF.Level == "1" and (not owned or rank < 2) then
 			visible = false
-		elseif RF.Level == "3" and rank < 3 then
+		elseif RF.Level == "3" and (not owned or rank < 3) then
 			visible = false
-		elseif RF.Level == "5" and rank < 5 then
+		elseif RF.Level == "5" and (not owned or rank < 5) then
 			visible = false
 		end
 		card.Visible = visible
@@ -4616,15 +4636,13 @@ function refreshAuditions()
 			collected += 1
 		end
 		rc.Edge.Color = rarityColor(c.Id)
-		local rank = (state.Ranks and state.Ranks[c.Id]) or 0
+		local levelText, progressText = Gacha.LevelText(state, c.Id)
+		rc.LevelProgress.Text = levelText .. "  |  " .. progressText
+		rc.LevelProgress.Visible = owned
 		local slot = table.find(loadout, c.Id)
 		if slot then
 			rc.Status.Text = "Slot " .. tostring(slot)
 			rc.Status.BackgroundColor3 = Color3.fromRGB(150, 100, 20)
-			rc.Status.Visible = true
-		elseif owned and rank > 0 then
-			rc.Status.Text = string.rep("*", rank)
-			rc.Status.BackgroundColor3 = Color3.fromRGB(58, 40, 28)
 			rc.Status.Visible = true
 		else
 			rc.Status.Visible = false
@@ -4642,7 +4660,11 @@ function refreshAuditions()
 		end
 	end
 	RF.Owned = state.Owned or {}
-	RF.Ranks = state.Ranks or {}
+	local levels = {}
+	for _, c in Gacha.Characters do
+		levels[c.Id] = (Gacha.LevelProgress(state, c.Id))
+	end
+	RF.Ranks = levels
 	layoutRoster()
 	rosterCount.Text = tostring(collected) .. " / " .. tostring(#Gacha.Characters) .. " Collected, showing " .. tostring(RF.Shown or 0)
 	if AUD.RefreshRosterDetail then
@@ -4764,6 +4786,21 @@ end
 	detailSplashView.LightDirection = Vector3.new(-0.5, -1, -0.7)
 	detailSplashView.ZIndex = 48
 	detailSplashView.Parent = detailSplashBox
+
+	AUD.DetailLevelProgress = label({
+		Name = "DetailLevelProgress",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -8),
+		Size = UDim2.new(1, -16, 0, 28),
+		BackgroundTransparency = 0.1,
+		BackgroundColor3 = Color3.fromRGB(58, 40, 28),
+		Text = "",
+		TextSize = 15,
+		TextColor3 = P.Cream,
+		Visible = false,
+		ZIndex = 50,
+	}, detailSplashBox)
+	corner(AUD.DetailLevelProgress, 6)
 
 	local detailStatsBox = frame({
 		Name = "DetailStats",
@@ -5000,10 +5037,10 @@ end
 		local rarityName = if rarityObj then rarityObj.Name else "Starter"
 		local rColor = rarityColor(id)
 		local owned = state ~= nil and state.Owned ~= nil and state.Owned[id] == true
-		local rank = if state and state.Ranks then (state.Ranks[id] or 0) else 0
+		local level = if state then (Gacha.LevelProgress(state, id)) else 1
 		local loadout = (state and state.Loadout) or slotVoice
 		local equippedSlot = table.find(loadout, id)
-		local rankMult = if rank > 1 then (1 + (rank - 1) * 0.05) else 1
+		local rankMult = 1 + (level - 1) * Gacha.RankDamageBonus
 
 		detailName.Text = def.Name
 		detailRarity.Text = rarityName
@@ -5013,9 +5050,13 @@ end
 		detailSplashBox.BackgroundColor3 = RARITY_TINT[rarityId] or RARITY_TINT.ensemble
 		if owned then
 			local bonusPct = math.floor((rankMult - 1) * 100 + 0.5)
-			detailRank.Text = if bonusPct > 0 then string.format("Rank %d  (+%d%% DMG)", rank, bonusPct) else string.format("Rank %d  (Owned)", math.max(1, rank))
+			detailRank.Text = string.format("Lv %d  (+%d%% DMG)", level, bonusPct)
+			local _, progressText = Gacha.LevelText(state or {}, id)
+			AUD.DetailLevelProgress.Text = if level >= Gacha.MaxRank then "Lv 5  |  Max level" else "Lv " .. tostring(level) .. "  |  " .. progressText
+			AUD.DetailLevelProgress.Visible = true
 		else
 			detailRank.Text = "Unowned"
+			AUD.DetailLevelProgress.Visible = false
 		end
 
 		local baseDmg = def.Damage * rankMult
