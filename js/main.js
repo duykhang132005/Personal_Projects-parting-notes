@@ -52,8 +52,14 @@
     return !!(ov && !ov.hidden);
   }
 
+  function isSettingsOpen() {
+    const ov = document.getElementById('settings-overlay');
+    return !!(ov && !ov.hidden);
+  }
+
   // Where keyboard focus was before a dialog opened, so closing it can put focus back.
   let playHelpReturnFocus = null;
+  let settingsReturnFocus = null;
   // Encore best when the current run began; decides "New best!" on the results screen.
   let encoreStartBest = 0;
   let onboardReturnFocus = null;
@@ -83,6 +89,22 @@
       restoreFocus(playHelpReturnFocus);
       playHelpReturnFocus = null;
     }
+  }
+
+  function openSettings() {
+    const ov = document.getElementById('settings-overlay');
+    if (!ov) return;
+    if (ov.hidden) settingsReturnFocus = document.activeElement;
+    ov.hidden = false;
+    document.getElementById('btn-settings-close')?.focus();
+  }
+
+  function closeSettings() {
+    const ov = document.getElementById('settings-overlay');
+    if (!ov || ov.hidden) return;
+    ov.hidden = true;
+    restoreFocus(settingsReturnFocus);
+    settingsReturnFocus = null;
   }
 
   let recordsReturnFocus = null;
@@ -1112,9 +1134,9 @@
       !el.disabled && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
   }
 
-  // The dialog that owns focus right now: the Restart confirm sits above the end card, Help and Records.
+  // Restart confirmation sits above Settings and other game dialogs.
   function openTrapDialog() {
-    const ids = ['audition-overlay', 'restart-overlay', 'onboard-overlay', 'end-overlay', 'play-help-overlay', 'records-overlay'];
+    const ids = ['audition-overlay', 'restart-overlay', 'settings-overlay', 'onboard-overlay', 'end-overlay', 'play-help-overlay', 'records-overlay'];
     for (const id of ids) {
       const ov = document.getElementById(id);
       if (ov && !ov.hidden && ov.getClientRects().length > 0) return ov.querySelector('[role="dialog"]') || ov;
@@ -1157,7 +1179,7 @@
     document.getElementById('records-overlay')?.addEventListener('click', (ev) => {
       if (ev.target && ev.target.id === 'records-overlay') closeRecords();
     });
-    // Shared Tab trap for Help, Records, the Restart confirm and the end card.
+    // Shared Tab trap for game dialogs.
     document.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Tab' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const dlg = openTrapDialog();
@@ -1316,6 +1338,19 @@
       const a = audio();
       if (a) a.uiClick();
       closePlayHelp();
+    });
+    document.getElementById('btn-settings')?.addEventListener('click', () => {
+      const a = audio();
+      if (a) a.uiClick();
+      openSettings();
+    });
+    document.getElementById('btn-settings-close')?.addEventListener('click', () => {
+      const a = audio();
+      if (a) a.uiClick();
+      closeSettings();
+    });
+    document.getElementById('settings-overlay')?.addEventListener('click', (ev) => {
+      if (ev.target && ev.target.id === 'settings-overlay') closeSettings();
     });
     document.getElementById('btn-help-reset-stats')?.addEventListener('click', () => {
       const a = audio();
@@ -1514,7 +1549,7 @@
     // playing, unless a dialog is open and the player is using its buttons.
     document.addEventListener('keyup', (ev) => {
       if (state.screen !== 'play' || state.status !== 'playing' || ev.key !== ' ') return;
-      if (isPlayHelpOpen() || isOnboardingOpen() || isRestartConfirmOpen()) return;
+      if (isPlayHelpOpen() || isSettingsOpen() || isOnboardingOpen() || isRestartConfirmOpen()) return;
       ev.preventDefault();
     });
 
@@ -1546,14 +1581,18 @@
           closePlayHelp();
           return;
         }
+        if (isSettingsOpen()) {
+          closeSettings();
+          return;
+        }
         if (isOnboardingOpen()) {
           hideOnboarding();
           return;
         }
         togglePause();
       }
-      // Help is modal: no build, sell or wave hotkeys behind it.
-      if (isPlayHelpOpen()) return;
+      // Help and Settings are modal: no build, sell or wave hotkeys behind them.
+      if (isPlayHelpOpen() || isSettingsOpen()) return;
       // End card is up: let Space/Enter activate its buttons and keep play hotkeys quiet.
       if (state.status !== 'playing') return;
       const hotkeys = { '1': 'soprano', '2': 'alto', '3': 'tenor', '4': 'bass', '5': 'andy' };

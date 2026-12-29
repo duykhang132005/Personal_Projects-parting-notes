@@ -206,11 +206,9 @@
           <span class="hud-stat" data-hud="wave"><span class="hud-k">Wave</span> <span class="hud-v">0 / 10</span></span>
           <span data-hud="phase" class="phase">Build · press Start</span>
         </div>
-        <div class="top-tools" role="group" aria-label="Game controls">
-          <button type="button" class="ctrl-btn play-help-btn" id="btn-play-help" title="Controls, tips and volume" aria-haspopup="dialog">Help</button>
-          <button type="button" class="ctrl-btn mute-btn" data-mute-btn aria-pressed="false" title="Mute sound">Mute</button>
-          <button type="button" class="ctrl-btn" id="btn-pause">Pause</button>
-          <button type="button" class="ctrl-btn" id="btn-restart-stage" aria-haspopup="dialog">Restart</button>
+        <div class="top-tools" role="group" aria-label="Game menus">
+          <button type="button" class="ctrl-btn play-help-btn" id="btn-play-help" title="Controls and tips" aria-haspopup="dialog">Help</button>
+          <button type="button" class="ctrl-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="settings-overlay">Settings</button>
         </div>
       </header>
 
@@ -335,6 +333,35 @@
         </div>
       </div>
 
+      <div id="settings-overlay" class="play-help-overlay settings-overlay" hidden>
+        <div class="play-help-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+          <header class="play-help-header">
+            <h2 id="settings-title">Settings</h2>
+            <button type="button" class="ctrl-btn" id="btn-settings-close" aria-label="Close settings">Close</button>
+          </header>
+          <div class="settings-actions" role="group" aria-label="Game settings">
+            <button type="button" class="ctrl-btn mute-btn" data-mute-btn aria-pressed="false" title="Mute sound">Mute</button>
+            <button type="button" class="ctrl-btn" id="btn-pause">Pause</button>
+            <button type="button" class="ctrl-btn" id="btn-restart-stage" aria-haspopup="dialog">Restart</button>
+          </div>
+          <section class="settings-sound" aria-labelledby="settings-sound-title">
+            <h3 id="settings-sound-title">Sound</h3>
+            <div class="volume-stack">
+              <label class="music-volume play-volume">
+                <span class="music-volume-label" aria-hidden="true">Music</span>
+                <input type="range" class="music-volume-range" data-music-volume min="0" max="100" step="5" value="100" aria-label="Music volume" aria-valuetext="100%" />
+                <output class="music-volume-out" data-music-volume-out aria-hidden="true">100%</output>
+              </label>
+              <label class="music-volume play-volume">
+                <span class="music-volume-label" aria-hidden="true">Effects</span>
+                <input type="range" class="music-volume-range" data-sfx-volume min="0" max="100" step="5" value="100" aria-label="Effects volume" aria-valuetext="100%" />
+                <output class="music-volume-out" data-sfx-volume-out aria-hidden="true">100%</output>
+              </label>
+            </div>
+          </section>
+        </div>
+      </div>
+
       <!-- In-play help overlay -->
       <div id="play-help-overlay" class="play-help-overlay" hidden>
         <div class="play-help-card" role="dialog" aria-modal="true" aria-labelledby="play-help-title">
@@ -359,7 +386,7 @@
                 <li><kbd>,</kbd> and <kbd>.</kbd>: buy the selected singer's next left or right path upgrade.</li>
                 <li><kbd>B</kbd>: show or hide the shop panel.</li>
                 <li><kbd>Space</kbd>: start the next wave; during a wave, toggle speed.</li>
-                <li><kbd>Esc</kbd>: pause or resume; closes this dialog.</li>
+                <li><kbd>Esc</kbd>: close Help or Settings; otherwise pause or resume.</li>
                 <li id="help-key-debug" hidden><kbd>N</kbd>: on the map, jump to the next uncleared stage (debug only).</li>
               </ul>
             </section>
@@ -381,22 +408,7 @@
               </ul>
             </section>
           </div>
-          <section class="play-help-sound" aria-labelledby="help-sound-title">
-            <h3 id="help-sound-title">Sound</h3>
-            <div class="volume-stack">
-              <label class="music-volume play-volume">
-                <span class="music-volume-label" aria-hidden="true">Music</span>
-                <input type="range" class="music-volume-range" data-music-volume min="0" max="100" step="5" value="100" aria-label="Music volume" aria-valuetext="100%" />
-                <output class="music-volume-out" data-music-volume-out aria-hidden="true">100%</output>
-              </label>
-              <label class="music-volume play-volume">
-                <span class="music-volume-label" aria-hidden="true">Effects</span>
-                <input type="range" class="music-volume-range" data-sfx-volume min="0" max="100" step="5" value="100" aria-label="Sound effects volume" aria-valuetext="100%" />
-                <output class="music-volume-out" data-sfx-volume-out aria-hidden="true">100%</output>
-              </label>
-            </div>
-          </section>
-          <p class="play-help-hint" id="play-help-hint">Hotkeys are paused while Help is open.</p>
+          <p class="play-help-hint" id="play-help-hint">Hotkeys are paused while Help or Settings is open.</p>
           <div class="play-help-stats" id="help-stats">
             <button type="button" class="ctrl-btn" id="btn-help-reset-stats">Reset stats</button>
             <div class="help-reset-confirm" id="help-reset-confirm" role="group" aria-labelledby="help-reset-q" hidden>
