@@ -4421,34 +4421,15 @@ UserInputService.InputBegan:Connect(function(input)
 	end
 end)
 
--- Roster & Loadout: a Clash Royale style 4-column portrait card grid.
+-- Roster & Loadout: a 4-column portrait card grid.
 local rosterCards: { [string]: any } = {}
 local selectedRosterSlot = 1
 local rosterFilter = "all"
 local rosterPortraitsBuilt = false
 
--- Battle deck bar pinned at the top.
-label({ Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(110, 34), Text = "Battle Deck", TextXAlignment = Enum.TextXAlignment.Left, TextSize = 16, TextColor3 = P.Ink, ZIndex = 20 }, rosterTab)
-local slotButtons = {}
-for i = 1, 5 do
-	local b = button({
-		Name = "DeckSlot" .. i,
-		Position = UDim2.fromOffset(112 + (i - 1) * 134, 0),
-		Size = UDim2.fromOffset(126, 34),
-		BackgroundColor3 = P.Wood,
-		Text = tostring(i),
-		TextSize = 15,
-		TextWrapped = true,
-		ZIndex = 20,
-	}, rosterTab)
-	corner(b, 8)
-	stroke(b, P.GoldMuted, 1)
-	slotButtons[i] = b
-end
-
 local rosterCount = label({
 	Name = "RosterCount",
-	Position = UDim2.fromOffset(0, 42),
+	Position = UDim2.fromOffset(0, 0),
 	Size = UDim2.fromOffset(310, 30),
 	Text = "0 / 40 Collected",
 	TextXAlignment = Enum.TextXAlignment.Left,
@@ -4461,7 +4442,7 @@ local rosterCount = label({
 AUD.RarityBar = Instance.new("Frame")
 AUD.RarityBar.Name = "RarityFilters"
 AUD.RarityBar.AnchorPoint = Vector2.new(1, 0)
-AUD.RarityBar.Position = UDim2.new(1, 0, 0, 42)
+AUD.RarityBar.Position = UDim2.new(1, 0, 0, 0)
 AUD.RarityBar.Size = UDim2.fromOffset(456, 30)
 AUD.RarityBar.BackgroundTransparency = 1
 AUD.RarityBar.BorderSizePixel = 0
@@ -4497,7 +4478,7 @@ RF.LevelButtons = {}
 for i, f in { { "all", "All" }, { "owned", "Owned" }, { "unowned", "Unowned" } } do
 	local b = button({
 		Name = "OwnFilter" .. f[2],
-		Position = UDim2.fromOffset((i - 1) * 70, 78),
+		Position = UDim2.fromOffset((i - 1) * 70, 36),
 		Size = UDim2.fromOffset(66, 28),
 		BackgroundColor3 = if f[1] == "all" then P.Crimson else P.Wood,
 		Text = f[2],
@@ -4510,7 +4491,7 @@ end
 for i, f in { { "any", "Any Lv" }, { "0", "Lv 1" }, { "1", "Lv 2+" }, { "3", "Lv 3+" }, { "5", "Max (5)" } } do
 	local b = button({
 		Name = "LevelFilter" .. f[2],
-		Position = UDim2.fromOffset(222 + (i - 1) * 66, 78),
+		Position = UDim2.fromOffset(222 + (i - 1) * 66, 36),
 		Size = UDim2.fromOffset(62, 28),
 		BackgroundColor3 = if f[1] == "any" then P.Crimson else P.Wood,
 		Text = f[2],
@@ -4522,7 +4503,7 @@ for i, f in { { "any", "Any Lv" }, { "0", "Lv 1" }, { "1", "Lv 2+" }, { "3", "Lv
 end
 RF.SortButton = button({
 	Name = "RosterSort",
-	Position = UDim2.fromOffset(560, 78),
+	Position = UDim2.fromOffset(560, 36),
 	Size = UDim2.fromOffset(150, 28),
 	BackgroundColor3 = P.Wood,
 	Text = "Sort: Default",
@@ -4533,8 +4514,8 @@ corner(RF.SortButton, 14)
 
 local rosterScroll = Instance.new("ScrollingFrame")
 rosterScroll.Name = "RosterScroll"
-rosterScroll.Position = UDim2.fromOffset(0, 114)
-rosterScroll.Size = UDim2.new(1, 0, 1, -114)
+rosterScroll.Position = UDim2.fromOffset(0, 72)
+rosterScroll.Size = UDim2.new(1, 0, 1, -72)
 rosterScroll.BackgroundTransparency = 1
 rosterScroll.BorderSizePixel = 0
 rosterScroll.ScrollBarThickness = 6
@@ -4547,7 +4528,7 @@ rosterScroll.Parent = rosterTab
 local rosterGrid = Instance.new("UIGridLayout")
 rosterGrid.Name = "RosterGrid"
 	-- Compact roster cards (~15% smaller than the original 184x214) so the grid breathes
-	-- inside its scroll area without crowding the deck bar or filter rows.
+	-- inside its scroll area without crowding the filter rows.
 	rosterGrid.CellSize = UDim2.fromOffset(156, 182)
 	rosterGrid.CellPadding = UDim2.fromOffset(12, 12)
 rosterGrid.FillDirection = Enum.FillDirection.Horizontal
@@ -4931,12 +4912,6 @@ function refreshAuditions()
 	end
 
 	local loadout = state.Loadout or slotVoice
-	for i, b in slotButtons do
-		local id = loadout[i]
-		local def = if id then Config.Singers[id] else nil
-		b.Text = tostring(i) .. "   " .. (if def then def.Name else "Empty")
-		b.BackgroundColor3 = if i == selectedRosterSlot then P.Crimson else P.Wood
-	end
 	local collected = 0
 	for _, c in Gacha.Characters do
 		local rc = rosterCards[c.Id]
@@ -5984,12 +5959,6 @@ end)
 pull5.Activated:Connect(function()
 	remote("PullAudition"):FireServer(5)
 end)
-for i, b in slotButtons do
-	b.Activated:Connect(function()
-		selectedRosterSlot = i
-		refreshAuditions()
-	end)
-end
 for _, c in Gacha.Characters do
 	rosterCards[c.Id].Card.Activated:Connect(function()
 		if AUD.OpenRosterDetail then
