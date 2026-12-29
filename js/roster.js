@@ -315,25 +315,41 @@
     profile.pulls++;
     profile.sinceRare = tier >= 1 ? 0 : profile.sinceRare + 1;
     profile.sinceEpic = tier >= 2 ? 0 : profile.sinceEpic + 1;
-    let message;
+    let outcome;
+    let refund = 0;
     if (!profile.owned[c.id]) {
       profile.owned[c.id] = true;
       profile.ranks[c.id] = 0;
       profile.duplicates[c.id] = 0;
-      message = c.name + ' joined your roster!';
+      outcome = 'new';
     } else if (rank(c.id) >= 5) {
-      profile.tickets += 35;
-      message = c.name + ' is max rank. Refunded 35 tickets.';
+      refund = 35;
+      profile.tickets += refund;
+      outcome = 'refund';
     } else {
+      const currentRank = rank(c.id);
       const count = (profile.duplicates[c.id] || 0) + 1;
-      const needed = [0, 5, 10, 15, 20][rank(c.id)];
+      const needed = [0, 5, 10, 15, 20][currentRank];
       if (count >= needed) {
         profile.ranks[c.id] = (profile.ranks[c.id] || 0) + 1;
         profile.duplicates[c.id] = 0;
-      } else profile.duplicates[c.id] = count;
-      message = c.name + ' duplicate: rank ' + rank(c.id) + ', ' + (profile.duplicates[c.id] || 0) + '/' + ([0, 5, 10, 15, 20][rank(c.id)] || 0) + ' toward next rank.';
+        outcome = 'rank-up';
+      } else {
+        profile.duplicates[c.id] = count;
+        outcome = 'duplicate';
+      }
     }
-    return { character: c, message, pity };
+    const currentRank = rank(c.id);
+    return {
+      character: c,
+      rarity: RARITIES[rarityIndex(c.rarity)],
+      outcome,
+      rank: currentRank,
+      duplicates: profile.duplicates[c.id] || 0,
+      needed: currentRank < 5 ? [0, 5, 10, 15, 20][currentRank] : 0,
+      refund,
+      pity,
+    };
   }
 
   function pull(count) {
@@ -343,7 +359,7 @@
     profile.tickets -= cost;
     const results = Array.from({ length: count }, pullOne);
     save();
-    return { ok: true, results };
+    return { ok: true, cost, ticketsRemaining: profile.tickets, results };
   }
 
   function equip(slot, id) {

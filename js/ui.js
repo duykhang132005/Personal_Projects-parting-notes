@@ -208,6 +208,88 @@
     }
   }
 
+  let auditionTimers = [];
+  let auditionReturnFocus = null;
+  function isAuditionOpen() {
+    const overlay = document.getElementById('audition-overlay');
+    return !!(overlay && !overlay.hidden);
+  }
+  function closeAuditionResults() {
+    const overlay = document.getElementById('audition-overlay');
+    if (!overlay || overlay.hidden) return;
+    auditionTimers.forEach((timer) => global.clearTimeout(timer));
+    auditionTimers = [];
+    overlay.hidden = true;
+    restoreRosterFocus();
+  }
+  function restoreRosterFocus() {
+    const target = auditionReturnFocus;
+    auditionReturnFocus = null;
+    if (target && target.isConnected && !target.disabled) target.focus();
+  }
+  function showAuditionResults(results, cost, ticketsRemaining) {
+    const overlay = document.getElementById('audition-overlay');
+    const title = document.getElementById('audition-title');
+    const summary = document.getElementById('audition-summary');
+    const list = document.getElementById('audition-results');
+    const close = document.getElementById('btn-audition-close');
+    if (!overlay || !title || !summary || !list || !close) return;
+    auditionTimers.forEach((timer) => global.clearTimeout(timer));
+    auditionTimers = [];
+    auditionReturnFocus = document.activeElement;
+    setText(title, results.length === 1 ? 'Audition result' : results.length + ' audition results');
+
+    const newCount = results.filter((result) => result.outcome === 'new').length;
+    const rankUps = results.filter((result) => result.outcome === 'rank-up').length;
+    const duplicateCount = results.filter((result) => result.outcome === 'duplicate').length;
+    const refund = results.reduce((total, result) => total + result.refund, 0);
+    const summaryParts = [];
+    if (newCount) summaryParts.push(newCount + ' new ' + (newCount === 1 ? 'singer' : 'singers'));
+    if (duplicateCount) summaryParts.push(duplicateCount + ' duplicate' + (duplicateCount === 1 ? '' : 's'));
+    if (rankUps) summaryParts.push(rankUps + ' rank-up' + (rankUps === 1 ? '' : 's'));
+    if (refund) summaryParts.push(refund + ' tickets refunded');
+    setText(summary, 'Spent ' + cost + ' tickets · ' + (summaryParts.join(' · ') || 'No roster changes') +
+      ' · ' + ticketsRemaining + ' tickets remaining.');
+
+    list.innerHTML = results.map((result, index) => {
+      const singer = result.character;
+      const outcome = result.outcome === 'new'
+        ? 'New recruit · added to your collection'
+        : result.outcome === 'rank-up'
+          ? 'Rank up · Rank ' + result.rank + ' · +' + ((result.rank - 1) * 5) + '% damage'
+          : result.outcome === 'refund'
+            ? 'Max-rank duplicate · +' + result.refund + ' tickets refunded'
+            : 'Duplicate · ' + result.duplicates + '/' + result.needed + ' toward Rank ' + (result.rank + 1);
+      return '<article class="audition-result audition-rarity-' + singer.rarity + ' is-pending" data-audition-result="' + index + '" aria-hidden="true">' +
+        '<span class="audition-rarity">' + escapeHtml(result.rarity.name) + ' · ' + escapeHtml(result.rarity.label) + '</span>' +
+        '<strong>' + escapeHtml(singer.name) + '</strong>' +
+        '<span class="audition-outcome">' + escapeHtml(outcome) + '</span>' +
+        (result.pity ? '<span class="audition-pity">' + escapeHtml(result.pity) + ' guaranteed this tier</span>' : '') +
+        '</article>';
+    }).join('');
+
+    overlay.hidden = false;
+    close.textContent = 'Skip reveal';
+    const dialog = overlay.querySelector('[role="dialog"]');
+    if (dialog) dialog.focus();
+    const reducedMotion = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    results.forEach((result, index) => {
+      const delay = reducedMotion ? 0 : (index + 1) * 360;
+      auditionTimers.push(global.setTimeout(() => {
+        const card = list.querySelector('[data-audition-result="' + index + '"]');
+        if (card) {
+          card.classList.remove('is-pending');
+          card.classList.add('is-revealed');
+          card.setAttribute('aria-hidden', 'false');
+        }
+        if (index === results.length - 1) {
+          close.textContent = 'Close results';
+          close.focus();
+        }
+      }, delay));
+    });
+  }
+
   function syncShop(state) {
     populateShop();
     paintShopIcons();
@@ -895,6 +977,9 @@
     jumpToNextUncleared,
     renderDictionary,
     renderRoster,
+    showAuditionResults,
+    closeAuditionResults,
+    isAuditionOpen,
     selectRosterSlot,
     getRosterSlot,
     populateShop,

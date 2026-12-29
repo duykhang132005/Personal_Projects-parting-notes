@@ -141,6 +141,15 @@
         <h3>Choir collection</h3>
         <div id="roster-catalog" class="roster-catalog"></div>
       </section>
+      <div id="audition-overlay" class="play-help-overlay audition-overlay" hidden>
+        <div class="play-help-card audition-dialog" role="dialog" aria-modal="true" aria-labelledby="audition-title" aria-describedby="audition-summary" tabindex="-1">
+          <p class="audition-kicker">Auditions</p>
+          <h2 id="audition-title">New singers</h2>
+          <p id="audition-summary" class="audition-summary" role="status" aria-live="polite"></p>
+          <div id="audition-results" class="audition-results" aria-label="Audition results"></div>
+          <button type="button" class="ctrl-btn active" id="btn-audition-close">Skip reveal</button>
+        </div>
+      </div>
     </section>
 
     <!-- Dictionary / Codex -->
@@ -210,10 +219,10 @@
           <span data-hud="phase" class="phase">Build · press Start</span>
         </div>
         <div class="top-tools" role="group" aria-label="Game controls">
+          <button type="button" class="ctrl-btn play-help-btn" id="btn-play-help" title="Controls, tips and volume" aria-haspopup="dialog">Help</button>
+          <button type="button" class="ctrl-btn mute-btn" data-mute-btn aria-pressed="false" title="Mute sound">Mute</button>
           <button type="button" class="ctrl-btn" id="btn-pause">Pause</button>
           <button type="button" class="ctrl-btn" id="btn-restart-stage" aria-haspopup="dialog">Restart</button>
-          <button type="button" class="ctrl-btn mute-btn" data-mute-btn aria-pressed="false" title="Mute sound">Mute</button>
-          <button type="button" class="ctrl-btn play-help-btn" id="btn-play-help" title="Controls, tips and volume" aria-haspopup="dialog">Help</button>
         </div>
       </header>
 
@@ -222,13 +231,6 @@
         <div class="canvas-stack">
           <canvas id="game" width="768" height="640" role="img" aria-label="Parting Notes playfield"></canvas>
           <p class="visually-hidden" id="place-live" role="status" aria-live="polite"></p>
-          <!-- One round button, like the next-round button in tower defense games: starts the wave,
-               then toggles fast-forward while it runs (same as Space). -->
-          <button type="button" class="round-btn" id="btn-round" data-mode="start" aria-label="Start wave" aria-keyshortcuts="Space">
-            <svg class="round-icon round-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg>
-            <svg class="round-icon round-icon-fast" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>
-            <span class="round-label">Start</span>
-          </button>
           <div id="end-overlay" class="end-overlay" hidden>
             <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-msg">
               <h2 id="end-title">Victory</h2>
@@ -244,7 +246,15 @@
           <aside class="play-drawer" id="play-drawer" aria-label="Shop and selected singer">
             <button type="button" class="ctrl-btn drawer-toggle" id="btn-drawer" aria-expanded="true" aria-controls="drawer-body" aria-keyshortcuts="B"><span data-drawer-label>Hide shop</span> <kbd class="upgrade-key" aria-hidden="true">B</kbd></button>
             <div class="drawer-body" id="drawer-body">
-                <p class="shop-hint" id="shop-hint">Drag a singer onto the grass, or tap one, then tap the grass.</p>
+                <div class="drawer-shop-head">
+                  <p class="shop-hint" id="shop-hint">Drag a singer onto the grass, or tap one, then tap the grass.</p>
+                  <!-- Starts the next wave, then toggles fast-forward (Space). -->
+                  <button type="button" class="round-btn drawer-round-btn" id="btn-round" data-mode="start" aria-label="Start wave" aria-keyshortcuts="Space">
+                    <svg class="round-icon round-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.5v15l12-7.5z"/></svg>
+                    <svg class="round-icon round-icon-fast" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg>
+                    <span class="round-label">Start</span>
+                  </button>
+                </div>
                 <div class="shop" role="toolbar" aria-label="Voice parts">
                   <button type="button" class="shop-btn" data-tower="soprano" aria-pressed="false" title="Solo lead, chain via Damage upgrades (1)">
                     <canvas class="shop-icon" data-icon="soprano" width="64" height="64" aria-hidden="true"></canvas>

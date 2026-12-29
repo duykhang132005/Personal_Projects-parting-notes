@@ -1114,7 +1114,7 @@
 
   // The dialog that owns focus right now: the Restart confirm sits above the end card, Help and Records.
   function openTrapDialog() {
-    const ids = ['restart-overlay', 'onboard-overlay', 'end-overlay', 'play-help-overlay', 'records-overlay'];
+    const ids = ['audition-overlay', 'restart-overlay', 'onboard-overlay', 'end-overlay', 'play-help-overlay', 'records-overlay'];
     for (const id of ids) {
       const ov = document.getElementById(id);
       if (ov && !ov.hidden && ov.getClientRects().length > 0) return ov.querySelector('[role="dialog"]') || ov;
@@ -1194,6 +1194,11 @@
       togglePause();
     });
     document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && PNUI.isAuditionOpen && PNUI.isAuditionOpen()) {
+        ev.preventDefault();
+        PNUI.closeAuditionResults();
+        return;
+      }
       if (ev.key === 'Escape' && isRecordsOpen()) {
         ev.preventDefault();
         closeRecords();
@@ -1237,15 +1242,15 @@
         PNUI.renderRoster(result.message);
         return;
       }
-      const lines = result.results.map((pull) =>
-        pull.character.name + ' (' + pull.character.rarity + '): ' + pull.message +
-        (pull.pity ? ' ' + pull.pity + ' activated.' : '')
-      );
-      PNUI.renderRoster(lines.join(' '));
+      PNUI.renderRoster('Audition complete. Revealing your results.');
       PNUI.populateShop();
+      PNUI.showAuditionResults(result.results, result.cost, result.ticketsRemaining);
     }
     document.getElementById('btn-audition-one')?.addEventListener('click', () => audition(1));
     document.getElementById('btn-audition-five')?.addEventListener('click', () => audition(5));
+    document.getElementById('btn-audition-close')?.addEventListener('click', () => {
+      PNUI.closeAuditionResults();
+    });
     document.getElementById('btn-dict-back')?.addEventListener('click', () => {
       const a = audio();
       if (a) a.uiClick();

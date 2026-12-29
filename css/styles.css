@@ -2110,9 +2110,8 @@ kbd {
 
 /* ===== BTD6-style play interface =====
    Top bar: back and title, lives / gold / wave stats, then the game tools. Right column: the shop
-   as a column of singer cards; picking a placed singer swaps it for that singer's panel (two
-   upgrade paths, targeting, sell). Bottom right of the board: one round button. Singers can be
-   dragged from the shop onto the board. */
+   and round controls; picking a placed singer swaps the shop for that singer's panels. Singers can
+   be dragged from the shop onto the board. */
 .screen-play .top-bar {
   flex-wrap: wrap;
   align-items: center;
@@ -2190,10 +2189,6 @@ body.is-dragging-singer * { cursor: grabbing; }
 
 /* The round button. */
 .round-btn {
-  position: absolute;
-  right: calc(var(--drawer-offset, 0px) + 0.75rem);
-  bottom: 0.75rem;
-  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2231,7 +2226,6 @@ body.is-dragging-singer * { cursor: grabbing; }
 
 /* Wide screens: cards in one column (icon, name and role, cost), board shrinks beside them. */
 @media (min-width: 721px) {
-  .screen-play .canvas-stack:has(> .play-drawer.is-open) { --drawer-offset: calc(var(--drawer-w) + var(--drawer-gap)); }
   .drawer-body .shop { grid-template-columns: 1fr; }
   .drawer-body .shop-btn {
     display: grid;
@@ -2258,7 +2252,7 @@ body.is-dragging-singer * { cursor: grabbing; }
   .screen-play .hud-stat { flex: 1 1 0; justify-content: center; padding: 0.1rem 0.4rem; }
   .screen-play .hud .phase { flex: 1 0 100%; text-align: center; font-size: 0.9rem; }
   .shop-btn { touch-action: pan-x; }
-  /* The shop toggle sits on the left of the sheet so the round button keeps the bottom right of the board. */
+  /* The shop toggle stays above the bottom sheet; round controls are inside the sheet. */
   .play-drawer { align-items: flex-start; }
   /* A picked singer's panel needs more room than the shop strip: both upgrade paths, targeting, then sell. */
   .play-drawer.has-selection { max-height: min(58vh, 26rem); }
@@ -2287,4 +2281,98 @@ body.is-dragging-singer * { cursor: grabbing; }
     width: 100vw;
     margin-left: -50vw;
   }
+}
+
+/* Keep the play controls grouped at the far right; the wave button lives in the shop rail. */
+.screen-play .top-tools {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.drawer-shop-head {
+  position: sticky;
+  top: -0.4rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: -0.4rem -0.4rem 0;
+  padding: 0.45rem;
+  background: var(--drawer-bg);
+}
+
+.drawer-shop-head .shop-hint { flex: 1 1 auto; }
+.drawer-round-btn {
+  position: static;
+  z-index: auto;
+  flex: 0 0 3.75rem;
+  width: 3.75rem;
+  height: 3.75rem;
+  border-width: 2px;
+  box-shadow: 0 2px 0 var(--grass-shadow), 0 4px 8px var(--drawer-shadow);
+}
+
+@media (max-width: 720px) {
+  .drawer-round-btn { flex-basis: 3.25rem; width: 3.25rem; height: 3.25rem; }
+}
+
+/* Audition reveals: every pull gets a clear rarity and a readable duplicate/rank outcome. */
+.audition-overlay { z-index: 46; }
+.audition-dialog {
+  width: min(940px, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+.audition-kicker {
+  margin: 0 0 0.25rem;
+  color: var(--gold);
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.audition-dialog h2 { margin: 0 0 0.45rem; }
+.audition-summary { margin: 0 0 0.9rem; }
+.audition-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;
+}
+.audition-result {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 2px solid var(--panel-edge);
+  border-top: 5px solid var(--rarity-color, var(--gold));
+  border-radius: 0.65rem;
+  background: var(--cream-soft);
+  color: var(--ink);
+  text-align: left;
+}
+.audition-result.is-pending {
+  opacity: 0;
+  transform: translateY(0.7rem) scale(0.94);
+}
+.audition-result.is-revealed { animation: audition-reveal 0.42s cubic-bezier(.2,.8,.25,1) both; }
+.audition-result strong,
+.audition-result span { display: block; }
+.audition-result strong { margin: 0.25rem 0; font-size: 1.1rem; }
+.audition-result .audition-rarity,
+.audition-result .audition-outcome { font-size: 0.85rem; }
+.audition-result .audition-rarity { color: var(--ink-brown); font-weight: 700; }
+.audition-result .audition-outcome { margin-top: 0.4rem; }
+.audition-rarity-ensemble { --rarity-color: #9a7652; }
+.audition-rarity-soloist { --rarity-color: #537fbd; }
+.audition-rarity-principal { --rarity-color: #9a69bd; }
+.audition-rarity-maestro { --rarity-color: #c29a3d; }
+.audition-pity { margin-top: 0.55rem; color: #70521c; font-weight: 800; }
+@keyframes audition-reveal {
+  0% { opacity: 0; transform: translateY(0.7rem) scale(0.94); }
+  75% { opacity: 1; transform: translateY(-0.15rem) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .audition-result.is-revealed { animation: none; }
+  .audition-result { transition: none; }
 }
