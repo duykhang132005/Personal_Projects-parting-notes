@@ -2937,17 +2937,20 @@ local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string,
 	if tier >= 3 then
 		ui.Body.Text = if detailsShown() then names[3] .. "\n" .. compactUpgradeSummary(def, path, 3) else names[3]
 		ui.Foot.Text = "Maxed"
+		card.BackgroundColor3 = CARD_BROWN
 		card.BackgroundTransparency = 0.3
 	else
 		local nextTier = tier + 1
 		ui.Body.Text = if detailsShown() then names[nextTier] .. "\n" .. compactUpgradeSummary(def, path, nextTier) else names[nextTier]
 		if issue == "crosspath" then
 			ui.Foot.Text = "Locked"
+			card.BackgroundColor3 = CARD_BROWN
 			card.BackgroundTransparency = 0.45
 		else
 			local cost = Config.ScaledCost(costs[nextTier], activeDifficulty(), discountMult)
 			ui.Foot.Text = "$" .. tostring(cost)
-			card.BackgroundTransparency = if gold < cost then 0.4 else 0
+			card.BackgroundColor3 = if gold < cost then P.Invalid else P.Valid
+			card.BackgroundTransparency = 0
 		end
 	end
 	card.AutomaticSize = Enum.AutomaticSize.None
