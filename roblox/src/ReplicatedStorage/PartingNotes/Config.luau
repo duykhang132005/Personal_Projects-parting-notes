@@ -879,10 +879,10 @@ Config.SPLASH_IMAGE_ID = ""
 -- then paste its numeric ID into ProductId below. While ProductId is 0 the shop
 -- shows Coming soon and the server ignores purchase requests.
 Config.TicketProducts = {
-	{ Id = "tickets_small", Name = "Pocket of Tickets", Tickets = 150, Robux = 49, ProductId = 0 },
-	{ Id = "tickets_medium", Name = "Satchel of Tickets", Tickets = 500, Robux = 149, ProductId = 0 },
-	{ Id = "tickets_large", Name = "Trunk of Tickets", Tickets = 1200, Robux = 299, ProductId = 0 },
-	{ Id = "tickets_mega", Name = "Grand Audition Chest", Tickets = 3000, Robux = 599, ProductId = 0 },
+	{ Id = "tickets_small", Name = "Pocket of Tickets", Tickets = 150, Robux = 49, ProductId = 3754777379 },
+	{ Id = "tickets_medium", Name = "Satchel of Tickets", Tickets = 500, Robux = 149, ProductId = 3754777785 },
+	{ Id = "tickets_large", Name = "Trunk of Tickets", Tickets = 1200, Robux = 299, ProductId = 3754778424 },
+	{ Id = "tickets_mega", Name = "Grand Audition Chest", Tickets = 3000, Robux = 599, ProductId = 3754780534 },
 }
 
 Config.TICKETS_NOT_LINKED = "Robux packs are not linked to Developer Product IDs yet. Set ProductId in Config.luau after creating them in Creator Hub."
