@@ -17976,25 +17976,42 @@ local function setupFrontScreens()
 	for _, emblemInfo in choirEmblems do
 		local plaque = deco({
 			Name = emblemInfo.Name .. "Plaque",
-			Size = Vector3.new(14, 14, 0.35),
-			Position = base + Vector3.new(emblemInfo.X, 18, -21.5),
+			-- Keep the top of each plaque below the Home screen header.
+			Size = Vector3.new(14, 10, 0.35),
+			Position = base + Vector3.new(emblemInfo.X, 16, -21.5),
 			Color = Color3.fromRGB(70, 42, 28),
 			Material = Enum.Material.Wood,
 		}, diorama)
 		local surface = Instance.new("SurfaceGui")
 		surface.Name = emblemInfo.Name .. "Surface"
-		surface.Face = Enum.NormalId.Front
+		surface.Face = Enum.NormalId.Back -- +Z, toward the Home Hub camera
 		surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		surface.PixelsPerStud = 50
 		surface.LightInfluence = 0
 		surface.Parent = plaque
+		local backing = Instance.new("Frame")
+		backing.Name = emblemInfo.Name .. "Backing"
+		backing.AnchorPoint = Vector2.new(0.5, 0.5)
+		backing.Position = UDim2.fromScale(0.5, 0.5)
+		backing.Size = UDim2.fromScale(0.93, 0.91)
+		backing.BackgroundColor3 = Color3.fromRGB(242, 234, 218)
+		backing.BackgroundTransparency = 0
+		backing.BorderSizePixel = 0
+		backing.ZIndex = 1
+		backing.Parent = surface
+		local backingCorner = Instance.new("UICorner")
+		backingCorner.CornerRadius = UDim.new(0, 16)
+		backingCorner.Parent = backing
 		local image = Instance.new("ImageLabel")
 		image.Name = emblemInfo.Name
-		image.Size = UDim2.fromScale(1, 1)
+		image.AnchorPoint = Vector2.new(0.5, 0.5)
+		image.Position = UDim2.fromScale(0.5, 0.5)
+		image.Size = UDim2.fromScale(0.86, 0.86)
 		image.BackgroundTransparency = 1
 		image.Image = emblemInfo.AssetId
 		image.ScaleType = Enum.ScaleType.Fit
-		image.Parent = surface
+		image.ZIndex = 2
+		image.Parent = backing
 	end
 
 	-- Curved walnut and crimson riser with gold trim.
