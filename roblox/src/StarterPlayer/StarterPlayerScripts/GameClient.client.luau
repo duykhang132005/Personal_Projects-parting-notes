@@ -59,13 +59,6 @@ local function curtainHalf(anchorX: number): Frame
 		fold.BackgroundTransparency = 0.55
 		fold.Parent = half
 	end
-	local trim = Instance.new("Frame")
-	trim.BorderSizePixel = 0
-	trim.AnchorPoint = Vector2.new(1 - anchorX, 0)
-	trim.Position = UDim2.fromScale(1 - anchorX, 0)
-	trim.Size = UDim2.new(0, 6, 1, 0)
-	trim.BackgroundColor3 = GOLD
-	trim.Parent = half
 	return half
 end
 
