@@ -11638,6 +11638,326 @@ local stageLabel = label({
 
 local COLUMN_W = 224
 
+-- BEGIN HUD safe layout math
+AUD.SafeLayout = (function()
+	local M: { [string]: any } = {}
+
+	function M.Rect(x: number, y: number, w: number, h: number): any
+		return { X = x, Y = y, W = w, H = h }
+	end
+
+	function M.FromAreas(none: any, device: any, core: any, top: any): any
+		return {
+			W = none.Max.X - none.Min.X,
+			H = none.Max.Y - none.Min.Y,
+			Left = math.max(0, math.max(device.Min.X, core.Min.X) - none.Min.X),
+			Right = math.max(0, none.Max.X - math.min(device.Max.X, core.Max.X)),
+			Bottom = math.max(0, none.Max.Y - math.min(device.Max.Y, core.Max.Y)),
+			DeviceTop = math.max(0, device.Min.Y - none.Min.Y),
+			TopbarBottom = math.max(0, core.Min.Y - none.Min.Y),
+			TopbarLeft = math.max(0, top.Min.X - none.Min.X),
+			TopbarRight = top.Max.X - none.Min.X,
+		}
+	end
+
+	function M.UltraCompact(def: any, path: string, tierIdx: number): string
+		local texts = if path == "left" then def.LeftText else def.RightText
+		local names = if path == "left" then def.LeftUpgrades else def.RightUpgrades
+		local name = (names and names[tierIdx]) or ""
+		local text = (texts and texts[tierIdx]) or ""
+		local damage = string.match(text, "%+(%d+%.?%d*) damage")
+		local range = string.match(text, "%+(%d+%.?%d*) range")
+		local faster = string.match(text, "(%d+%.?%d*)%% faster")
+		local gold = string.match(text, "%+(%d+%.?%d*) gold")
+		local fire = string.match(text, "%+(%d+%.?%d*)%% fire rate")
+		local neighbors = string.match(text, "neighbors up (%d+%.?%d*)%%")
+		local parts = {}
+		if damage then table.insert(parts, "+" .. damage .. " dmg") end
+		if range then table.insert(parts, "+" .. range .. " rng") end
+		if faster then table.insert(parts, faster .. "% faster") end
+		if gold then table.insert(parts, "+" .. gold .. " gold") end
+		if fire then table.insert(parts, "+" .. fire .. "% spd") end
+		if neighbors then table.insert(parts, neighbors .. "% aura spd") end
+		if #parts == 0 then
+			return name
+		end
+		while #parts > 2 do
+			table.remove(parts)
+		end
+		return table.concat(parts, ", ")
+	end
+
+	function M.Compute(i: any, s: number): any
+		local W, H = i.W, i.H
+		local left, right = i.Left, W - i.Right
+		local bottom = H - i.Bottom
+		local deviceTop = i.DeviceTop or 0
+		local safeW = right - left
+		local coreBottom = math.max(deviceTop, i.TopbarBottom)
+		local compact = (bottom - coreBottom) <= 500
+		local L: any = { Compact = compact, W = W, H = H, Scale = s, SafeLeft = left, SafeRight = right, SafeBottom = bottom, SafeTop = deviceTop }
+
+		-- Use the free part of the Roblox top bar, to the right of its controls.
+		local margin = if compact then 8 else math.floor(12 * s)
+		local start = math.max(left, i.TopbarLeft) + 8
+		if not compact then
+			local oldClear = if s >= 1 then 164 * s else 164
+			start = math.max(start, left + oldClear)
+		end
+		local endX = right - margin
+		if i.TopbarRight and i.TopbarRight > 0 then
+			endX = math.min(endX, i.TopbarRight - margin)
+		end
+
+		local ts = if compact then 1 else s
+		local gap = if compact then 6 else 8
+		local pillW = if compact then 88 else 112
+		local guideW = if compact then 44 else 44
+		local settingsW = if compact then 76 else 88
+		local showStage = not compact and W >= 960
+		local stageW = if showStage then 250 else 0
+		local fit = 1
+
+		local function widths(): (number, number)
+			local pw = math.floor(pillW * fit + 0.5)
+			local sw = math.floor(stageW * fit + 0.5)
+			local gw = math.floor(guideW * fit + 0.5)
+			local sew = math.floor(settingsW * fit + 0.5)
+			local stats = pw * 3 + gap * 2 + (if showStage then gap + sw else 0)
+			return stats * ts, (gw + gap + sew) * ts
+		end
+
+		local statsW, rightW = widths()
+		local minStats = if compact then 60 * 3 + gap * 2 else statsW
+		local below = false
+		if endX - start < minStats + rightW + 8 then
+			-- Not enough room beside the Roblox controls: put the HUD underneath them.
+			below = true
+			start = left + 8
+			endX = right - margin
+		end
+		local available = math.max(1, endX - start)
+		if statsW + rightW + 8 > available then
+			local gaps = if showStage then 5 * gap else 4 * gap
+			local base = pillW * 3 + stageW + guideW + settingsW
+			if compact then
+				pillW = math.max(44, math.floor((available - rightW - 8 - gap * 2) / 3))
+			else
+				fit = math.clamp((available / ts - 8 / ts - gaps) / base, 0.2, 1)
+			end
+			statsW, rightW = widths()
+		end
+
+		local topY = deviceTop
+		local barH = math.floor(54 * s)
+		barH = math.max(barH, coreBottom - deviceTop)
+		if below then
+			topY = coreBottom
+			barH = if compact then 52 else math.floor(54 * s)
+		end
+		local contentTop = topY + barH
+		L.BelowTopbar = below
+		L.TopScale = ts
+		L.Top = M.Rect(left, topY, safeW, barH)
+		L.ContentTop = contentTop
+		L.ControlStart = start
+		L.Fit = fit
+		L.Gap = gap
+		L.PillW = math.floor(pillW * fit + 0.5)
+		L.StageW = math.floor(stageW * fit + 0.5)
+		L.GuideW = math.floor(guideW * fit + 0.5)
+		L.SettingsW = math.floor(settingsW * fit + 0.5)
+		L.ShowStage = showStage
+
+		local statsX = start
+		if compact then
+			local maxX = endX - rightW - 8 - statsW
+			local centered = W / 2 - statsW / 2
+			if centered >= start and centered <= maxX then
+				statsX = centered
+			else
+				statsX = start + math.max(0, maxX - start) / 2
+			end
+		end
+		statsX = math.floor(statsX + 0.5)
+		local itemH = if compact then 44 else 36 * ts
+		local itemY = topY + (barH - itemH) / 2
+		L.Stats = M.Rect(statsX, itemY, statsW, itemH)
+		L.Actions = M.Rect(endX - rightW, itemY, rightW, itemH)
+
+		-- Home header uses the same safe boundaries.
+		local homeStart = math.max(left, i.TopbarLeft) + 8
+		local homeEnd = right - 8
+		if i.TopbarRight and i.TopbarRight > 0 then
+			homeEnd = math.min(homeEnd, i.TopbarRight - 8)
+		end
+		local homeBelow = false
+		local homeTitle = W >= 620 and not compact
+		local homeLeftBase = if homeTitle then 38 + 8 + 220 else 38
+		-- Guide, Settings, unlocked, tickets, buy tickets.
+		local homeRightBase = 84 + 92 + 150 + 130 + 40 + 32
+		local homeNeed = homeLeftBase + homeRightBase + 12
+		local function homeFits(available: number): boolean
+			local f = math.min(1, math.max(0.2, available / homeNeed))
+			local pad = math.max(4, math.floor(8 * f + 0.5))
+			local used = math.floor(38 * f + 0.5)
+			if homeTitle then
+				used += pad + math.floor(220 * f + 0.5)
+			end
+			used += 4 * pad + 8
+			for _, base in { 84, 92, 40 } do
+				used += math.max(44, math.floor(base * f + 0.5))
+			end
+			for _, base in { 150, 130 } do
+				used += math.floor(base * f + 0.5)
+			end
+			return used <= available
+		end
+		if compact and not homeFits(homeEnd - homeStart) then
+			homeBelow = true
+			homeStart = left + 8
+			homeEnd = right - 8
+		end
+		local homeFit = math.min(1, math.max(0.2, (homeEnd - homeStart) / homeNeed))
+		L.Home = {
+			Y = if homeBelow then coreBottom else deviceTop,
+			H = if compact then (if homeBelow then 52 else math.max(58, coreBottom - deviceTop)) else 58,
+			Start = homeStart,
+			End = homeEnd,
+			Fit = homeFit,
+			Title = homeTitle,
+		}
+
+		-- Sidebar: larger on phones so cards remain readable and tappable.
+		local cs = s
+		if compact then
+			cs = math.max(s, 0.8)
+			cs = math.min(cs, math.max(0.48, safeW * 0.32 / 224))
+		end
+		-- Keep the sidebar below the Roblox controls as well.
+		local colY = math.max(contentTop, math.min(coreBottom, bottom))
+		local colH = math.max(1, math.floor((bottom - colY) / cs))
+		local colW = 224 * cs
+		local colX = right - colW
+		L.ColumnScale = cs
+		L.ColumnH = colH
+		L.Column = M.Rect(colX, colY, colW, colH * cs)
+
+		local P: any = {}
+		if compact then
+			local tap = math.ceil(44 / cs - 0.0001)
+			P.Tap = tap
+			P.ShopStart = 6
+			P.ShopCardH = math.max(58, tap)
+			P.ShopGap = 6
+			P.PathY = math.max(64, tap + 8)
+			P.PathH = math.max(108, tap)
+			P.TargetingY = P.PathY + P.PathH + 6
+			P.TargetY = P.TargetingY + 18
+			P.TargetH = tap
+			P.TargetGap = 4
+			P.SellY = P.TargetY + 2 * tap + 4 + 6
+			P.SellH = tap
+			P.BackY = P.SellY
+			P.BackH = tap
+			P.PassiveY = P.SellY + tap + 6
+			P.PassiveH = 52
+			P.HintY = P.PassiveY
+		else
+			P.Tap = 44
+			P.ShopStart = 34
+			P.ShopCardH = 62
+			P.ShopGap = 6
+			P.PathY = 74
+			P.PathH = 148
+			P.TargetingY = 228
+			P.TargetY = 248
+			P.TargetH = 32
+			P.TargetGap = 4
+			P.SellY = 324
+			P.SellH = 34
+			P.BackY = 364
+			P.BackH = 34
+			P.PassiveY = 404
+			P.PassiveH = 64
+			P.HintY = 458
+		end
+		P.ShopContentH = P.ShopStart + 5 * P.ShopCardH + 4 * P.ShopGap + 8
+		P.PanelContentH = math.max(P.PassiveY + P.PassiveH, P.HintY + 20) + 8
+		L.Panel = P
+		L.ShopScrolls = P.ShopContentH > colH
+		L.PanelScrolls = P.PanelContentH > colH
+
+		-- Bottom controls stay above the home indicator and inside side cutouts.
+		local bm = if compact then 8 else math.floor(14 * s)
+		local rs, as = s, s
+		local abilityW = 124
+		if compact then
+			rs = math.max(s, 44 / 64)
+			as = math.max(s, 44 / 54)
+			local room = colX - left - bm * 3 - 120 * rs
+			if (abilityW * 3 + 18) * as > room then
+				abilityW = math.max(math.ceil(44 / as), math.floor((room / as - 18) / 3))
+			end
+		end
+		L.RoundScale = rs
+		L.AbilityScale = as
+		L.AbilityButtonW = abilityW
+		L.AbilityBarW = abilityW * 3 + 18
+		L.Round = M.Rect(colX - bm - 120 * rs, bottom - bm - 64 * rs, 120 * rs, 64 * rs)
+		L.Abilities = M.Rect(left + bm, bottom - bm - 56 * as, L.AbilityBarW * as, 56 * as)
+
+		if compact then
+			L.CameraButtonW = { 44, 44, 76 }
+			L.Camera = M.Rect(left + bm, L.Abilities.Y - 6 - 52, 44 + 44 + 76 + 20, 52)
+			L.CameraScale = 1
+		else
+			L.CameraButtonW = { 36, 36, 76 }
+			L.Camera = M.Rect(left + 16, bottom - 18 - 36, 172, 36)
+			L.CameraScale = 1
+		end
+
+		local boardCenter = (left + colX) / 2
+		L.BoardCenter = boardCenter
+		if compact then
+			local nowW = math.max(1, colX - left - bm * 2)
+			local bottomTop = math.min(L.Abilities.Y, L.Round.Y)
+			L.Now = M.Rect(left + bm, bottomTop - 4 - 20, nowW, 20)
+			L.Camera.Y = L.Now.Y - 4 - L.Camera.H
+		else
+			local nowW = math.min(420, safeW)
+			L.Now = M.Rect(W / 2 + (left - (W - right)) / 2 - nowW / 2, bottom - 8 - 22, nowW, 22)
+		end
+		if not compact then
+			L.Camera.Y = math.min(L.Camera.Y, L.Abilities.Y - 6 - L.Camera.H)
+		end
+		return L
+	end
+
+	return M
+end)()
+-- END HUD safe layout math
+
+function AUD.SidebarScroll(props: { [string]: any }, parent: Instance): ScrollingFrame
+	local f = Instance.new("ScrollingFrame")
+	f.BorderSizePixel = 0
+	f.BackgroundTransparency = 1
+	f.CanvasSize = UDim2.new()
+	f.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	f.AutomaticSize = Enum.AutomaticSize.None
+	f.ScrollingDirection = Enum.ScrollingDirection.Y
+	f.ScrollBarThickness = 4
+	f.ScrollBarImageColor3 = P.GoldLight
+	f.VerticalScrollBarInset = Enum.ScrollBarInset.None
+	f.ClipsDescendants = true
+	f.Active = true
+	for k, v in props do
+		(f :: any)[k] = v
+	end
+	f.Parent = parent
+	return f
+end
+
 do
 	local sc = Instance.new("UIScale")
 	sc.Name = "TopBarScale"
@@ -11664,7 +11984,7 @@ do
 	AUD.HudScales.Column = sc
 end
 
-local shop = frame({
+local shop = AUD.SidebarScroll({
 	Name = "Shop",
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
@@ -11674,6 +11994,7 @@ local shop = frame({
 label({
 	Position = UDim2.fromOffset(0, 6),
 	Size = UDim2.new(1, 0, 0, 22),
+	Name = "ShopHeading",
 	Text = "Choir",
 	Font = Enum.Font.GothamBold,
 	TextSize = 20,
@@ -11744,7 +12065,7 @@ for i, voice in slotVoice do
 end
 
 -- Singer panel (fixed-size grid; replaces the shop while a singer is selected).
-local panel = frame({
+local panel = AUD.SidebarScroll({
 	Name = "SingerPanel",
 	Size = UDim2.fromScale(1, 1),
 	BackgroundTransparency = 1,
@@ -11841,6 +12162,7 @@ local rightUi = pathLabels(rightCard)
 label({
 	Position = UDim2.fromOffset(10, 228),
 	Size = UDim2.new(1, -20, 0, 18),
+	Name = "TargetingLabel",
 	Text = "Targeting",
 	TextXAlignment = Enum.TextXAlignment.Left,
 	TextSize = 14,
@@ -13634,8 +13956,8 @@ do
 		}, DF.HUD2.AbilityBar)
 		corner(b, 10)
 		local edge = stroke(b, P.GoldMuted, 2)
-		local nm = label({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 22), Text = "", TextSize = 13, TextColor3 = P.GoldLight, ZIndex = 9 }, b)
-		local cd = label({ Position = UDim2.fromOffset(4, 28), Size = UDim2.new(1, -8, 0, 20), Text = "Ready", Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = P.Cream, ZIndex = 9 }, b)
+		local nm = label({ Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 22), Text = "", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd, TextSize = 13, TextColor3 = P.GoldLight, ZIndex = 9 }, b)
+		local cd = label({ Position = UDim2.fromOffset(4, 28), Size = UDim2.new(1, -8, 0, 20), Text = "Ready", AutomaticSize = Enum.AutomaticSize.None, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd, Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = P.Cream, ZIndex = 9 }, b)
 		local entry = { Button = b, Edge = edge, Name = nm, Cooldown = cd, Id = "" }
 		b.Activated:Connect(function()
 			if entry.Id ~= "" then
@@ -13711,6 +14033,13 @@ local function refreshPath(ui: PathUi, card: TextButton, def: any, path: string,
 			ui.Foot.Text = "$" .. tostring(cost)
 			card.BackgroundTransparency = if gold < cost then 0.4 else 0
 		end
+	end
+	card.AutomaticSize = Enum.AutomaticSize.None
+	if AUD.CompactHud then
+		local shownTier = if tier >= 3 then 3 else tier + 1
+		-- The title shows the next upgrade's name; the body shows only its effect.
+		ui.Body.Text = AUD.SafeLayout.UltraCompact(def, path, shownTier)
+		ui.Title.Text = names[shownTier] or ui.Title.Text
 	end
 end
 
@@ -14133,11 +14462,17 @@ function refresh()
 		refreshPath(leftUi, leftCard, def, "left", selected.Left, selected.Right, state.Gold, rarityId, selected.UpgradeDiscount)
 		refreshPath(rightUi, rightCard, def, "right", selected.Right, selected.Left, state.Gold, rarityId, selected.UpgradeDiscount)
 		local passive = (Config.Passives :: any)[selected.Voice]
-		if passive and detailsShown() then
+		if passive and detailsShown() and AUD.CompactHud then
+			DF.HUD2.PassiveLabel.Text = passive.Name
+			DF.HUD2.PassiveLabel.Visible = true
+		elseif passive and detailsShown() then
 			DF.HUD2.PassiveLabel.Text = passive.Name .. ": " .. passive.Text
 			DF.HUD2.PassiveLabel.Visible = true
 		elseif selected.RevealGhost == true and detailsShown() then
 			DF.HUD2.PassiveLabel.Text = if selected.Silenced then "Ghost Reveal: paused while silenced" else "Ghost Reveal: reveals Ghost notes in range"
+			if AUD.CompactHud then
+				DF.HUD2.PassiveLabel.Text = if selected.Silenced then "Ghost Reveal: paused" else "Ghost Reveal"
+			end
 			DF.HUD2.PassiveLabel.Visible = true
 		else
 			DF.HUD2.PassiveLabel.Visible = false
@@ -14277,6 +14612,7 @@ function refresh()
 	refreshAuditions()
 	refreshWaveBanner()
 	detailsHint.Visible = not detailsShown()
+	detailsHint.Text = if AUD.CompactHud then "Tap ? for passive" else "Hold Shift or tap ? for details"
 
 	if state.ToastSeq ~= lastToastSeq then
 		lastToastSeq = state.ToastSeq
@@ -15790,7 +16126,13 @@ end
 		local cam = Workspace.CurrentCamera or camera
 		if cam then
 			local vp = cam.ViewportSize
-			detailScale.Scale = math.min(1, (vp.X - 24) / 780, (vp.Y - 24) / 520)
+			local area = AUD.ModalArea
+			if area then
+				detailScale.Scale = math.min(1, (area.W - 24) / 780, (area.H - 24) / 520)
+				detailCard.Position = UDim2.fromOffset(area.X, area.Y)
+			else
+				detailScale.Scale = math.min(1, (vp.X - 24) / 780, (vp.Y - 24) / 520)
+			end
 		end
 	end
 	AUD.LayoutRosterDetail = layoutRosterDetail
@@ -17124,58 +17466,252 @@ end)
 		return math.clamp(math.min(vp.X / HUD_REF_W, vp.Y / HUD_REF_H), 0.48, 1.15)
 	end
 
+	local M = AUD.SafeLayout
+	local shopEnd = frame({ Name = "ContentEnd", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }, shop)
+	local panelEnd = frame({ Name = "ContentEnd", Size = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }, panel)
+
+	local function readInsets(cam: Camera): any
+		local ok, result = pcall(function()
+			local gs: any = GuiService
+			local none = gs:GetInsetArea(Enum.ScreenInsets.None)
+			local device = gs:GetInsetArea(Enum.ScreenInsets.DeviceSafeInsets)
+			local core = gs:GetInsetArea(Enum.ScreenInsets.CoreUISafeInsets)
+			local top = gs:GetInsetArea(Enum.ScreenInsets.TopbarSafeInsets)
+			local insets = M.FromAreas(none, device, core, top)
+			if top.Max.X <= top.Min.X then
+				insets.TopbarLeft = insets.Left + 164
+				insets.TopbarRight = insets.W - insets.Right
+			end
+			return insets
+		end)
+		if ok and result and result.W > 0 and result.H > 0 then
+			return result
+		end
+		local size = (gui :: any).AbsoluteSize
+		if not size or size.X <= 0 or size.Y <= 0 then
+			size = cam.ViewportSize
+		end
+		local topLeft, bottomRight = Vector2.new(0, 58), Vector2.zero
+		pcall(function()
+			topLeft, bottomRight = GuiService:GetGuiInset()
+		end)
+		local barLeft, barRight = topLeft.X + 164, size.X - bottomRight.X
+		pcall(function()
+			local bar = (GuiService :: any).TopbarInset
+			if bar.Max.X > bar.Min.X then
+				barLeft = bar.Min.X
+				barRight = bar.Max.X
+			end
+		end)
+		return {
+			W = size.X, H = size.Y,
+			Left = math.max(0, topLeft.X), Right = math.max(0, bottomRight.X),
+			Bottom = math.max(0, bottomRight.Y), DeviceTop = 0,
+			TopbarBottom = math.max(0, topLeft.Y),
+			TopbarLeft = barLeft, TopbarRight = barRight,
+		}
+	end
+
+	local function signature(i: any): string
+		return table.concat({ i.W, i.H, i.Left, i.Right, i.Bottom, i.DeviceTop, i.TopbarBottom, i.TopbarLeft, i.TopbarRight }, ":")
+	end
+
+	local function layoutSidebar(L: any)
+		local c = L.Compact
+		local Q = L.Panel
+		local heading = shop:FindFirstChild("ShopHeading") :: GuiObject?
+		if heading then
+			heading.Visible = not c
+		end
+		for idx, card in shopCards do
+			card.AutomaticSize = Enum.AutomaticSize.None
+			card.Position = UDim2.fromOffset(10, Q.ShopStart + (idx - 1) * (Q.ShopCardH + Q.ShopGap))
+			card.Size = UDim2.new(1, -20, 0, Q.ShopCardH)
+			shopName[idx].ClipsDescendants = true
+			shopCost[idx].ClipsDescendants = true
+		end
+
+		if c then
+			local infoW = Q.Tap
+			panelName.Position = UDim2.fromOffset(8, 4)
+			panelName.Size = UDim2.new(1, -infoW - 22, 0, 23)
+			panelStats.Position = UDim2.fromOffset(8, 28)
+			panelStats.Size = UDim2.new(1, -infoW - 22, 0, Q.PathY - 31)
+			infoButton.Position = UDim2.new(1, -10, 0, 3)
+			infoButton.Size = UDim2.fromOffset(infoW, infoW)
+		else
+			panelName.Position = UDim2.fromOffset(6, 6)
+			panelName.Size = UDim2.new(1, -12, 0, 24)
+			panelStats.Position = UDim2.fromOffset(6, 32)
+			panelStats.Size = UDim2.new(1, -12, 0, 38)
+			infoButton.Position = UDim2.new(1, -10, 0, 8)
+			infoButton.Size = UDim2.fromOffset(26, 26)
+		end
+
+		for idx, card in { leftCard, rightCard } do
+			local ui = if idx == 1 then leftUi else rightUi
+			local x = if idx == 1 then 10 else 18 + (COLUMN_W - 28) / 2
+			card.AutomaticSize = Enum.AutomaticSize.None
+			card.Position = UDim2.fromOffset(x, Q.PathY)
+			card.Size = UDim2.fromOffset((COLUMN_W - 28) / 2, Q.PathH)
+			ui.Body.AutomaticSize = Enum.AutomaticSize.None
+			ui.Body.ClipsDescendants = true
+			if c then
+				ui.Body.Position = UDim2.fromOffset(4, 34)
+				ui.Body.Size = UDim2.new(1, -8, 1, -60)
+				ui.Foot.Size = UDim2.new(1, -8, 0, 22)
+			else
+				ui.Body.Position = UDim2.fromOffset(4, 36)
+				ui.Body.Size = UDim2.new(1, -8, 0, 76)
+				ui.Foot.Size = UDim2.new(1, -8, 0, 28)
+			end
+		end
+
+		local targeting = panel:FindFirstChild("TargetingLabel") :: GuiObject?
+		if targeting then
+			targeting.Position = UDim2.fromOffset(10, Q.TargetingY)
+		end
+		for idx, mode in Config.TargetModes do
+			local col = (idx - 1) % 2
+			local row = math.floor((idx - 1) / 2)
+			local b = targetButtons[mode]
+			b.Position = UDim2.fromOffset(10 + col * ((COLUMN_W - 24) / 2 + 4), Q.TargetY + row * (Q.TargetH + Q.TargetGap))
+			b.Size = UDim2.fromOffset((COLUMN_W - 24) / 2, Q.TargetH)
+		end
+		if c then
+			sellButton.Position = UDim2.fromOffset(10, Q.SellY)
+			sellButton.Size = UDim2.fromOffset((COLUMN_W - 24) / 2, Q.SellH)
+			backButton.Position = UDim2.fromOffset(14 + (COLUMN_W - 24) / 2, Q.BackY)
+			backButton.Size = UDim2.fromOffset((COLUMN_W - 24) / 2, Q.BackH)
+			backButton.Text = "Back"
+		else
+			sellButton.Position = UDim2.fromOffset(10, Q.SellY)
+			sellButton.Size = UDim2.new(1, -20, 0, Q.SellH)
+			backButton.Position = UDim2.fromOffset(10, Q.BackY)
+			backButton.Size = UDim2.new(1, -20, 0, Q.BackH)
+			backButton.Text = "Back to shop"
+		end
+		DF.HUD2.PassiveLabel.AutomaticSize = Enum.AutomaticSize.None
+		DF.HUD2.PassiveLabel.Position = UDim2.fromOffset(10, Q.PassiveY)
+		DF.HUD2.PassiveLabel.Size = UDim2.new(1, -20, 0, Q.PassiveH)
+		detailsHint.Position = UDim2.fromOffset(8, Q.HintY)
+		shopEnd.Position = UDim2.fromOffset(0, Q.ShopContentH - 1)
+		panelEnd.Position = UDim2.fromOffset(0, Q.PanelContentH - 1)
+	end
+
+	local lastSignature = ""
+	local lastCompact: boolean? = nil
+
 	local function layoutHud()
 		local cam = Workspace.CurrentCamera or camera
 		if not cam then
 			return
 		end
-		local vp = cam.ViewportSize
+		local i = readInsets(cam)
+		local vp = Vector2.new(i.W, i.H)
 		if vp.X <= 0 or vp.Y <= 0 then
 			return
 		end
+		lastSignature = signature(i)
 		local s = AUD.HudScaleFor(vp)
-		local topH = math.floor(54 * s)
-		local colW = math.floor(COLUMN_W * s)
+		local L = M.Compute(i, s)
+		AUD.HudLayout = L
+		AUD.CompactHud = L.Compact
+		local topH = L.ContentTop
 
-		AUD.HudScales.TopBar.Scale = s
-		topBar.Size = UDim2.new(1 / s, 0, 0, 54)
-		local leftClear = math.max(164, math.ceil(164 / s))
-		AUD.MatchLeft.Position = UDim2.fromOffset(leftClear, 0)
-		AUD.MatchLeft.Size = UDim2.new(1, -leftClear, 1, 0)
-		stageLabel.Visible = vp.X >= 960
+		local ts = L.TopScale
+		AUD.HudScales.TopBar.Scale = ts
+		topBar.Position = UDim2.fromOffset(0, L.Top.Y)
+		topBar.Size = UDim2.new(1 / ts, 0, 0, L.Top.H / ts)
+		stageLabel.Visible = L.ShowStage
 
-		AUD.HudScales.Column.Scale = s
-		column.Position = UDim2.new(1, 0, 0, topH)
-		column.Size = UDim2.new(0, COLUMN_W, 0, math.max(480, math.floor((vp.Y - topH) / s)))
+		AUD.HudScales.Column.Scale = L.ColumnScale
+		column.Position = UDim2.new(1, -i.Right, 0, L.Column.Y)
+		column.Size = UDim2.new(0, COLUMN_W, 0, L.ColumnH)
+		layoutSidebar(L)
 
-		AUD.HudScales.Round.Scale = s
-		roundButton.Position = UDim2.new(1, -colW - math.floor(14 * s), 1, -math.floor(14 * s))
+		AUD.HudScales.Round.Scale = L.RoundScale
+		roundButton.Position = UDim2.fromOffset(L.Round.X + L.Round.W, L.Round.Y + L.Round.H)
 
 		if DF.HUD2.AbilityScale then
-			DF.HUD2.AbilityScale.Scale = s
-			DF.HUD2.AbilityBar.Position = UDim2.new(0, math.floor(14 * s), 1, -math.floor(14 * s))
+			DF.HUD2.AbilityScale.Scale = L.AbilityScale
+			DF.HUD2.AbilityBar.Size = UDim2.fromOffset(L.AbilityBarW, 56)
+			DF.HUD2.AbilityBar.Position = UDim2.fromOffset(L.Abilities.X, L.Abilities.Y + L.Abilities.H)
+			for idx, entry in DF.HUD2.AbilityButtons do
+				entry.Button.AutomaticSize = Enum.AutomaticSize.None
+				entry.Button.Position = UDim2.fromOffset((idx - 1) * (L.AbilityButtonW + 6), 0)
+				entry.Button.Size = UDim2.fromOffset(L.AbilityButtonW, 54)
+			end
 		end
+
+		if CAM.Controls then
+			CAM.Controls.Size = UDim2.fromOffset(L.Camera.W, L.Camera.H)
+			CAM.Controls.Position = UDim2.fromOffset(L.Camera.X, L.Camera.Y + L.Camera.H)
+			local x = if L.Compact then 5 else 6
+			for idx, name in { "CamZoomIn", "CamZoomOut", "CamReset" } do
+				local b = CAM.Controls:FindFirstChild(name) :: GuiObject?
+				if b then
+					local w = L.CameraButtonW[idx]
+					b.Position = UDim2.fromOffset(x, 4)
+					b.Size = UDim2.fromOffset(w, if L.Compact then 44 else 28)
+					x += w + (if L.Compact then 5 else 6)
+				end
+			end
+		end
+
+		if AUD.Now then
+			AUD.Now.Size = UDim2.fromOffset(L.Now.W, L.Now.H)
+			AUD.Now.Position = UDim2.fromOffset(L.Now.X + L.Now.W / 2, L.Now.Y + L.Now.H)
+		end
+
+		local center = L.BoardCenter
 		if DF.HUD2.BossScale then
 			DF.HUD2.BossScale.Scale = s
-			DF.HUD2.BossBar.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(8 * s))
+			DF.HUD2.BossBar.Position = UDim2.fromOffset(center, topH + math.floor(8 * s))
 		end
 		AUD.HudScales.Toast.Scale = s
-		toastLabel.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(136 * s))
+		toastLabel.Position = UDim2.fromOffset(center, topH + math.floor(136 * s))
 		AUD.HudScales.WaveBanner.Scale = s
-		waveBanner.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(140 * s))
+		waveBanner.Position = UDim2.fromOffset(center, topH + math.floor(140 * s))
 		AUD.HudScales.Coach.Scale = s
-		coach.Position = UDim2.new(0.5, -math.floor(colW / 2), 0, topH + math.floor(8 * s))
+		coach.Position = UDim2.fromOffset(center, topH + math.floor(8 * s))
 		AUD.HudScales.Tips.Scale = s
-		tipsButton.Position = UDim2.new(0, math.floor(12 * s), 0, topH + math.floor(8 * s))
-		AUD.HudScales.EndCard.Scale = math.min(1, (vp.X - 24) / 440, (vp.Y - 24) / 250)
+		tipsButton.Position = UDim2.fromOffset(i.Left + math.floor(12 * s), topH + math.floor(8 * s))
+
+		-- Panels created by the other client scripts share the same safe area.
+		local safeW = L.SafeRight - L.SafeLeft
+		local safeCenter = (L.SafeLeft + L.SafeRight) / 2
+		local tutorial = gui:FindFirstChild("TutorialGuidePanel") :: any
+		if tutorial then
+			tutorial.Position = UDim2.fromOffset(safeCenter, L.SafeBottom - 16)
+		end
+		local callout = gui:FindFirstChild("GhostCallout") :: any
+		if callout then
+			callout.Position = UDim2.fromOffset(center, math.max(124, topH + 8))
+		end
+
+		local modalTop = math.max(i.DeviceTop, i.TopbarBottom)
+		local modalH = math.max(1, L.SafeBottom - modalTop)
+		AUD.ModalArea = { X = safeCenter, Y = modalTop + modalH / 2, W = safeW, H = modalH }
+		AUD.HudScales.EndCard.Scale = math.min(1, (safeW - 24) / 440, (modalH - 24) / 250)
+		endCard.Position = UDim2.fromOffset(AUD.ModalArea.X, AUD.ModalArea.Y)
+
 		if AUD.LayoutRosterDetail then
 			AUD.LayoutRosterDetail()
 		end
 		if AUD.LayoutSettings then
 			AUD.LayoutSettings()
 		end
+		if AUD.LayoutHome then
+			AUD.LayoutHome()
+		end
 		if AUD.FitTopBars then
 			AUD.FitTopBars()
+		end
+		local changed = lastCompact ~= nil and lastCompact ~= L.Compact
+		lastCompact = L.Compact
+		if changed and refresh then
+			refresh()
 		end
 	end
 	AUD.LayoutHud = layoutHud
@@ -17196,6 +17732,45 @@ end)
 	end
 	bindHudCamera()
 	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindHudCamera)
+	pcall(function()
+		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(layoutHud)
+	end)
+	pcall(function()
+		(gui :: any):GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutHud)
+	end)
+	gui.ChildAdded:Connect(function(child: Instance)
+		if child.Name == "TutorialGuidePanel" or child.Name == "GhostCallout" then
+			task.defer(layoutHud)
+		end
+	end)
+	-- Device cutouts can change on rotation without changing the top bar itself.
+	local elapsed = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		elapsed += dt
+		if elapsed < 0.5 then
+			return
+		end
+		elapsed = 0
+		local cam = Workspace.CurrentCamera or camera
+		if cam and signature(readInsets(cam)) ~= lastSignature then
+			layoutHud()
+		end
+	end)
+
+	task.spawn(function()
+		for attempt = 1, 10 do
+			local ok = pcall(function()
+				game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, false)
+			end)
+			if ok then
+				break
+			end
+			if attempt < 10 then
+				task.wait(0.5)
+			end
+		end
+		layoutHud()
+	end)
 end)()
 
 
@@ -17500,7 +18075,8 @@ local function setupFrontScreens()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -36),
 		Size = UDim2.fromOffset(360, 24),
-		Text = "Click or press Space to enter",
+		Name = "SplashHint",
+	Text = "Click or press Space to enter",
 		Font = Enum.Font.Gotham,
 		TextSize = 16,
 		TextColor3 = P.Cream,
@@ -17705,19 +18281,38 @@ local function setupFrontScreens()
 		modeCards[i] = { Id = def.Id, BaseColor = def.Color, BaseCaption = def.Caption, Button = card, Scale = scale, Badge = badge, Caption = caption }
 	end
 
+	local splashHint = splash:FindFirstChild("SplashHint") :: GuiObject?
 	local function layoutHome()
 		if not camera then
 			return
 		end
 		local vp = camera.ViewportSize
+		local L = AUD.HudLayout
+		local homeInsetLeft, homeInsetRight, homeInsetBottom = 0, 0, 0
+		if L then
+			vp = Vector2.new(L.W, L.H)
+			homeInsetLeft = L.SafeLeft
+			homeInsetRight = L.W - L.SafeRight
+			homeInsetBottom = L.H - L.SafeBottom
+			homeHeader.Size = UDim2.new(1, 0, 0, L.Home.Y + L.Home.H)
+			AUD.HomeLeft.Position = UDim2.fromOffset(L.Home.Start, L.Home.Y)
+			AUD.HomeLeft.Size = UDim2.fromOffset(math.max(0, L.Home.End - L.Home.Start), L.Home.H)
+			AUD.HomeRight.Position = UDim2.new(1, -(L.W - L.Home.End), 0, L.Home.Y)
+			AUD.HomeRight.Size = UDim2.fromOffset(math.max(0, L.Home.End - L.Home.Start), L.Home.H)
+			cardHolder.Position = UDim2.fromOffset((L.SafeLeft + L.SafeRight) / 2, math.floor(vp.Y * 0.56))
+		end
+		playButton.Position = UDim2.new(0.5, (homeInsetLeft - homeInsetRight) / 2, 1, -70 - homeInsetBottom)
+		if splashHint then
+			splashHint.Position = UDim2.new(0.5, (homeInsetLeft - homeInsetRight) / 2, 1, -36 - homeInsetBottom)
+		end
 		local portrait = vp.X < 760
 		-- HomeTitle now lives inside the HomeLeftSlots row, so search descendants.
 		local title = homeHeader:FindFirstChild("HomeTitle", true) :: TextLabel?
 		if title then
-			title.Visible = vp.X >= 620
+			title.Visible = if L then L.Home.Title else vp.X >= 620
 		end
 		if portrait then
-			local w = math.min(vp.X - 32, 520)
+			local w = math.min(vp.X - homeInsetLeft - homeInsetRight - 32, 520)
 			local h = math.max(120, (vp.Y - 58 - 40) / 2 - 10)
 			cardHolder.Size = UDim2.new(0, w, 0, h * 2 + 16)
 			for i, c in modeCards do
@@ -17727,7 +18322,7 @@ local function setupFrontScreens()
 				c.Button.Position = UDim2.new(0.25 + col * 0.5, 0, 0, row * (h + 16) + h / 2)
 			end
 		else
-			local w = math.min(vp.X - 48, 1120)
+			local w = math.min(vp.X - homeInsetLeft - homeInsetRight - 48, 1120)
 			local h = math.min(vp.Y - 130, 340)
 			cardHolder.Size = UDim2.fromOffset(w, h)
 			for i, c in modeCards do
@@ -17739,6 +18334,7 @@ local function setupFrontScreens()
 		emblem.Size = UDim2.fromOffset(emblemW, 150)
 		emblemScale.Scale = math.min(1, emblemW / 520)
 	end
+	AUD.LayoutHome = layoutHome
 	layoutHome()
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutHome)
@@ -18246,7 +18842,13 @@ end)
 		local cam = Workspace.CurrentCamera or camera
 		if cam then
 			local vp = cam.ViewportSize
-			settingsScale.Scale = math.min(1, (vp.X - 24) / 440, (vp.Y - 24) / 444)
+			local area = AUD.ModalArea
+			if area then
+				settingsScale.Scale = math.min(1, (area.W - 24) / 440, (area.H - 24) / 444)
+				card.Position = UDim2.fromOffset(area.X, area.Y)
+			else
+				settingsScale.Scale = math.min(1, (vp.X - 24) / 440, (vp.Y - 24) / 444)
+			end
 		end
 	end
 	AUD.LayoutSettings()
@@ -19026,63 +19628,64 @@ end)
 	;(function()
 	-- Top bar fitting: shrink slot contents proportionally when the viewport is
 	-- too narrow for both groups, so slots never overlap.
-	local bases: { [GuiObject]: number } = {}
-	local function fit(row: Frame?, scale: number)
-		if not row then
-			return
-		end
-		local list = row:FindFirstChildOfClass("UIListLayout")
-		if list then
-			list.Padding = UDim.new(0, math.max(4, math.floor(8 * scale + 0.5)))
-		end
-		for _, child in row:GetChildren() do
-			if child:IsA("GuiObject") then
-				if bases[child] == nil then
-					bases[child] = child.Size.X.Offset
-				end
-				child.Size = UDim2.new(0, math.floor(bases[child] * scale + 0.5), child.Size.Y.Scale, child.Size.Y.Offset)
-			end
-		end
-	end
-	local function rowWidth(row: Frame?, scale: number): number
-		if not row then
-			return 0
-		end
-		local total, n = 0, 0
-		for _, child in row:GetChildren() do
-			if child:IsA("GuiObject") and child.Visible then
-				local w = bases[child] or child.Size.X.Offset
-				total += w * scale
-				n += 1
-			end
-		end
-		return total + math.max(0, n - 1) * 8
-	end
 	AUD.FitTopBars = function()
-		local cam = Workspace.CurrentCamera or camera
-		if not cam then
+		local L = AUD.HudLayout
+		if not L then
 			return
 		end
-		local vpX = cam.ViewportSize.X
-		for _, pair in { { AUD.MatchLeft, AUD.MatchRight, 164 }, { AUD.HomeLeft, AUD.HomeRight, 164 } } do
-			local left, right = pair[1], pair[2]
-			if left and right then
-				local availW = vpX
-				local leftOff = pair[3]
-				if left == AUD.MatchLeft and AUD.HudScales and AUD.HudScales.TopBar and AUD.HudScales.TopBar.Scale > 0 then
-					availW = vpX / AUD.HudScales.TopBar.Scale
-					leftOff = left.Position.X.Offset
-				end
-				local scale = 1
-				for _ = 1, 12 do
-					local need = leftOff + rowWidth(left, scale) + rowWidth(right, scale) + 12 + 16
-					if need <= availW then
-						break
+		local ts = L.TopScale
+		AUD.MatchLeft.Position = UDim2.fromOffset(L.Stats.X / ts, 0)
+		AUD.MatchLeft.Size = UDim2.new(0, math.ceil(L.Stats.W / ts) + 1, 1, 0)
+		AUD.MatchRight.Position = UDim2.fromOffset((L.Actions.X + L.Actions.W) / ts, 0)
+		AUD.MatchRight.Size = UDim2.new(0, math.ceil(L.Actions.W / ts) + 1, 1, 0)
+		for _, row in { AUD.MatchLeft, AUD.MatchRight } do
+			local list = row:FindFirstChildOfClass("UIListLayout")
+			if list then
+				list.Padding = UDim.new(0, L.Gap)
+			end
+			for _, child in row:GetChildren() do
+				if child:IsA("GuiObject") then
+					local w = L.PillW
+					if child.Name == "Stage" then
+						w = math.max(1, L.StageW)
+					elseif child.Name == "MatchGuide" then
+						w = L.GuideW
+					elseif child.Name == "Settings" then
+						w = L.SettingsW
 					end
-					scale *= 0.94
+					child.Size = UDim2.fromOffset(w, if L.Compact then 44 else 36)
 				end
-				fit(left, scale)
-				fit(right, scale)
+			end
+		end
+
+		if AUD.HomeLeft and AUD.HomeRight then
+			local hm = L.Home
+			local bases: { [string]: number } = {
+				HomeTitle = 220, HomeSettings = 92, HomeTickets = 130,
+				HomeUnlocked = 150, HomeBuyTickets = 40, HomeGuide = 84,
+			}
+			for _, row in { AUD.HomeLeft, AUD.HomeRight } do
+				local list = row:FindFirstChildOfClass("UIListLayout")
+				if list then
+					list.Padding = UDim.new(0, math.max(4, math.floor(8 * hm.Fit + 0.5)))
+				end
+				for _, child in row:GetChildren() do
+					if child:IsA("GuiObject") then
+						local base = bases[child.Name] or 38
+						local w = math.floor(base * hm.Fit + 0.5)
+						local h = 36
+						if child.Name == "HomeTitle" then
+							h = if L.Compact then hm.H else 58
+						elseif bases[child.Name] == nil then
+							h = 38
+						end
+						if L.Compact and child:IsA("TextButton") then
+							w = math.max(44, w)
+							h = 44
+						end
+						child.Size = UDim2.fromOffset(w, h)
+					end
+				end
 			end
 		end
 	end
