@@ -1855,10 +1855,8 @@
   function startLoadingIntro() {
     const overlay = document.getElementById('loading-screen');
     const status = document.getElementById('loading-status');
-    const track = overlay && overlay.querySelector('.loading-track');
+    const track = overlay.querySelector('.loading-track');
     const fill = document.getElementById('loading-fill');
-    const skip = document.getElementById('loading-skip');
-    if (!overlay || !status || !track || !fill || !skip) return;
 
     const started = performance.now();
     let opening = false;
@@ -1879,7 +1877,6 @@
       window.setTimeout(openCurtains, Math.max(0, 950 - (performance.now() - started)));
     };
 
-    skip.addEventListener('click', openCurtains, { once: true });
     if (document.readyState === 'complete') finishLoading();
     else window.addEventListener('load', finishLoading, { once: true });
   }

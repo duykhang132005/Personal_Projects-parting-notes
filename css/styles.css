@@ -804,33 +804,6 @@ kbd {
   transition: width 350ms ease;
 }
 
-.loading-tip {
-  min-height: 1.4em;
-  margin: 1rem 0 0;
-  color: var(--cream-soft);
-  font-size: 0.92rem;
-}
-
-.loading-skip {
-  position: absolute;
-  right: max(1.25rem, env(safe-area-inset-right));
-  bottom: max(1.25rem, env(safe-area-inset-bottom));
-  min-width: 5.5rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--gold-muted);
-  border-radius: 0.55rem;
-  color: var(--gold-light);
-  background: rgba(60, 12, 22, 0.9);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.loading-skip:hover,
-.loading-skip:focus-visible {
-  background: var(--wine);
-}
-
 .loading-curtain {
   position: absolute;
   z-index: 1;
