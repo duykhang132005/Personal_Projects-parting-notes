@@ -166,7 +166,7 @@ local LOADING_TIPS = {
 	"Folk notes shrug off hits under 20 damage. Bring heavy hitters.",
 	"Crosspaths go up to 3/2 or 2/3, never 3/3.",
 	"Every cleared wave awards bonus gold and Audition Tickets.",
-	"Hold Shift or tap ? to read full upgrade details.",
+	"Hold Shift to read full upgrade details.",
 }
 local loadingStart = os.clock()
 local loadingDone = false
@@ -774,7 +774,6 @@ AUD.SafeLayout = (function()
 			P.BackH = tap
 			P.PassiveY = P.SellY + tap + 6
 			P.PassiveH = 52
-			P.HintY = P.PassiveY
 		else
 			P.Tap = 44
 			P.ShopStart = 34
@@ -792,10 +791,9 @@ AUD.SafeLayout = (function()
 			P.BackH = 34
 			P.PassiveY = 404
 			P.PassiveH = 64
-			P.HintY = 458
 		end
 		P.ShopContentH = P.ShopStart + 5 * P.ShopCardH + 4 * P.ShopGap + 8
-		P.PanelContentH = math.max(P.PassiveY + P.PassiveH, P.HintY + 20) + 8
+		P.PanelContentH = P.PassiveY + P.PassiveH + 8
 		L.Panel = P
 		L.ShopScrolls = P.ShopContentH > colH
 		L.PanelScrolls = P.PanelContentH > colH
@@ -2759,35 +2757,12 @@ end
 -- Refresh HUD from state
 --------------------------------------------------------------------------------
 
--- Upgrade cards show only the name and cost unless Shift is held or the ? toggle is on.
-local detailsToggled = false
+-- Upgrade cards show full details while Shift is held.
 local shiftHeld = false
 
 local function detailsShown(): boolean
-	return detailsToggled or shiftHeld
+	return shiftHeld
 end
-
-local infoButton = button({
-	Name = "InfoToggle",
-	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -10, 0, 8),
-	Size = UDim2.fromOffset(26, 26),
-	BackgroundColor3 = P.Wood,
-	Text = "?",
-	TextSize = 16,
-}, panel)
-corner(infoButton, 13)
-stroke(infoButton, P.GoldMuted, 1)
-
-local detailsHint = label({
-	Name = "DetailsHint",
-	Position = UDim2.fromOffset(8, 458),
-	Size = UDim2.new(1, -16, 0, 20),
-	Text = "Hold Shift or tap ? for details",
-	Font = Enum.Font.GothamBold,
-	TextSize = 14,
-	TextColor3 = P.CreamSoft,
-}, panel)
 
 -- Boss HP bar, bottom-left BTD6-style Ability Bar, and selected-singer Passive text.
 DF.HUD2 = {}
@@ -3537,9 +3512,6 @@ function refresh()
 	refreshCoach()
 	refreshAuditions()
 	refreshWaveBanner()
-	detailsHint.Visible = not detailsShown()
-	detailsHint.Text = if AUD.CompactHud then "Tap ? for passive" else "Hold Shift or tap ? for details"
-
 	if state.ToastSeq ~= lastToastSeq then
 		lastToastSeq = state.ToastSeq
 		showToast(state.Toast)
@@ -3548,12 +3520,6 @@ function refresh()
 		front.Update(0)
 	end
 end
-
-infoButton.Activated:Connect(function()
-	detailsToggled = not detailsToggled
-	infoButton.BackgroundColor3 = if detailsToggled then P.Crimson else P.Wood
-	refresh()
-end)
 
 UserInputService.InputBegan:Connect(function(input)
 	if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
@@ -6458,20 +6424,15 @@ end)
 		end
 
 		if c then
-			local infoW = Q.Tap
 			panelName.Position = UDim2.fromOffset(8, 4)
-			panelName.Size = UDim2.new(1, -infoW - 22, 0, 23)
+			panelName.Size = UDim2.new(1, -16, 0, 23)
 			panelStats.Position = UDim2.fromOffset(8, 28)
-			panelStats.Size = UDim2.new(1, -infoW - 22, 0, Q.PathY - 31)
-			infoButton.Position = UDim2.new(1, -10, 0, 3)
-			infoButton.Size = UDim2.fromOffset(infoW, infoW)
+			panelStats.Size = UDim2.new(1, -16, 0, Q.PathY - 31)
 		else
 			panelName.Position = UDim2.fromOffset(6, 6)
 			panelName.Size = UDim2.new(1, -12, 0, 24)
 			panelStats.Position = UDim2.fromOffset(6, 32)
 			panelStats.Size = UDim2.new(1, -12, 0, 38)
-			infoButton.Position = UDim2.new(1, -10, 0, 8)
-			infoButton.Size = UDim2.fromOffset(26, 26)
 		end
 
 		for idx, card in { leftCard, rightCard } do
@@ -6520,7 +6481,6 @@ end)
 		DF.HUD2.PassiveLabel.AutomaticSize = Enum.AutomaticSize.None
 		DF.HUD2.PassiveLabel.Position = UDim2.fromOffset(10, Q.PassiveY)
 		DF.HUD2.PassiveLabel.Size = UDim2.new(1, -20, 0, Q.PassiveH)
-		detailsHint.Position = UDim2.fromOffset(8, Q.HintY)
 		shopEnd.Position = UDim2.fromOffset(0, Q.ShopContentH - 1)
 		panelEnd.Position = UDim2.fromOffset(0, Q.PanelContentH - 1)
 	end
@@ -7321,7 +7281,7 @@ local function setupFrontScreens()
 		TextColor3 = P.Ink,
 		ZIndex = 26,
 		Text = table.concat({
-			"Controls: keys 1 to 5 pick a singer from your loadout. Click a shop card, then click the floor to place it. Right-click or Esc cancels. Start or Space begins a wave, then switches 1x and 2x. Click a placed singer to upgrade, change targeting, or sell. Hold Shift or tap ? for full upgrade details.",
+			"Controls: keys 1 to 5 pick a singer from your loadout. Click a shop card, then click the floor to place it. Right-click or Esc cancels. Start or Space begins a wave, then switches 1x and 2x. Click a placed singer to upgrade, change targeting, or sell. Hold Shift for full upgrade details.",
 			"",
 			"Singers: Soprano is the solo lead, Alto earns bonus gold and boosts nearby singers, Tenor hits groups with splash damage, and Bass hits hard. More singers can be won in Auditions.",
 			"",
