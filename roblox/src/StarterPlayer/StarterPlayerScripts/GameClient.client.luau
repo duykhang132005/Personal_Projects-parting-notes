@@ -194,8 +194,13 @@ end
 -- curtains are closed, giving the server and audio loader time to prepare.
 local transitionTargetIndex: number? = nil
 local transitionOpenToken = 0
+local transitionRequestSent = false
 local function finishStageCurtain()
 	local token = transitionOpenToken
+	if not transitionRequestSent then
+		return
+	end
+	transitionRequestSent = false
 	task.delay(0.25, function()
 		if token ~= transitionOpenToken then
 			return
@@ -219,9 +224,11 @@ local function stageCurtain(onClosed: (() -> ())?, targetIndex: number?)
 	end
 	transitionOpenToken += 1
 	transitionTargetIndex = targetIndex
+	transitionRequestSent = false
 	loadingGui.Enabled = true
 	closeCurtains(0.35)
 	task.delay(0.45, function()
+		transitionRequestSent = true
 		if onClosed then
 			onClosed()
 		end
@@ -6264,7 +6271,7 @@ end)
 
 remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	state = newState
-	if transitionTargetIndex ~= nil and newState.StageIndex == transitionTargetIndex then
+	if transitionRequestSent and transitionTargetIndex ~= nil and newState.StageIndex == transitionTargetIndex then
 		finishStageCurtain()
 	end
 	if not initialAudioStateReceived then
@@ -7426,12 +7433,11 @@ local function setupFrontScreens()
 		auditionsOverlay.Visible = false
 		guideOverlay.Visible = false
 		localSelected = nil
+		local targetIndex = index or (state and state.StageIndex) or 1
 		stageCurtain(function()
-			if index then
-				remote("SelectStage"):FireServer(index, selectedDifficulty)
-			end
-		end, index or (state and state.StageIndex))
-		setMode("play")
+			remote("SelectStage"):FireServer(targetIndex, selectedDifficulty)
+			setMode("play")
+		end, targetIndex)
 		if state then
 			local currentLevel = Levels.Stages[state.StageIndex]
 			switchStageMusic(currentLevel.Id, currentLevel.MusicTrack)
