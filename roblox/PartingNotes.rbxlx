@@ -5699,6 +5699,7 @@ local REMOTE_EVENTS = {
 	"EquipCosmetic",
 	"SetFavoriteSinger",
 	"SetAudioMuted",
+	"SetShowDetails",
 	"BadgeEarned",
 }
 for _, name in REMOTE_EVENTS do
@@ -7635,6 +7636,7 @@ local game_ = {
 	TutorialEvents = {} :: { string },
 	AudioMuted = true,
 	AudioInitialized = false,
+	ShowDetails = false,
 	Profile = Gacha.NewProfile(),
 	WaveClearSeq = 0,
 	WaveClearGold = 0,
@@ -9230,6 +9232,7 @@ local function snapshot(): { [string]: any }
 		TutorialGiftClaimed = game_.Profile.TutorialGiftClaimed == true,
 		AudioMuted = game_.AudioMuted == true,
 		AudioInitialized = game_.AudioInitialized == true,
+		ShowDetails = game_.ShowDetails == true,
 		TutorialComplete = tutorialDone(),
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
@@ -9674,6 +9677,14 @@ local function onSetAudioMuted(player: Player, muted: any, initialize: any)
 	game_.Dirty = true
 end
 
+local function onSetShowDetails(player: Player, showDetails: any)
+	if typeof(showDetails) ~= "boolean" then
+		return
+	end
+	game_.ShowDetails = showDetails
+	game_.Dirty = true
+end
+
 remote("PlaceSinger").OnServerEvent:Connect(onPlace)
 remote("UpgradeSinger").OnServerEvent:Connect(onUpgrade)
 remote("SetTargetMode").OnServerEvent:Connect(onTargetMode)
@@ -9886,6 +9897,7 @@ remote("BuyCosmetic").OnServerEvent:Connect(onBuyCosmetic)
 remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
 remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
 remote("SetAudioMuted").OnServerEvent:Connect(onSetAudioMuted)
+remote("SetShowDetails").OnServerEvent:Connect(onSetShowDetails)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
@@ -10168,6 +10180,7 @@ function PD.serialize(): any
 		FavoriteSinger = if typeof(game_.FavoriteSinger) == "string" then game_.FavoriteSinger else "soprano",
 		AudioMuted = game_.AudioMuted == true,
 		AudioInitialized = game_.AudioInitialized == true,
+		ShowDetails = game_.ShowDetails == true,
 		ProcessedReceipts = PD.receiptList(),
 	}
 end
@@ -10206,6 +10219,7 @@ function PD.apply(saved: any)
 	end
 	game_.AudioInitialized = saved.AudioInitialized == true
 	game_.AudioMuted = if typeof(saved.AudioMuted) == "boolean" then saved.AudioMuted else true
+	game_.ShowDetails = saved.ShowDetails == true
 	local profile = game_.Profile
 	profile.Tickets = pdNumber(saved.Tickets, profile.Tickets, 0)
 	if typeof(saved.Owned) == "table" then
@@ -13543,6 +13557,17 @@ function AUD.FadeOut()
 	end
 end
 
+local function stopAllMusic()
+	AUD.Fade += 1
+	AUD.Key = nil
+	AUD.Active.Volume = 0
+	AUD.Active:Stop()
+	local other = if AUD.Active == AUD.A then AUD.B else AUD.A
+	other.Volume = 0
+	other:Stop()
+	AUD.RefreshHud()
+end
+
 function AUD.Crossfade(key: string, soundId: string, startAt: number)
 	local incoming = if AUD.Active == AUD.A then AUD.B else AUD.A
 	local outgoing = AUD.Active
@@ -13569,7 +13594,10 @@ function AUD.Crossfade(key: string, soundId: string, startAt: number)
 	end
 end
 
+local requestedStageTrack: string? = nil
+
 local function playMenuMusic()
+	requestedStageTrack = nil
 	-- Already on the menu track: keep it running untouched, even while it is still loading.
 	if AUD.Key == "menu" then
 		AUD.RefreshHud()
@@ -13590,6 +13618,7 @@ local function playStageMusic(stageId: string, musicTrack: string?)
 		return
 	end
 	local trackKey = if typeof(musicTrack) == "string" and musicTrack ~= "" then musicTrack else stageId
+	requestedStageTrack = trackKey
 	if not AUD.Music.CanPlayInGameplay(trackKey) then
 		if AUD.Key == "menu" and AUD.Active.IsPlaying then
 			AUD.MenuTime = AUD.Active.TimePosition
@@ -13615,9 +13644,15 @@ local function playStageMusic(stageId: string, musicTrack: string?)
 	AUD.Crossfade(key, soundId, 0)
 end
 
-local function retryStageMusic(stageId: string, musicTrack: string?)
-	task.delay(0.75, function()
-		if front.Mode == "play" then
+local function switchStageMusic(stageId: string, musicTrack: string?)
+	local trackKey = if typeof(musicTrack) == "string" and musicTrack ~= "" then musicTrack else stageId
+	if requestedStageTrack == trackKey then
+		return
+	end
+	requestedStageTrack = trackKey
+	stopAllMusic()
+	task.delay(0.12, function()
+		if front.Mode == "play" and requestedStageTrack == trackKey then
 			playStageMusic(stageId, musicTrack)
 		end
 	end)
@@ -14615,8 +14650,11 @@ function refresh()
 		stageLabel.Text = tostring(state.StageIndex) .. ". " .. tostring(state.StageName) .. "  [" .. Config.Difficulty(activeDifficulty()).Name .. "]"
 	end
 	local currentLevel = Levels.Stages[state.StageIndex]
-	playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
-	retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	if AUD.Key ~= currentLevel.MusicTrack and AUD.Key ~= currentLevel.Id then
+		switchStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	else
+		playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	end
 
 	-- New stage or restart: drop local placement.
 	if lastPhase ~= nil and state.Phase == "ready" and state.Wave == 0 and lastPhase ~= "ready" then
@@ -17573,6 +17611,7 @@ remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	if not initialAudioStateReceived then
 		initialAudioStateReceived = true
 		muted = newState.AudioMuted == true
+		AUD.Settings.ShowDetails = newState.ShowDetails == true
 		if newState.AudioInitialized ~= true then
 			remote("SetAudioMuted"):FireServer(false, true)
 		end
@@ -18733,8 +18772,7 @@ local function setupFrontScreens()
 		setMode("play")
 		if state then
 			local currentLevel = Levels.Stages[state.StageIndex]
-			playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
-			retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+			switchStageMusic(currentLevel.Id, currentLevel.MusicTrack)
 		end
 	end
 
@@ -19502,6 +19540,7 @@ end)
 	end)
 	detailsToggle.Activated:Connect(function()
 		settings.ShowDetails = not settings.ShowDetails
+		remote("SetShowDetails"):FireServer(settings.ShowDetails)
 		refreshSettingsUi()
 		refresh()
 	end)

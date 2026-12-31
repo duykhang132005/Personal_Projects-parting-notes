@@ -2186,6 +2186,17 @@ function AUD.FadeOut()
 	end
 end
 
+local function stopAllMusic()
+	AUD.Fade += 1
+	AUD.Key = nil
+	AUD.Active.Volume = 0
+	AUD.Active:Stop()
+	local other = if AUD.Active == AUD.A then AUD.B else AUD.A
+	other.Volume = 0
+	other:Stop()
+	AUD.RefreshHud()
+end
+
 function AUD.Crossfade(key: string, soundId: string, startAt: number)
 	local incoming = if AUD.Active == AUD.A then AUD.B else AUD.A
 	local outgoing = AUD.Active
@@ -2212,7 +2223,10 @@ function AUD.Crossfade(key: string, soundId: string, startAt: number)
 	end
 end
 
+local requestedStageTrack: string? = nil
+
 local function playMenuMusic()
+	requestedStageTrack = nil
 	-- Already on the menu track: keep it running untouched, even while it is still loading.
 	if AUD.Key == "menu" then
 		AUD.RefreshHud()
@@ -2233,6 +2247,7 @@ local function playStageMusic(stageId: string, musicTrack: string?)
 		return
 	end
 	local trackKey = if typeof(musicTrack) == "string" and musicTrack ~= "" then musicTrack else stageId
+	requestedStageTrack = trackKey
 	if not AUD.Music.CanPlayInGameplay(trackKey) then
 		if AUD.Key == "menu" and AUD.Active.IsPlaying then
 			AUD.MenuTime = AUD.Active.TimePosition
@@ -2258,9 +2273,15 @@ local function playStageMusic(stageId: string, musicTrack: string?)
 	AUD.Crossfade(key, soundId, 0)
 end
 
-local function retryStageMusic(stageId: string, musicTrack: string?)
-	task.delay(0.75, function()
-		if front.Mode == "play" then
+local function switchStageMusic(stageId: string, musicTrack: string?)
+	local trackKey = if typeof(musicTrack) == "string" and musicTrack ~= "" then musicTrack else stageId
+	if requestedStageTrack == trackKey then
+		return
+	end
+	requestedStageTrack = trackKey
+	stopAllMusic()
+	task.delay(0.12, function()
+		if front.Mode == "play" and requestedStageTrack == trackKey then
 			playStageMusic(stageId, musicTrack)
 		end
 	end)
@@ -3258,8 +3279,11 @@ function refresh()
 		stageLabel.Text = tostring(state.StageIndex) .. ". " .. tostring(state.StageName) .. "  [" .. Config.Difficulty(activeDifficulty()).Name .. "]"
 	end
 	local currentLevel = Levels.Stages[state.StageIndex]
-	playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
-	retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	if AUD.Key ~= currentLevel.MusicTrack and AUD.Key ~= currentLevel.Id then
+		switchStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	else
+		playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	end
 
 	-- New stage or restart: drop local placement.
 	if lastPhase ~= nil and state.Phase == "ready" and state.Wave == 0 and lastPhase ~= "ready" then
@@ -6216,6 +6240,7 @@ remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	if not initialAudioStateReceived then
 		initialAudioStateReceived = true
 		muted = newState.AudioMuted == true
+		AUD.Settings.ShowDetails = newState.ShowDetails == true
 		if newState.AudioInitialized ~= true then
 			remote("SetAudioMuted"):FireServer(false, true)
 		end
@@ -7376,8 +7401,7 @@ local function setupFrontScreens()
 		setMode("play")
 		if state then
 			local currentLevel = Levels.Stages[state.StageIndex]
-			playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
-			retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+			switchStageMusic(currentLevel.Id, currentLevel.MusicTrack)
 		end
 	end
 
@@ -8145,6 +8169,7 @@ end)
 	end)
 	detailsToggle.Activated:Connect(function()
 		settings.ShowDetails = not settings.ShowDetails
+		remote("SetShowDetails"):FireServer(settings.ShowDetails)
 		refreshSettingsUi()
 		refresh()
 	end)

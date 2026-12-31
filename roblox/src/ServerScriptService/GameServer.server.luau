@@ -98,6 +98,7 @@ local REMOTE_EVENTS = {
 	"EquipCosmetic",
 	"SetFavoriteSinger",
 	"SetAudioMuted",
+	"SetShowDetails",
 	"BadgeEarned",
 }
 for _, name in REMOTE_EVENTS do
@@ -2034,6 +2035,7 @@ local game_ = {
 	TutorialEvents = {} :: { string },
 	AudioMuted = true,
 	AudioInitialized = false,
+	ShowDetails = false,
 	Profile = Gacha.NewProfile(),
 	WaveClearSeq = 0,
 	WaveClearGold = 0,
@@ -3629,6 +3631,7 @@ local function snapshot(): { [string]: any }
 		TutorialGiftClaimed = game_.Profile.TutorialGiftClaimed == true,
 		AudioMuted = game_.AudioMuted == true,
 		AudioInitialized = game_.AudioInitialized == true,
+		ShowDetails = game_.ShowDetails == true,
 		TutorialComplete = tutorialDone(),
 		PullSeq = game_.PullSeq,
 		PullResults = table.clone(game_.PullResults),
@@ -4073,6 +4076,14 @@ local function onSetAudioMuted(player: Player, muted: any, initialize: any)
 	game_.Dirty = true
 end
 
+local function onSetShowDetails(player: Player, showDetails: any)
+	if typeof(showDetails) ~= "boolean" then
+		return
+	end
+	game_.ShowDetails = showDetails
+	game_.Dirty = true
+end
+
 remote("PlaceSinger").OnServerEvent:Connect(onPlace)
 remote("UpgradeSinger").OnServerEvent:Connect(onUpgrade)
 remote("SetTargetMode").OnServerEvent:Connect(onTargetMode)
@@ -4285,6 +4296,7 @@ remote("BuyCosmetic").OnServerEvent:Connect(onBuyCosmetic)
 remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
 remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
 remote("SetAudioMuted").OnServerEvent:Connect(onSetAudioMuted)
+remote("SetShowDetails").OnServerEvent:Connect(onSetShowDetails)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
@@ -4567,6 +4579,7 @@ function PD.serialize(): any
 		FavoriteSinger = if typeof(game_.FavoriteSinger) == "string" then game_.FavoriteSinger else "soprano",
 		AudioMuted = game_.AudioMuted == true,
 		AudioInitialized = game_.AudioInitialized == true,
+		ShowDetails = game_.ShowDetails == true,
 		ProcessedReceipts = PD.receiptList(),
 	}
 end
@@ -4605,6 +4618,7 @@ function PD.apply(saved: any)
 	end
 	game_.AudioInitialized = saved.AudioInitialized == true
 	game_.AudioMuted = if typeof(saved.AudioMuted) == "boolean" then saved.AudioMuted else true
+	game_.ShowDetails = saved.ShowDetails == true
 	local profile = game_.Profile
 	profile.Tickets = pdNumber(saved.Tickets, profile.Tickets, 0)
 	if typeof(saved.Owned) == "table" then
