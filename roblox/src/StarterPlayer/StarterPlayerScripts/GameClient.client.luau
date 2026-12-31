@@ -6460,7 +6460,7 @@ end)
 		AUD.HudScales.TopBar.Scale = ts
 		topBar.Position = UDim2.fromOffset(0, L.Top.Y)
 		topBar.Size = UDim2.new(1 / ts, 0, 0, L.Top.H / ts)
-		stageLabel.Visible = L.ShowStage
+		stageLabel.Visible = false
 
 		AUD.HudScales.Column.Scale = L.ColumnScale
 		column.Position = UDim2.new(1, -i.Right, 0, L.Column.Y)
