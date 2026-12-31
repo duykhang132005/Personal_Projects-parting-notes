@@ -10,6 +10,8 @@ assets/audio/repertoire/README.md
 # Roblox Studio lock files
 *.rbxlx.lock
 *.rbxl.lock
+*.rbxlx.lock.*
+*.rbxl.lock.*
 
 # Unity port (local only)
 unity/
