@@ -8,6 +8,10 @@ A choir-themed tower-defense game set in a concert hall. Notes march from the la
 
 Works on desktop and mobile, with progress saved automatically in your browser.
 
+## Roblox
+
+Parting Notes also has a 3D version for Roblox, found in the `roblox/` folder. Collect choristers, build your five-singer choir, and defend the stage against waves of musical notes. See [roblox/README.md](roblox/README.md) for technical setup.
+
 ## Modes
 
 - **Adventure:** 10 stages from the lawn outside the hall to Closing Night, ending with a boss fight against conductor Andy Clark.
