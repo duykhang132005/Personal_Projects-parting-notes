@@ -190,14 +190,23 @@ local function closeCurtains(duration: number)
 	TweenService:Create(curtainRight, info, { Position = UDim2.fromScale(1, 0) }):Play()
 end
 
--- Short curtain close and open for stage switches.
-local function stageCurtain()
+-- Curtain close and open for stage switches. The load callback runs after the
+-- curtains are closed, giving the server and audio loader time to prepare.
+local function stageCurtain(onClosed: (() -> ())?)
 	if not loadingDone then
+		if onClosed then
+			onClosed()
+		end
 		return
 	end
-	closeCurtains(0.2)
-	task.delay(0.25, function()
-		openCurtains(0.25)
+	closeCurtains(0.35)
+	task.delay(0.4, function()
+		if onClosed then
+			onClosed()
+		end
+	end)
+	task.delay(1.55, function()
+		openCurtains(0.45)
 	end)
 end
 local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
@@ -6003,8 +6012,9 @@ end)
 nextStageButton.Activated:Connect(function()
 	if state and state.StageIndex < state.StageCount then
 		localSelected = nil
-		stageCurtain()
-		remote("SelectStage"):FireServer(state.StageIndex + 1, selectedDifficulty)
+		stageCurtain(function()
+			remote("SelectStage"):FireServer(state.StageIndex + 1, selectedDifficulty)
+		end)
 	end
 end)
 
@@ -6027,8 +6037,9 @@ for i, node in stageNodes do
 		if state and i <= (state.UnlockedStage or 1) then
 			stagesOverlay.Visible = false
 			localSelected = nil
-			stageCurtain()
-			remote("SelectStage"):FireServer(i, selectedDifficulty)
+			stageCurtain(function()
+				remote("SelectStage"):FireServer(i, selectedDifficulty)
+			end)
 		else
 			showToast("Clear the earlier stages to unlock this one.")
 		end
@@ -6040,8 +6051,9 @@ for m, item in CAM.CarolCards do
 		if m <= unlockedCarol then
 			stagesOverlay.Visible = false
 			localSelected = nil
-			stageCurtain()
-			remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			stageCurtain(function()
+				remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			end)
 		else
 			showToast("Clear the earlier Act I movements to unlock this one.")
 		end
@@ -6053,8 +6065,9 @@ for _, item in CAM.CarolAct2Cards do
 		if item.StageIndex <= unlockedAct2 then
 			stagesOverlay.Visible = false
 			localSelected = nil
-			stageCurtain()
-			remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			stageCurtain(function()
+				remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			end)
 		else
 			showToast("Clear the earlier Act II movements to unlock this one.")
 		end
@@ -6069,8 +6082,9 @@ local function startEndlessFromSelect(stageIndex: number)
 	end
 	stagesOverlay.Visible = false
 	localSelected = nil
-	stageCurtain()
-	remote("SelectStage"):FireServer(stageIndex, selectedDifficulty)
+	stageCurtain(function()
+		remote("SelectStage"):FireServer(stageIndex, selectedDifficulty)
+	end)
 	showToast("Clear this round, then choose Continue in Endless.")
 end
 for m, item in CAM.CarolCards do
@@ -7330,10 +7344,11 @@ local function setupFrontScreens()
 		auditionsOverlay.Visible = false
 		guideOverlay.Visible = false
 		localSelected = nil
-		stageCurtain()
-		if index then
-			remote("SelectStage"):FireServer(index, selectedDifficulty)
-		end
+		stageCurtain(function()
+			if index then
+				remote("SelectStage"):FireServer(index, selectedDifficulty)
+			end
+		end)
 		setMode("play")
 		if state then
 			local currentLevel = Levels.Stages[state.StageIndex]
