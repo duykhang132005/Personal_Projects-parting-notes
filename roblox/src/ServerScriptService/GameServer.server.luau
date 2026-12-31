@@ -2529,8 +2529,8 @@ local function harmonyAssists(from: any): (number, number)
 		if other.Voice == "alto" and other.Stats.AuraRange > 0 and (other.Stats.JazzCapBonus > 0 or other.Stats.FolkAssist > 0) then
 			local a, b = from.Position, other.Position
 			if math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) <= other.Stats.AuraRange then
-				jazz += other.Stats.JazzCapBonus
-				folk += other.Stats.FolkAssist
+				jazz = math.max(jazz, other.Stats.JazzCapBonus)
+				folk = math.max(folk, other.Stats.FolkAssist)
 			end
 		end
 	end
@@ -3032,15 +3032,15 @@ end
 
 -- Aura multipliers from other singers (Alto).
 local function damageMultiplier(singer: any): number
-	local mult = 1
+	local highestAura = 0
 	for _, other in game_.Singers do
 		if other ~= singer and other.Stats.AuraRange > 0 and other.Stats.AuraDamageBonus > 0 then
 			if flatDist(singer.Position, other.Position) <= other.Stats.AuraRange then
-				mult += other.Stats.AuraDamageBonus
+				highestAura = math.max(highestAura, other.Stats.AuraDamageBonus)
 			end
 		end
 	end
-	return mult
+	return 1 + highestAura
 end
 
 local function upgradeDiscountFor(singer: any): number
@@ -3058,14 +3058,15 @@ local function upgradeDiscountFor(singer: any): number
 end
 
 local function fireRateMultiplier(singer: any): number
-	local mult = 1
+	local highestAura = 0
 	for _, other in game_.Singers do
 		if other ~= singer and other.Stats.AuraRange > 0 and other.Stats.AuraFireRateBonus > 0 then
 			if flatDist(singer.Position, other.Position) <= other.Stats.AuraRange then
-				mult += other.Stats.AuraFireRateBonus
+				highestAura = math.max(highestAura, other.Stats.AuraFireRateBonus)
 			end
 		end
 	end
+	local mult = 1 + highestAura
 	-- Quartet Synergy: +10% attack speed per unique nearby singer type (up to +40%).
 	local passive = (Config.Passives :: any)[singer.Voice]
 	if passive and passive.Id == "quartet" then
@@ -3469,6 +3470,7 @@ local function snapshot(): { [string]: any }
 			Range = singer.Stats.Range,
 			AuraRange = singer.Stats.AuraRange,
 			DamageMult = damageMultiplier(singer),
+			FireRateMult = fireRateMultiplier(singer),
 			UpgradeDiscount = upgradeDiscountFor(singer),
 			Rarity = (Gacha.RarityOf(singer.Voice) or { Id = "ensemble" }).Id,
 			Silenced = (singer.SilenceTimer or 0) > 0,

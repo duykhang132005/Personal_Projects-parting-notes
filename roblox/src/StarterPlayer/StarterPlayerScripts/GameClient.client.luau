@@ -542,6 +542,8 @@ local stageLabel = label({
 	TextSize = 22,
 	TextColor3 = P.GoldLight,
 }, AUD.MatchLeft)
+stageLabel.Visible = false
+stageLabel.Text = ""
 
 --------------------------------------------------------------------------------
 -- Right column: shop or singer panel
@@ -8496,13 +8498,16 @@ end)
 						anchor.Parent = folder
 						local bg = overheadGui:Clone()
 						bg.Name = "TroopDamage"
-						bg.Size = UDim2.fromOffset(84, 26)
+											bg.Size = UDim2.fromOffset(84, 34)
 						bg.Enabled = true
 						bg.Parent = anchor
 						local t = bg:FindFirstChildWhichIsA("TextLabel")
 						if t then
 							t.TextScaled = false
 							t.TextSize = 16
+												t.AnchorPoint = Vector2.new(0.5, 1)
+												t.Position = UDim2.new(0.5, 0, 1, -2)
+												t.Size = UDim2.new(1, -4, 0, 18)
 						end
 						AUD.FX.TroopDmg[sg.Id] = anchor
 						tag = anchor
@@ -8514,6 +8519,23 @@ end)
 						local perHit = (sg.Damage or 0) * (sg.DamageMult or 1) * (sg.RankMult or 1)
 						text.Text = "DMG " .. tostring(math.floor(perHit * 10 + 0.5) / 10)
 						text.TextColor3 = if sg.Id == AUD.FX.SelectedId then P.GoldLight else P.Cream
+						local buffIcon = guiTag:FindFirstChild("AppliedBuff")
+						if not buffIcon then
+							buffIcon = Instance.new("TextLabel")
+							buffIcon.Name = "AppliedBuff"
+							buffIcon.AnchorPoint = Vector2.new(0.5, 0)
+							buffIcon.Position = UDim2.fromScale(0.5, 0)
+							buffIcon.Size = UDim2.fromOffset(14, 14)
+							buffIcon.BackgroundTransparency = 1
+							buffIcon.Font = Enum.Font.GothamBold
+							buffIcon.Text = "\u{2191}"
+							buffIcon.TextSize = 12
+							buffIcon.TextColor3 = P.LeafLight
+							buffIcon.ZIndex = 2
+							buffIcon.Parent = guiTag
+						end
+						local buffed = (sg.DamageMult or 1) > 1.001 or (sg.FireRateMult or 1) > 1.001
+						buffIcon.Visible = buffed
 					end
 				end
 			end
