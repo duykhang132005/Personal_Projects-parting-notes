@@ -3333,11 +3333,33 @@ function refresh()
 		refreshPath(leftUi, leftCard, def, "left", selected.Left, selected.Right, state.Gold, rarityId, selected.UpgradeDiscount)
 		refreshPath(rightUi, rightCard, def, "right", selected.Right, selected.Left, state.Gold, rarityId, selected.UpgradeDiscount)
 		local passive = (Config.Passives :: any)[selected.Voice]
+		local buffLines = {}
+		for _, activeBuff in selected.AppliedBuffs or {} do
+			local source = Config.Singers[activeBuff.SourceVoice]
+			local sourceName = if source then source.Name else tostring(activeBuff.SourceVoice or "Troop")
+			local amount = tonumber(activeBuff.Amount) or 0
+			if activeBuff.Type == "damage" then
+				table.insert(buffLines, string.format("%s: +%d%% damage", sourceName, math.floor(amount * 100 + 0.5)))
+			elseif activeBuff.Type == "speed" then
+				table.insert(buffLines, string.format("%s: +%d%% attack speed", sourceName, math.floor(amount * 100 + 0.5)))
+			elseif activeBuff.Type == "gold" then
+				table.insert(buffLines, string.format("%s: +%d gold per defeat", sourceName, math.floor(amount + 0.5)))
+			end
+		end
 		if passive then
 			DF.HUD2.PassiveLabel.Text = passive.Name .. ": " .. passive.Text
+			if #buffLines > 0 then
+				DF.HUD2.PassiveLabel.Text ..= "\nBuffed by " .. table.concat(buffLines, " | ")
+			end
 			DF.HUD2.PassiveLabel.Visible = true
 		elseif selected.RevealGhost == true then
 			DF.HUD2.PassiveLabel.Text = if selected.Silenced then "Ghost Reveal: paused while silenced" else "Ghost Reveal: reveals Ghost notes in range"
+			if #buffLines > 0 then
+				DF.HUD2.PassiveLabel.Text ..= "\nBuffed by " .. table.concat(buffLines, " | ")
+			end
+			DF.HUD2.PassiveLabel.Visible = true
+		elseif #buffLines > 0 then
+			DF.HUD2.PassiveLabel.Text = "Buffed by " .. table.concat(buffLines, " | ")
 			DF.HUD2.PassiveLabel.Visible = true
 		else
 			DF.HUD2.PassiveLabel.Visible = false
@@ -8519,23 +8541,47 @@ end)
 						local perHit = (sg.Damage or 0) * (sg.DamageMult or 1) * (sg.RankMult or 1)
 						text.Text = "DMG " .. tostring(math.floor(perHit * 10 + 0.5) / 10)
 						text.TextColor3 = if sg.Id == AUD.FX.SelectedId then P.GoldLight else P.Cream
-						local buffIcon = guiTag:FindFirstChild("AppliedBuff")
-						if not buffIcon then
-							buffIcon = Instance.new("TextLabel")
-							buffIcon.Name = "AppliedBuff"
-							buffIcon.AnchorPoint = Vector2.new(0.5, 0)
-							buffIcon.Position = UDim2.fromScale(0.5, 0)
-							buffIcon.Size = UDim2.fromOffset(14, 14)
-							buffIcon.BackgroundTransparency = 1
-							buffIcon.Font = Enum.Font.GothamBold
-							buffIcon.Text = "\u{2191}"
-							buffIcon.TextSize = 12
-							buffIcon.TextColor3 = P.LeafLight
-							buffIcon.ZIndex = 2
-							buffIcon.Parent = guiTag
+						local buffRow = guiTag:FindFirstChild("AppliedBuffs")
+						if not buffRow then
+							buffRow = Instance.new("Frame")
+							buffRow.Name = "AppliedBuffs"
+							buffRow.AnchorPoint = Vector2.new(0.5, 0)
+							buffRow.Position = UDim2.fromScale(0.5, 0)
+							buffRow.Size = UDim2.fromOffset(84, 14)
+							buffRow.BackgroundTransparency = 1
+							buffRow.ZIndex = 2
+							buffRow.Parent = guiTag
+							local layout = Instance.new("UIListLayout")
+							layout.FillDirection = Enum.FillDirection.Horizontal
+							layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+							layout.VerticalAlignment = Enum.VerticalAlignment.Center
+							layout.Padding = UDim.new(0, 2)
+							layout.Parent = buffRow
 						end
-						local buffed = (sg.DamageMult or 1) > 1.001 or (sg.FireRateMult or 1) > 1.001
-						buffIcon.Visible = buffed
+						for _, child in buffRow:GetChildren() do
+							if child:IsA("TextLabel") then
+								child:Destroy()
+							end
+						end
+						local activeBuffs = sg.AppliedBuffs or {}
+						for _, activeBuff in activeBuffs do
+							local source = Config.Singers[activeBuff.SourceVoice]
+							local sourceInitial = if source then string.sub(source.Name, 1, 1) else "?"
+							local symbol = if activeBuff.Type == "damage" then "\u{2191}D"
+								elseif activeBuff.Type == "speed" then "\u{2191}S"
+								elseif activeBuff.Type == "gold" then "$"
+								else "\u{2191}"
+							local icon = Instance.new("TextLabel")
+							icon.Size = UDim2.fromOffset(18, 14)
+							icon.BackgroundTransparency = 1
+							icon.Font = Enum.Font.GothamBold
+							icon.Text = symbol .. sourceInitial
+							icon.TextSize = 10
+							icon.TextColor3 = if activeBuff.Type == "gold" then P.GoldLight else P.LeafLight
+							icon.ZIndex = 3
+							icon.Parent = buffRow
+						end
+						buffRow.Visible = #activeBuffs > 0
 					end
 				end
 			end

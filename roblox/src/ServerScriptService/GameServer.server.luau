@@ -3118,6 +3118,55 @@ local function fireRateMultiplier(singer: any): number
 	return mult
 end
 
+local function appliedBuffs(singer: any): { [string]: any }
+	local buffs = {}
+	local damageSources = {}
+	local speedSources = {}
+	for _, other in game_.Singers do
+		if other ~= singer and other.Stats.AuraRange > 0 then
+			local inRange = flatDist(singer.Position, other.Position) <= other.Stats.AuraRange
+			if inRange and other.Stats.AuraDamageBonus > 0 then
+				table.insert(damageSources, other)
+			end
+			if inRange and other.Stats.AuraFireRateBonus > 0 then
+				table.insert(speedSources, other)
+			end
+		end
+	end
+	table.sort(damageSources, function(a, b)
+		return a.Stats.AuraDamageBonus > b.Stats.AuraDamageBonus
+	end)
+	table.sort(speedSources, function(a, b)
+		return a.Stats.AuraFireRateBonus > b.Stats.AuraFireRateBonus
+	end)
+	if #damageSources > 0 then
+		local source = damageSources[1]
+		table.insert(buffs, {
+			Type = "damage",
+			SourceId = source.Id,
+			SourceVoice = source.Voice,
+			Amount = source.Stats.AuraDamageBonus,
+		})
+	end
+	if #speedSources > 0 then
+		local source = speedSources[1]
+		table.insert(buffs, {
+			Type = "speed",
+			SourceId = source.Id,
+			SourceVoice = source.Voice,
+			Amount = source.Stats.AuraFireRateBonus,
+		})
+	end
+	if altoGoldBonus() > 0 then
+		table.insert(buffs, {
+			Type = "gold",
+			SourceVoice = "alto",
+			Amount = altoGoldBonus(),
+		})
+	end
+	return buffs
+end
+
 local function pickTarget(singer: any): any
 	local best = nil
 	local bestScore = -math.huge
@@ -3471,6 +3520,7 @@ local function snapshot(): { [string]: any }
 			AuraRange = singer.Stats.AuraRange,
 			DamageMult = damageMultiplier(singer),
 			FireRateMult = fireRateMultiplier(singer),
+			AppliedBuffs = appliedBuffs(singer),
 			UpgradeDiscount = upgradeDiscountFor(singer),
 			Rarity = (Gacha.RarityOf(singer.Voice) or { Id = "ensemble" }).Id,
 			Silenced = (singer.SilenceTimer or 0) > 0,
