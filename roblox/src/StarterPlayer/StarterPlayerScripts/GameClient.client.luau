@@ -8567,8 +8567,8 @@ end)
 						for _, activeBuff in activeBuffs do
 							local source = Config.Singers[activeBuff.SourceVoice]
 							local sourceInitial = if source then string.sub(source.Name, 1, 1) else "?"
-							local symbol = if activeBuff.Type == "damage" then "\u{2191}D"
-								elseif activeBuff.Type == "speed" then "\u{2191}S"
+							local symbol = if activeBuff.Type == "damage" then "\u{2191}\u{1F3A4}"
+								elseif activeBuff.Type == "speed" then "\u{2191}\u{1F50A}"
 								elseif activeBuff.Type == "gold" then "$"
 								else "\u{2191}"
 							local icon = Instance.new("TextLabel")
