@@ -2217,11 +2217,12 @@ end
 -- Stage loops. Fair Harvard is menu-only and never starts during a match.
 -- Stage music only plays during gameplay. Server snapshots that arrive on join or after
 -- returning Home refresh the HUD while the menu track keeps playing uninterrupted.
-local function playStageMusic(stageId: string)
+local function playStageMusic(stageId: string, musicTrack: string?)
 	if front.Mode ~= "play" then
 		return
 	end
-	if not AUD.Music.CanPlayInGameplay(stageId) then
+	local trackKey = if typeof(musicTrack) == "string" and musicTrack ~= "" then musicTrack else stageId
+	if not AUD.Music.CanPlayInGameplay(trackKey) then
 		if AUD.Key == "menu" and AUD.Active.IsPlaying then
 			AUD.MenuTime = AUD.Active.TimePosition
 		end
@@ -2230,7 +2231,7 @@ local function playStageMusic(stageId: string)
 		end
 		return
 	end
-	local track = AUD.Music.GetTrack(stageId)
+	local track = AUD.Music.GetTrack(trackKey)
 	local key = if track then track.Id else stageId
 	if AUD.Key == key and AUD.Active.IsPlaying then
 		return
@@ -2238,7 +2239,7 @@ local function playStageMusic(stageId: string)
 	if AUD.Key == "menu" and AUD.Active.IsPlaying then
 		AUD.MenuTime = AUD.Active.TimePosition
 	end
-	local soundId = AUD.Music.ResolveSoundId(stageId, AUD.IsStudio())
+	local soundId = AUD.Music.ResolveSoundId(trackKey, AUD.IsStudio())
 	if soundId == "" then
 		AUD.FadeOut()
 		return
@@ -3236,7 +3237,7 @@ function refresh()
 	else
 		stageLabel.Text = tostring(state.StageIndex) .. ". " .. tostring(state.StageName) .. "  [" .. Config.Difficulty(activeDifficulty()).Name .. "]"
 	end
-	playStageMusic(Levels.Stages[state.StageIndex].Id)
+	playStageMusic(Levels.Stages[state.StageIndex].Id, Levels.Stages[state.StageIndex].MusicTrack)
 
 	-- New stage or restart: drop local placement.
 	if lastPhase ~= nil and state.Phase == "ready" and state.Wave == 0 and lastPhase ~= "ready" then
@@ -7321,7 +7322,7 @@ local function setupFrontScreens()
 		end
 		setMode("play")
 		if state then
-			playStageMusic(Levels.Stages[state.StageIndex].Id)
+			playStageMusic(Levels.Stages[state.StageIndex].Id, Levels.Stages[state.StageIndex].MusicTrack)
 		end
 	end
 
