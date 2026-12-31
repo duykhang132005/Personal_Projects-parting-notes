@@ -339,7 +339,7 @@ Config.Singers = {
 	},
 	countertenor = {
 		Id = "countertenor", Name = "Countertenor", Cost = 115, Hotkey = "",
-		Range = Config.Px(170), FireRate = 0.55, Damage = 6,
+		Range = Config.Px(170), FireRate = 0.55, Damage = 10,
 		Color = Color3.fromRGB(106, 62, 160), ProjectileSpeed = Config.Px(460), DefaultTargeting = "Front",
 		Trill = 3,
 		LeftLabel = "Range", LeftUpgrades = { "High Range", "Clear Air", "Bell Tone" },
@@ -379,32 +379,32 @@ local NEW_CHARACTERS: { [string]: any } = {
 	mezzo = { Id = "mezzo", Name = "Mezzo-Soprano", Cost = 60, Hotkey = "", Range = Config.Px(130), FireRate = 0.75, Damage = 13, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "single", LeftLabel = "Breath", LeftUpgrades = { "Breath", "Long Line", "Soaring Phrase" }, RightLabel = "Tone", RightUpgrades = { "Clear Tone", "Full Voice", "Ringing Tone" }, LeftText = { "+20 range.", "+25 range.", "+35 range, sings 10% faster." }, RightText = { "+4 damage.", "+6 damage.", "+10 damage, hits echo to 1 nearby note." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 35, FireRateMult = 0.9 } }, RightFx = { { Damage = 4 }, { Damage = 6 }, { Damage = 10, ChainJumps = 1, ChainRange = 100 } } },
 	frosh = { Id = "frosh", Name = "Frosh Singer", Cost = 40, Hotkey = "", Range = Config.Px(110), FireRate = 0.85, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "single", LeftLabel = "Breath", LeftUpgrades = { "Breath", "Long Line", "Soaring Phrase" }, RightLabel = "Tone", RightUpgrades = { "Clear Tone", "Full Voice", "Ringing Tone" }, LeftText = { "+20 range.", "+25 range.", "+35 range, sings 10% faster." }, RightText = { "+4 damage.", "+6 damage.", "+10 damage, hits echo to 1 nearby note." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 35, FireRateMult = 0.9 } }, RightFx = { { Damage = 4 }, { Damage = 6 }, { Damage = 10, ChainJumps = 1, ChainRange = 100 } } },
 	scholar = { Id = "scholar", Name = "Choral Scholar", Cost = 50, Hotkey = "", Range = Config.Px(125), FireRate = 0.75, Damage = 12, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "single", LeftLabel = "Breath", LeftUpgrades = { "Breath", "Long Line", "Soaring Phrase" }, RightLabel = "Tone", RightUpgrades = { "Clear Tone", "Full Voice", "Ringing Tone" }, LeftText = { "+20 range.", "+25 range.", "+35 range, sings 10% faster." }, RightText = { "+4 damage.", "+6 damage.", "+10 damage, hits echo to 1 nearby note." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 35, FireRateMult = 0.9 } }, RightFx = { { Damage = 4 }, { Damage = 6 }, { Damage = 10, ChainJumps = 1, ChainRange = 100 } } },
-	boysoprano = { Id = "boysoprano", Name = "Boy Soprano", Cost = 50, Hotkey = "", Range = Config.Px(150), FireRate = 0.65, Damage = 6, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+1 damage per note.", "+2 damage, +1 note per burst.", "+2 damage per note." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 1 }, { Damage = 2, Trill = 1 }, { Damage = 2 } } },
+	boysoprano = { Id = "boysoprano", Name = "Boy Soprano", Cost = 50, Hotkey = "", Range = Config.Px(150), FireRate = 0.65, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+1 damage per note.", "+2 damage, +1 note per burst.", "+2 damage per note." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 1 }, { Damage = 2, Trill = 1 }, { Damage = 2 } } },
 	pageturner = { Id = "pageturner", Name = "Page Turner", Cost = 65, Hotkey = "", Range = Config.Px(100), FireRate = 1.1, Damage = 6, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "gold", GoldPerKill = 1, LeftLabel = "Focus", LeftUpgrades = { "Sharp Eyes", "Quick Hands", "Perfect Timing" }, RightLabel = "Tips", RightUpgrades = { "Tip Jar", "Encore Tips", "Full House Tips" }, LeftText = { "+20 range.", "+20 range, sings 10% faster.", "+25 range, sings 15% faster." }, RightText = { "+1 gold per defeat.", "+2 gold per defeat, +2 damage.", "+3 gold per defeat, +3 damage." }, LeftFx = { { Range = 20 }, { Range = 20, FireRateMult = 0.9 }, { Range = 25, FireRateMult = 0.85 } }, RightFx = { { GoldPerKill = 1 }, { GoldPerKill = 2, Damage = 2 }, { GoldPerKill = 3, Damage = 3 } } },
 	librarian = { Id = "librarian", Name = "Music Librarian", Cost = 70, Hotkey = "", Range = Config.Px(120), FireRate = 1.15, Damage = 9, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "slow", LeftLabel = "Reach", LeftUpgrades = { "Held Note", "Long Hold", "Suspended Note" }, RightLabel = "Ritardando", RightUpgrades = { "Dragging Beat", "Slow March", "Deep Ritardando" }, LeftText = { "+20 range.", "+25 range.", "+30 range, hits slow notes." }, RightText = { "Hits slow notes.", "+4 damage, stronger slow.", "+8 damage, long strong slow." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 30, HitSlowDuration = 0.8, HitSlowMult = 0.75 } }, RightFx = { { HitSlowDuration = 0.8, HitSlowMult = 0.7 }, { Damage = 4, HitSlowDuration = 1.2, HitSlowMult = 0.6 }, { Damage = 8, HitSlowDuration = 1.8, HitSlowMult = 0.5 } } },
 	balladeer = { Id = "balladeer", Name = "Folk Balladeer", Cost = 70, Hotkey = "", Range = Config.Px(135), FireRate = 0.85, Damage = 15, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "single", LeftLabel = "Breath", LeftUpgrades = { "Breath", "Long Line", "Soaring Phrase" }, RightLabel = "Tone", RightUpgrades = { "Clear Tone", "Full Voice", "Ringing Tone" }, LeftText = { "+20 range.", "+25 range.", "+35 range, sings 10% faster." }, RightText = { "+4 damage.", "+6 damage.", "+10 damage, hits echo to 1 nearby note." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 35, FireRateMult = 0.9 } }, RightFx = { { Damage = 4 }, { Damage = 6 }, { Damage = 10, ChainJumps = 1, ChainRange = 100 } } },
 	madrigal = { Id = "madrigal", Name = "Madrigal Singer", Cost = 75, Hotkey = "", Range = Config.Px(115), FireRate = 1.2, Damage = 11, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "splash", Splash = Config.Px(40), LeftLabel = "Spread", LeftUpgrades = { "Wide Sound", "Open Sound", "Hall Sound" }, RightLabel = "Power", RightUpgrades = { "Louder Chord", "Full Chord", "Thunder Chord" }, LeftText = { "+20 range.", "+25 range, wider blast.", "+30 range, wider blast." }, RightText = { "+5 damage, wider blast.", "+8 damage.", "+12 damage, blasts slow notes." }, LeftFx = { { Range = 20 }, { Range = 25, Splash = 8 }, { Range = 30, Splash = 10 } }, RightFx = { { Damage = 5, Splash = 6 }, { Damage = 8 }, { Damage = 12, SplashSlowDuration = 1.0, SplashSlowMult = 0.65 } } },
 	sectionleader = { Id = "sectionleader", Name = "Section Leader", Cost = 80, Hotkey = "", Range = Config.Px(110), FireRate = 1.3, Damage = 7, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "aura", AuraRange = Config.Px(150), AuraDamageBonus = 0.15, LeftLabel = "Support", LeftUpgrades = { "Warm Up", "Blend In", "Section Sound" }, RightLabel = "Lead", RightUpgrades = { "Encourage", "Inspire", "Lead the Section" }, LeftText = { "Wider aura.", "Wider aura, +15 range.", "Widest aura, aura also speeds neighbors up 10%." }, RightText = { "Stronger aura.", "+3 damage, stronger aura.", "+5 damage, strongest aura." }, LeftFx = { { AuraRange = 25 }, { AuraRange = 30, Range = 15 }, { AuraRange = 40, AuraFireRateBonus = 0.1 } }, RightFx = { { AuraDamageBonus = 0.08 }, { Damage = 3, AuraDamageBonus = 0.1 }, { Damage = 5, AuraDamageBonus = 0.12 } } },
-	scat = { Id = "scat", Name = "Scat Singer", Cost = 65, Hotkey = "", Range = Config.Px(120), FireRate = 0.55, Damage = 5, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+1 damage per note.", "+2 damage, +1 note per burst.", "+2 damage per note." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 1 }, { Damage = 2, Trill = 1 }, { Damage = 2 } } },
+	scat = { Id = "scat", Name = "Scat Singer", Cost = 65, Hotkey = "", Range = Config.Px(120), FireRate = 0.55, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+1 damage per note.", "+2 damage, +1 note per burst.", "+2 damage per note." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 1 }, { Damage = 2, Trill = 1 }, { Damage = 2 } } },
 	clarinetist = { Id = "clarinetist", Name = "Clarinetist", Cost = 70, Hotkey = "", Range = Config.Px(130), FireRate = 0.75, Damage = 13, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "single", LeftLabel = "Breath", LeftUpgrades = { "Breath", "Long Line", "Soaring Phrase" }, RightLabel = "Tone", RightUpgrades = { "Clear Tone", "Full Voice", "Ringing Tone" }, LeftText = { "+20 range.", "+25 range.", "+35 range, sings 10% faster." }, RightText = { "+4 damage.", "+6 damage.", "+10 damage, hits echo to 1 nearby note." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 35, FireRateMult = 0.9 } }, RightFx = { { Damage = 4 }, { Damage = 6 }, { Damage = 10, ChainJumps = 1, ChainRange = 100 } } },
-	flutist = { Id = "flutist", Name = "Flute Soloist", Cost = 75, Hotkey = "", Range = Config.Px(145), FireRate = 0.6, Damage = 6, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+1 damage per note.", "+2 damage, +1 note per burst.", "+2 damage per note." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 1 }, { Damage = 2, Trill = 1 }, { Damage = 2 } } },
+	flutist = { Id = "flutist", Name = "Flute Soloist", Cost = 75, Hotkey = "", Range = Config.Px(145), FireRate = 0.6, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+1 damage per note.", "+2 damage, +1 note per burst.", "+2 damage per note." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 1 }, { Damage = 2, Trill = 1 }, { Damage = 2 } } },
 	lyrictenor = { Id = "lyrictenor", Name = "Lyric Tenor", Cost = 90, Hotkey = "", Range = Config.Px(150), FireRate = 0.95, Damage = 17, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "single", LeftLabel = "Breath", LeftUpgrades = { "Breath", "Long Line", "Soaring Phrase" }, RightLabel = "Tone", RightUpgrades = { "Clear Tone", "Full Voice", "Ringing Tone" }, LeftText = { "+20 range.", "+25 range.", "+35 range, sings 10% faster." }, RightText = { "+4 damage.", "+6 damage.", "+10 damage, hits echo to 1 nearby note." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 35, FireRateMult = 0.9 } }, RightFx = { { Damage = 4 }, { Damage = 6 }, { Damage = 10, ChainJumps = 1, ChainRange = 100 } } },
-	beatboxer = { Id = "beatboxer", Name = "Beatboxer", Cost = 95, Hotkey = "", Range = Config.Px(105), FireRate = 0.6, Damage = 5, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
-	falsettist = { Id = "falsettist", Name = "Falsettist", Cost = 100, Hotkey = "", Range = Config.Px(165), FireRate = 0.85, Damage = 6, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 3, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
+	beatboxer = { Id = "beatboxer", Name = "Beatboxer", Cost = 95, Hotkey = "", Range = Config.Px(105), FireRate = 0.6, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
+	falsettist = { Id = "falsettist", Name = "Falsettist", Cost = 100, Hotkey = "", Range = Config.Px(165), FireRate = 0.85, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 3, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
 	gospel = { Id = "gospel", Name = "Gospel Belter", Cost = 105, Hotkey = "", Range = Config.Px(120), FireRate = 1.45, Damage = 17, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "splash", Splash = Config.Px(55), LeftLabel = "Spread", LeftUpgrades = { "Wide Sound", "Open Sound", "Hall Sound" }, RightLabel = "Power", RightUpgrades = { "Louder Chord", "Full Chord", "Thunder Chord" }, LeftText = { "+20 range.", "+25 range, wider blast.", "+30 range, wider blast." }, RightText = { "+5 damage, wider blast.", "+8 damage.", "+12 damage, blasts slow notes." }, LeftFx = { { Range = 20 }, { Range = 25, Splash = 8 }, { Range = 30, Splash = 10 } }, RightFx = { { Damage = 5, Splash = 6 }, { Damage = 8 }, { Damage = 12, SplashSlowDuration = 1.0, SplashSlowMult = 0.65 } } },
 	barbershop = { Id = "barbershop", Name = "Barbershop Lead", Cost = 95, Hotkey = "", Range = Config.Px(125), FireRate = 1.05, Damage = 13, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "chain", LeftLabel = "Tone", LeftUpgrades = { "Bright Tone", "Carrying Tone", "Ringing Chord" }, RightLabel = "Harmony", RightUpgrades = { "Harmony Echo", "Chord Echo", "Full Chord Echo" }, LeftText = { "+20 range.", "+25 range.", "+30 range, echoes jump further." }, RightText = { "+3 damage, hits echo to 1 nearby note.", "+4 damage, echoes reach 2 notes.", "+6 damage, echoes reach 3 notes." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 30 } }, RightFx = { { Damage = 3, ChainJumps = 1, ChainRange = 100 }, { Damage = 4, ChainJumps = 2, ChainRange = 110 }, { Damage = 6, ChainJumps = 3, ChainRange = 125 } } },
 	cellist = { Id = "cellist", Name = "Concert Cellist", Cost = 110, Hotkey = "", Range = Config.Px(160), FireRate = 1.55, Damage = 26, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Highest", Archetype = "heavy", LeftLabel = "Tempo", LeftUpgrades = { "Steady Beat", "Strong Beat", "Driving Beat" }, RightLabel = "Weight", RightUpgrades = { "Heavy Blow", "Crushing Blow", "Armor Breaker" }, LeftText = { "Sings 15% faster.", "Sings 15% faster again.", "Faster still, shots carry to 1 more note." }, RightText = { "+10 damage.", "+14 damage, hits slow notes.", "+20 damage, stronger slow, knocks Folk notes back." }, LeftFx = { { FireRateMult = 0.85 }, { FireRateMult = 0.85 }, { FireRateMult = 0.85, ChainJumps = 1, ChainRange = 90 } }, RightFx = { { Damage = 10 }, { Damage = 14, HitSlowDuration = 0.9, HitSlowMult = 0.7 }, { Damage = 20, HitSlowDuration = 1.3, HitSlowMult = 0.55, KnockbackFolk = 30 } } },
-	violinist = { Id = "violinist", Name = "First Violinist", Cost = 100, Hotkey = "", Range = Config.Px(150), FireRate = 0.65, Damage = 7, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
+	violinist = { Id = "violinist", Name = "First Violinist", Cost = 100, Hotkey = "", Range = Config.Px(150), FireRate = 0.65, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 2, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
 	trumpeter = { Id = "trumpeter", Name = "Brass Trumpeter", Cost = 110, Hotkey = "", Range = math.huge, FireRate = 1.9, Damage = 32, ProjectileSpeed = Config.Px(420), DefaultTargeting = "Highest", Archetype = "heavy", LeftLabel = "Tempo", LeftUpgrades = { "Steady Beat", "Strong Beat", "Driving Beat" }, RightLabel = "Weight", RightUpgrades = { "Heavy Blow", "Crushing Blow", "Armor Breaker" }, LeftText = { "Sings 15% faster.", "Sings 15% faster again.", "Faster still, shots carry to 1 more note." }, RightText = { "+10 damage.", "+14 damage, hits slow notes.", "+20 damage, stronger slow, knocks Folk notes back." }, LeftFx = { { FireRateMult = 0.85 }, { FireRateMult = 0.85 }, { FireRateMult = 0.85, ChainJumps = 1, ChainRange = 90 } }, RightFx = { { Damage = 10 }, { Damage = 14, HitSlowDuration = 0.9, HitSlowMult = 0.7 }, { Damage = 20, HitSlowDuration = 1.3, HitSlowMult = 0.55, KnockbackFolk = 30 } } },
 	stagemanager = { Id = "stagemanager", Name = "Stage Manager", Cost = 90, Hotkey = "", Range = Config.Px(115), FireRate = 1.25, Damage = 6, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "tempo", AuraRange = Config.Px(150), AuraFireRateBonus = 0.12, LeftLabel = "Cues", LeftUpgrades = { "Cue Lights", "Quick Change", "Show Time" }, RightLabel = "Calls", RightUpgrades = { "Stage Cue", "Blackout Hit", "Final Cue" }, LeftText = { "Tempo aura +20% fire rate, wider aura.", "Tempo aura stronger.", "Tempo aura strongest, widest aura." }, RightText = { "+3 damage.", "+4 damage, hits slow notes.", "+6 damage, stronger slow." }, LeftFx = { { AuraFireRateBonus = 0.08, AuraRange = 20 }, { AuraFireRateBonus = 0.08 }, { AuraFireRateBonus = 0.1, AuraRange = 30 } }, RightFx = { { Damage = 3 }, { Damage = 4, HitSlowDuration = 0.6, HitSlowMult = 0.75 }, { Damage = 6, HitSlowDuration = 1.0, HitSlowMult = 0.65 } } },
 	profundo = { Id = "profundo", Name = "Basso Profundo", Cost = 140, Hotkey = "", Range = math.huge, FireRate = 2.1, Damage = 48, ProjectileSpeed = Config.Px(420), DefaultTargeting = "Highest", Archetype = "heavy", LeftLabel = "Tempo", LeftUpgrades = { "Steady Beat", "Strong Beat", "Driving Beat" }, RightLabel = "Weight", RightUpgrades = { "Heavy Blow", "Crushing Blow", "Armor Breaker" }, LeftText = { "Sings 15% faster.", "Sings 15% faster again.", "Faster still, shots carry to 1 more note." }, RightText = { "+10 damage.", "+14 damage, hits slow notes.", "+20 damage, stronger slow, knocks Folk notes back." }, LeftFx = { { FireRateMult = 0.85 }, { FireRateMult = 0.85 }, { FireRateMult = 0.85, ChainJumps = 1, ChainRange = 90 } }, RightFx = { { Damage = 10 }, { Damage = 14, HitSlowDuration = 0.9, HitSlowMult = 0.7 }, { Damage = 20, HitSlowDuration = 1.3, HitSlowMult = 0.55, KnockbackFolk = 30 } } },
 	cantor = { Id = "cantor", Name = "Gregorian Cantor", Cost = 130, Hotkey = "", Range = Config.Px(140), FireRate = 1.65, Damage = 16, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "slow", LeftLabel = "Reach", LeftUpgrades = { "Held Note", "Long Hold", "Suspended Note" }, RightLabel = "Ritardando", RightUpgrades = { "Dragging Beat", "Slow March", "Deep Ritardando" }, LeftText = { "+20 range.", "+25 range.", "+30 range, hits slow notes." }, RightText = { "Hits slow notes.", "+4 damage, stronger slow.", "+8 damage, long strong slow." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 30, HitSlowDuration = 0.8, HitSlowMult = 0.75 } }, RightFx = { { HitSlowDuration = 0.8, HitSlowMult = 0.7 }, { Damage = 4, HitSlowDuration = 1.2, HitSlowMult = 0.6 }, { Damage = 8, HitSlowDuration = 1.8, HitSlowMult = 0.5 } } },
 	organist = { Id = "organist", Name = "Choir Organist", Cost = 145, Hotkey = "", Range = Config.Px(150), FireRate = 1.35, Damage = 14, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "splash", Splash = Config.Px(60), LeftLabel = "Spread", LeftUpgrades = { "Wide Sound", "Open Sound", "Hall Sound" }, RightLabel = "Power", RightUpgrades = { "Louder Chord", "Full Chord", "Thunder Chord" }, LeftText = { "+20 range.", "+25 range, wider blast.", "+30 range, wider blast." }, RightText = { "+5 damage, wider blast.", "+8 damage.", "+12 damage, blasts slow notes." }, LeftFx = { { Range = 20 }, { Range = 25, Splash = 8 }, { Range = 30, Splash = 10 } }, RightFx = { { Damage = 5, Splash = 6 }, { Damage = 8 }, { Damage = 12, SplashSlowDuration = 1.0, SplashSlowMult = 0.65 } } },
-	harpsichordist = { Id = "harpsichordist", Name = "Harpsichordist", Cost = 135, Hotkey = "", Range = Config.Px(140), FireRate = 0.9, Damage = 6, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 3, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
+	harpsichordist = { Id = "harpsichordist", Name = "Harpsichordist", Cost = 135, Hotkey = "", Range = Config.Px(140), FireRate = 0.9, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 3, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
 	harpist = { Id = "harpist", Name = "Concert Harpist", Cost = 135, Hotkey = "", Range = Config.Px(155), FireRate = 0.95, Damage = 11, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "chain", LeftLabel = "Tone", LeftUpgrades = { "Bright Tone", "Carrying Tone", "Ringing Chord" }, RightLabel = "Harmony", RightUpgrades = { "Harmony Echo", "Chord Echo", "Full Chord Echo" }, LeftText = { "+20 range.", "+25 range.", "+30 range, echoes jump further." }, RightText = { "+3 damage, hits echo to 1 nearby note.", "+4 damage, echoes reach 2 notes.", "+6 damage, echoes reach 3 notes." }, LeftFx = { { Range = 20 }, { Range = 25 }, { Range = 30 } }, RightFx = { { Damage = 3, ChainJumps = 1, ChainRange = 100 }, { Damage = 4, ChainJumps = 2, ChainRange = 110 }, { Damage = 6, ChainJumps = 3, ChainRange = 125 } } },
 	hornist = { Id = "hornist", Name = "French Hornist", Cost = 140, Hotkey = "", Range = Config.Px(170), FireRate = 1.7, Damage = 28, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Highest", Archetype = "heavy", LeftLabel = "Tempo", LeftUpgrades = { "Steady Beat", "Strong Beat", "Driving Beat" }, RightLabel = "Weight", RightUpgrades = { "Heavy Blow", "Crushing Blow", "Armor Breaker" }, LeftText = { "Sings 15% faster.", "Sings 15% faster again.", "Faster still, shots carry to 1 more note." }, RightText = { "+10 damage.", "+14 damage, hits slow notes.", "+20 damage, stronger slow, knocks Folk notes back." }, LeftFx = { { FireRateMult = 0.85 }, { FireRateMult = 0.85 }, { FireRateMult = 0.85, ChainJumps = 1, ChainRange = 90 } }, RightFx = { { Damage = 10 }, { Damage = 14, HitSlowDuration = 0.9, HitSlowMult = 0.7 }, { Damage = 20, HitSlowDuration = 1.3, HitSlowMult = 0.55, KnockbackFolk = 30 } } },
 	timpanist = { Id = "timpanist", Name = "Timpanist", Cost = 150, Hotkey = "", Range = Config.Px(130), FireRate = 1.85, Damage = 18, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "splash", Splash = Config.Px(75), LeftLabel = "Spread", LeftUpgrades = { "Wide Sound", "Open Sound", "Hall Sound" }, RightLabel = "Power", RightUpgrades = { "Louder Chord", "Full Chord", "Thunder Chord" }, LeftText = { "+20 range.", "+25 range, wider blast.", "+30 range, wider blast." }, RightText = { "+5 damage, wider blast.", "+8 damage.", "+12 damage, blasts slow notes." }, LeftFx = { { Range = 20 }, { Range = 25, Splash = 8 }, { Range = 30, Splash = 10 } }, RightFx = { { Damage = 5, Splash = 6 }, { Damage = 8 }, { Damage = 12, SplashSlowDuration = 1.0, SplashSlowMult = 0.65 } } },
-	concertmaster = { Id = "concertmaster", Name = "Concertmaster", Cost = 200, Hotkey = "", Range = Config.Px(190), FireRate = 0.9, Damage = 8, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 3, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
+	concertmaster = { Id = "concertmaster", Name = "Concertmaster", Cost = 200, Hotkey = "", Range = Config.Px(190), FireRate = 0.9, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "rapid", Trill = 3, LeftLabel = "Agility", LeftUpgrades = { "Quick Breath", "Light Touch", "Fleet Voice" }, RightLabel = "Runs", RightUpgrades = { "Double Note", "Fast Passage", "Brilliant Run" }, LeftText = { "+20 range.", "+25 range, sings 10% faster.", "+30 range, sings 15% faster." }, RightText = { "+2 damage per note.", "+2 damage, +1 note per burst.", "+3 damage, +1 note per burst." }, LeftFx = { { Range = 20 }, { Range = 25, FireRateMult = 0.9 }, { Range = 30, FireRateMult = 0.85 } }, RightFx = { { Damage = 2 }, { Damage = 2, Trill = 1 }, { Damage = 3, Trill = 1 } } },
 	choirmaster = { Id = "choirmaster", Name = "Choirmaster", Cost = 210, Hotkey = "", Range = Config.Px(160), FireRate = 1.55, Damage = 10, ProjectileSpeed = Config.Px(360), DefaultTargeting = "Front", Archetype = "aura", AuraRange = Config.Px(220), AuraDamageBonus = 0.3, LeftLabel = "Support", LeftUpgrades = { "Warm Up", "Blend In", "Section Sound" }, RightLabel = "Lead", RightUpgrades = { "Encourage", "Inspire", "Lead the Section" }, LeftText = { "Wider aura.", "Wider aura, +15 range.", "Widest aura, aura also speeds neighbors up 10%." }, RightText = { "Stronger aura.", "+3 damage, stronger aura.", "+5 damage, strongest aura." }, LeftFx = { { AuraRange = 25 }, { AuraRange = 30, Range = 15 }, { AuraRange = 40, AuraFireRateBonus = 0.1 } }, RightFx = { { AuraDamageBonus = 0.08 }, { Damage = 3, AuraDamageBonus = 0.1 }, { Damage = 5, AuraDamageBonus = 0.12 } } },
 	grandorganist = { Id = "grandorganist", Name = "Grand Organist", Cost = 220, Hotkey = "", Range = math.huge, FireRate = 2.0, Damage = 28, ProjectileSpeed = Config.Px(420), DefaultTargeting = "Front", Archetype = "splash", Splash = Config.Px(70), LeftLabel = "Spread", LeftUpgrades = { "Wide Sound", "Open Sound", "Hall Sound" }, RightLabel = "Power", RightUpgrades = { "Louder Chord", "Full Chord", "Thunder Chord" }, LeftText = { "+20 range.", "+25 range, wider blast.", "+30 range, wider blast." }, RightText = { "+5 damage, wider blast.", "+8 damage.", "+12 damage, blasts slow notes." }, LeftFx = { { Range = 20 }, { Range = 25, Splash = 8 }, { Range = 30, Splash = 10 } }, RightFx = { { Damage = 5, Splash = 6 }, { Damage = 8 }, { Damage = 12, SplashSlowDuration = 1.0, SplashSlowMult = 0.65 } } },
 }
@@ -5698,6 +5698,7 @@ local REMOTE_EVENTS = {
 	"BuyCosmetic",
 	"EquipCosmetic",
 	"SetFavoriteSinger",
+	"SetAudioMuted",
 	"BadgeEarned",
 }
 for _, name in REMOTE_EVENTS do
@@ -8129,8 +8130,8 @@ local function harmonyAssists(from: any): (number, number)
 		if other.Voice == "alto" and other.Stats.AuraRange > 0 and (other.Stats.JazzCapBonus > 0 or other.Stats.FolkAssist > 0) then
 			local a, b = from.Position, other.Position
 			if math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) <= other.Stats.AuraRange then
-				jazz += other.Stats.JazzCapBonus
-				folk += other.Stats.FolkAssist
+				jazz = math.max(jazz, other.Stats.JazzCapBonus)
+				folk = math.max(folk, other.Stats.FolkAssist)
 			end
 		end
 	end
@@ -8632,15 +8633,15 @@ end
 
 -- Aura multipliers from other singers (Alto).
 local function damageMultiplier(singer: any): number
-	local mult = 1
+	local highestAura = 0
 	for _, other in game_.Singers do
 		if other ~= singer and other.Stats.AuraRange > 0 and other.Stats.AuraDamageBonus > 0 then
 			if flatDist(singer.Position, other.Position) <= other.Stats.AuraRange then
-				mult += other.Stats.AuraDamageBonus
+				highestAura = math.max(highestAura, other.Stats.AuraDamageBonus)
 			end
 		end
 	end
-	return mult
+	return 1 + highestAura
 end
 
 local function upgradeDiscountFor(singer: any): number
@@ -8658,14 +8659,15 @@ local function upgradeDiscountFor(singer: any): number
 end
 
 local function fireRateMultiplier(singer: any): number
-	local mult = 1
+	local highestAura = 0
 	for _, other in game_.Singers do
 		if other ~= singer and other.Stats.AuraRange > 0 and other.Stats.AuraFireRateBonus > 0 then
 			if flatDist(singer.Position, other.Position) <= other.Stats.AuraRange then
-				mult += other.Stats.AuraFireRateBonus
+				highestAura = math.max(highestAura, other.Stats.AuraFireRateBonus)
 			end
 		end
 	end
+	local mult = 1 + highestAura
 	-- Quartet Synergy: +10% attack speed per unique nearby singer type (up to +40%).
 	local passive = (Config.Passives :: any)[singer.Voice]
 	if passive and passive.Id == "quartet" then
@@ -9069,6 +9071,7 @@ local function snapshot(): { [string]: any }
 			Range = singer.Stats.Range,
 			AuraRange = singer.Stats.AuraRange,
 			DamageMult = damageMultiplier(singer),
+			FireRateMult = fireRateMultiplier(singer),
 			UpgradeDiscount = upgradeDiscountFor(singer),
 			Rarity = (Gacha.RarityOf(singer.Voice) or { Id = "ensemble" }).Id,
 			Silenced = (singer.SilenceTimer or 0) > 0,
@@ -9610,6 +9613,17 @@ local function onSetFavoriteSinger(player: Player, singerId: any)
 	game_.Dirty = true
 end
 
+local function onSetAudioMuted(player: Player, muted: any, initialize: any)
+	if typeof(muted) ~= "boolean" then
+		return
+	end
+	game_.AudioMuted = muted
+	if initialize == true then
+		game_.AudioInitialized = true
+	end
+	game_.Dirty = true
+end
+
 remote("PlaceSinger").OnServerEvent:Connect(onPlace)
 remote("UpgradeSinger").OnServerEvent:Connect(onUpgrade)
 remote("SetTargetMode").OnServerEvent:Connect(onTargetMode)
@@ -9821,6 +9835,7 @@ remote("EnterEndless").OnServerEvent:Connect(onEnterEndless)
 remote("BuyCosmetic").OnServerEvent:Connect(onBuyCosmetic)
 remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
 remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
+remote("SetAudioMuted").OnServerEvent:Connect(onSetAudioMuted)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
@@ -10139,8 +10154,8 @@ function PD.apply(saved: any)
 	if typeof(saved) ~= "table" then
 		saved = {}
 	end
-	game_.AudioInitialized = true
-	game_.AudioMuted = saved.AudioInitialized ~= true
+	game_.AudioInitialized = saved.AudioInitialized == true
+	game_.AudioMuted = if typeof(saved.AudioMuted) == "boolean" then saved.AudioMuted else true
 	local profile = game_.Profile
 	profile.Tickets = pdNumber(saved.Tickets, profile.Tickets, 0)
 	if typeof(saved.Owned) == "table" then
@@ -10268,6 +10283,10 @@ function PD.apply(saved: any)
 		game_.FavoriteSinger = saved.FavoriteSinger
 	end
 
+	if game_.AudioInitialized ~= true then
+		game_.AudioMuted = true
+	end
+
 	if typeof(saved.ProcessedReceipts) == "table" then
 		for _, id in PD.mergeReceipts(saved, {}) do
 			PD.rememberReceipt(id)
@@ -10321,7 +10340,7 @@ function PD.load(player: any)
 	if saved ~= nil then
 		PD.apply(saved)
 	else
-		game_.AudioInitialized = true
+		game_.AudioInitialized = false
 		game_.AudioMuted = true
 	end
 	PD.State = "loaded"
@@ -11478,14 +11497,23 @@ local function closeCurtains(duration: number)
 	TweenService:Create(curtainRight, info, { Position = UDim2.fromScale(1, 0) }):Play()
 end
 
--- Short curtain close and open for stage switches.
-local function stageCurtain()
+-- Curtain close and open for stage switches. The load callback runs after the
+-- curtains are closed, giving the server and audio loader time to prepare.
+local function stageCurtain(onClosed: (() -> ())?)
 	if not loadingDone then
+		if onClosed then
+			onClosed()
+		end
 		return
 	end
-	closeCurtains(0.2)
-	task.delay(0.25, function()
-		openCurtains(0.25)
+	closeCurtains(0.35)
+	task.delay(0.4, function()
+		if onClosed then
+			onClosed()
+		end
+	end)
+	task.delay(1.55, function()
+		openCurtains(0.45)
 	end)
 end
 local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
@@ -11604,9 +11632,6 @@ local function fitCamera(dt: number?)
 		CAM.Reset(st)
 	end
 	local large = CAM.IsLarge(st)
-	if CAM.Controls then
-		CAM.Controls.Visible = large and front.Mode == "play"
-	end
 
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = CAM.Fov
@@ -11824,6 +11849,8 @@ local stageLabel = label({
 	TextSize = 22,
 	TextColor3 = P.GoldLight,
 }, AUD.MatchLeft)
+stageLabel.Visible = false
+stageLabel.Text = ""
 
 --------------------------------------------------------------------------------
 -- Right column: shop or singer panel
@@ -12098,29 +12125,15 @@ AUD.SafeLayout = (function()
 		L.Round = M.Rect(colX - bm - 120 * rs, bottom - bm - 64 * rs, 120 * rs, 64 * rs)
 		L.Abilities = M.Rect(left + bm, bottom - bm - 56 * as, L.AbilityBarW * as, 56 * as)
 
-		if compact then
-			L.CameraButtonW = { 44, 44, 76 }
-			L.Camera = M.Rect(left + bm, L.Abilities.Y - 6 - 52, 44 + 44 + 76 + 20, 52)
-			L.CameraScale = 1
-		else
-			L.CameraButtonW = { 36, 36, 76 }
-			L.Camera = M.Rect(left + 16, bottom - 18 - 36, 172, 36)
-			L.CameraScale = 1
-		end
-
 		local boardCenter = (left + colX) / 2
 		L.BoardCenter = boardCenter
 		if compact then
 			local nowW = math.max(1, colX - left - bm * 2)
 			local bottomTop = math.min(L.Abilities.Y, L.Round.Y)
 			L.Now = M.Rect(left + bm, bottomTop - 4 - 20, nowW, 20)
-			L.Camera.Y = L.Now.Y - 4 - L.Camera.H
 		else
 			local nowW = math.min(420, safeW)
 			L.Now = M.Rect(W / 2 + (left - (W - right)) / 2 - nowW / 2, bottom - 8 - 22, nowW, 22)
-		end
-		if not compact then
-			L.Camera.Y = math.min(L.Camera.Y, L.Abilities.Y - 6 - L.Camera.H)
 		end
 		return L
 	end
@@ -13242,37 +13255,6 @@ do
 		end)
 	end
 
-	-- Compact on-screen camera pan/zoom bar for large 3x Carol boards.
-	local camControls = frame({
-		Name = "CameraControls",
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -18),
-		Size = UDim2.fromOffset(172, 36),
-		BackgroundColor3 = P.Panel,
-		BackgroundTransparency = 0.12,
-		Visible = false,
-		ZIndex = 10,
-	}, gui)
-	corner(camControls, 8)
-	stroke(camControls, P.PanelEdge, 1.5)
-	CAM.Controls = camControls
-	local camZoomInBtn = button({ Name = "CamZoomIn", Position = UDim2.fromOffset(6, 4), Size = UDim2.fromOffset(36, 28), BackgroundColor3 = P.Wood, Text = "+", TextSize = 18, ZIndex = 11 }, camControls)
-	corner(camZoomInBtn, 6)
-	local camZoomOutBtn = button({ Name = "CamZoomOut", Position = UDim2.fromOffset(48, 4), Size = UDim2.fromOffset(36, 28), BackgroundColor3 = P.Wood, Text = "-", TextSize = 18, ZIndex = 11 }, camControls)
-	corner(camZoomOutBtn, 6)
-	local camResetBtn = button({ Name = "CamReset", Position = UDim2.fromOffset(90, 4), Size = UDim2.fromOffset(76, 28), BackgroundColor3 = P.Crimson, Text = "Reset", TextSize = 14, ZIndex = 11 }, camControls)
-	corner(camResetBtn, 6)
-	camZoomInBtn.Activated:Connect(function()
-		CAM.TargetZoom = math.clamp(CAM.TargetZoom - 0.14, CAM.ZoomMin, CAM.ZoomMax)
-		CAM.Clamp(CAM.ActiveStage())
-	end)
-	camZoomOutBtn.Activated:Connect(function()
-		CAM.TargetZoom = math.clamp(CAM.TargetZoom + 0.14, CAM.ZoomMin, CAM.ZoomMax)
-		CAM.Clamp(CAM.ActiveStage())
-	end)
-	camResetBtn.Activated:Connect(function()
-		CAM.Reset(CAM.ActiveStage())
-	end)
 end
 
 local stagesClose = button({
@@ -13553,11 +13535,12 @@ end
 -- Stage loops. Fair Harvard is menu-only and never starts during a match.
 -- Stage music only plays during gameplay. Server snapshots that arrive on join or after
 -- returning Home refresh the HUD while the menu track keeps playing uninterrupted.
-local function playStageMusic(stageId: string)
+local function playStageMusic(stageId: string, musicTrack: string?)
 	if front.Mode ~= "play" then
 		return
 	end
-	if not AUD.Music.CanPlayInGameplay(stageId) then
+	local trackKey = if typeof(musicTrack) == "string" and musicTrack ~= "" then musicTrack else stageId
+	if not AUD.Music.CanPlayInGameplay(trackKey) then
 		if AUD.Key == "menu" and AUD.Active.IsPlaying then
 			AUD.MenuTime = AUD.Active.TimePosition
 		end
@@ -13566,7 +13549,7 @@ local function playStageMusic(stageId: string)
 		end
 		return
 	end
-	local track = AUD.Music.GetTrack(stageId)
+	local track = AUD.Music.GetTrack(trackKey)
 	local key = if track then track.Id else stageId
 	if AUD.Key == key and AUD.Active.IsPlaying then
 		return
@@ -13574,7 +13557,7 @@ local function playStageMusic(stageId: string)
 	if AUD.Key == "menu" and AUD.Active.IsPlaying then
 		AUD.MenuTime = AUD.Active.TimePosition
 	end
-	local soundId = AUD.Music.ResolveSoundId(stageId, AUD.IsStudio())
+	local soundId = AUD.Music.ResolveSoundId(trackKey, AUD.IsStudio())
 	if soundId == "" then
 		AUD.FadeOut()
 		return
@@ -13582,10 +13565,19 @@ local function playStageMusic(stageId: string)
 	AUD.Crossfade(key, soundId, 0)
 end
 
+local function retryStageMusic(stageId: string, musicTrack: string?)
+	task.delay(0.75, function()
+		if front.Mode == "play" then
+			playStageMusic(stageId, musicTrack)
+		end
+	end)
+end
+
 local function toggleMute()
 	muted = not muted
 	AUD.ApplyVolumes()
 	AUD.RefreshHud()
+	remote("SetAudioMuted"):FireServer(muted, true)
 end
 
 function AUD.CycleVolume()
@@ -14572,7 +14564,9 @@ function refresh()
 	else
 		stageLabel.Text = tostring(state.StageIndex) .. ". " .. tostring(state.StageName) .. "  [" .. Config.Difficulty(activeDifficulty()).Name .. "]"
 	end
-	playStageMusic(Levels.Stages[state.StageIndex].Id)
+	local currentLevel = Levels.Stages[state.StageIndex]
+	playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
 
 	-- New stage or restart: drop local placement.
 	if lastPhase ~= nil and state.Phase == "ready" and state.Wave == 0 and lastPhase ~= "ready" then
@@ -17327,8 +17321,9 @@ end)
 nextStageButton.Activated:Connect(function()
 	if state and state.StageIndex < state.StageCount then
 		localSelected = nil
-		stageCurtain()
-		remote("SelectStage"):FireServer(state.StageIndex + 1, selectedDifficulty)
+		stageCurtain(function()
+			remote("SelectStage"):FireServer(state.StageIndex + 1, selectedDifficulty)
+		end)
 	end
 end)
 
@@ -17351,8 +17346,9 @@ for i, node in stageNodes do
 		if state and i <= (state.UnlockedStage or 1) then
 			stagesOverlay.Visible = false
 			localSelected = nil
-			stageCurtain()
-			remote("SelectStage"):FireServer(i, selectedDifficulty)
+			stageCurtain(function()
+				remote("SelectStage"):FireServer(i, selectedDifficulty)
+			end)
 		else
 			showToast("Clear the earlier stages to unlock this one.")
 		end
@@ -17364,8 +17360,9 @@ for m, item in CAM.CarolCards do
 		if m <= unlockedCarol then
 			stagesOverlay.Visible = false
 			localSelected = nil
-			stageCurtain()
-			remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			stageCurtain(function()
+				remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			end)
 		else
 			showToast("Clear the earlier Act I movements to unlock this one.")
 		end
@@ -17377,8 +17374,9 @@ for _, item in CAM.CarolAct2Cards do
 		if item.StageIndex <= unlockedAct2 then
 			stagesOverlay.Visible = false
 			localSelected = nil
-			stageCurtain()
-			remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			stageCurtain(function()
+				remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
+			end)
 		else
 			showToast("Clear the earlier Act II movements to unlock this one.")
 		end
@@ -17393,8 +17391,9 @@ local function startEndlessFromSelect(stageIndex: number)
 	end
 	stagesOverlay.Visible = false
 	localSelected = nil
-	stageCurtain()
-	remote("SelectStage"):FireServer(stageIndex, selectedDifficulty)
+	stageCurtain(function()
+		remote("SelectStage"):FireServer(stageIndex, selectedDifficulty)
+	end)
 	showToast("Clear this round, then choose Continue in Endless.")
 end
 for m, item in CAM.CarolCards do
@@ -17502,6 +17501,9 @@ remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	if not initialAudioStateReceived then
 		initialAudioStateReceived = true
 		muted = newState.AudioMuted == true
+		if newState.AudioInitialized ~= true then
+			remote("SetAudioMuted"):FireServer(false, true)
+		end
 		AUD.ApplyVolumes()
 	end
 	refresh()
@@ -17765,7 +17767,7 @@ end)
 		AUD.HudScales.TopBar.Scale = ts
 		topBar.Position = UDim2.fromOffset(0, L.Top.Y)
 		topBar.Size = UDim2.new(1 / ts, 0, 0, L.Top.H / ts)
-		stageLabel.Visible = L.ShowStage
+		stageLabel.Visible = false
 
 		AUD.HudScales.Column.Scale = L.ColumnScale
 		column.Position = UDim2.new(1, -i.Right, 0, L.Column.Y)
@@ -17783,21 +17785,6 @@ end)
 				entry.Button.AutomaticSize = Enum.AutomaticSize.None
 				entry.Button.Position = UDim2.fromOffset((idx - 1) * (L.AbilityButtonW + 6), 0)
 				entry.Button.Size = UDim2.fromOffset(L.AbilityButtonW, 54)
-			end
-		end
-
-		if CAM.Controls then
-			CAM.Controls.Size = UDim2.fromOffset(L.Camera.W, L.Camera.H)
-			CAM.Controls.Position = UDim2.fromOffset(L.Camera.X, L.Camera.Y + L.Camera.H)
-			local x = if L.Compact then 5 else 6
-			for idx, name in { "CamZoomIn", "CamZoomOut", "CamReset" } do
-				local b = CAM.Controls:FindFirstChild(name) :: GuiObject?
-				if b then
-					local w = L.CameraButtonW[idx]
-					b.Position = UDim2.fromOffset(x, 4)
-					b.Size = UDim2.fromOffset(w, if L.Compact then 44 else 28)
-					x += w + (if L.Compact then 5 else 6)
-				end
 			end
 		end
 
@@ -17969,16 +17956,18 @@ local function setupFrontScreens()
 
 	-- Choir organization emblems on the back wall, evenly spaced beneath the spotlights.
 	local choirEmblems = {
-		{ Name = "HarvardRadcliffeCollegium", X = -18, AssetId = "rbxassetid://112088912681671" },
-		{ Name = "HarvardGleeClub", X = 0, AssetId = "rbxassetid://89039060089772" },
-		{ Name = "RadcliffeChoralSociety", X = 18, AssetId = "rbxassetid://97984556074334" },
+		{ Name = "HarvardGleeClub", X = -14.5, AssetId = "rbxassetid://89039060089772" },
+		{ Name = "HarvardRadcliffeCollegium", X = 0, AssetId = "rbxassetid://112088912681671" },
+		{ Name = "RadcliffeChoralSociety", X = 14.5, AssetId = "rbxassetid://97984556074334" },
 	}
 	for _, emblemInfo in choirEmblems do
+		local isMiddle = emblemInfo.X == 0
+		local plaqueSize = if isMiddle then Vector3.new(16, 11.5, 0.35) else Vector3.new(12, 8.5, 0.35)
 		local plaque = deco({
 			Name = emblemInfo.Name .. "Plaque",
 			-- Keep the top of each plaque below the Home screen header.
-			Size = Vector3.new(14, 10, 0.35),
-			Position = base + Vector3.new(emblemInfo.X, 16, -21.5),
+			Size = plaqueSize,
+			Position = base + Vector3.new(emblemInfo.X, if isMiddle then 16.5 else 15.5, -21.5),
 			Color = Color3.fromRGB(70, 42, 28),
 			Material = Enum.Material.Wood,
 		}, diorama)
@@ -18664,13 +18653,16 @@ local function setupFrontScreens()
 		auditionsOverlay.Visible = false
 		guideOverlay.Visible = false
 		localSelected = nil
-		stageCurtain()
-		if index then
-			remote("SelectStage"):FireServer(index, selectedDifficulty)
-		end
+		stageCurtain(function()
+			if index then
+				remote("SelectStage"):FireServer(index, selectedDifficulty)
+			end
+		end)
 		setMode("play")
 		if state then
-			playStageMusic(Levels.Stages[state.StageIndex].Id)
+			local currentLevel = Levels.Stages[state.StageIndex]
+			playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+			retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
 		end
 	end
 
@@ -18901,6 +18893,11 @@ task.spawn(function()
 			addSound(AUD.Music.ResolveSoundId("menu", studio))
 			addSound(AUD.Music.ResolveSoundId("approach", studio))
 			addSound(AUD.Music.ResolveSoundId("entrance", studio))
+			for _, info in AUD.Music.Tracks do
+				if info.MenuOnly ~= true then
+					addSound(AUD.Music.ResolveSoundId(info.Id, studio))
+				end
+			end
 			for _, key in { "attack_soprano", "attack_alto", "attack_tenor", "attack_bass", "hit", "place", "upgrade", "ability" } do
 				addSound(AUD.Music.ResolveSfxId(key, studio))
 			end
@@ -19808,13 +19805,16 @@ end)
 						anchor.Parent = folder
 						local bg = overheadGui:Clone()
 						bg.Name = "TroopDamage"
-						bg.Size = UDim2.fromOffset(84, 26)
+											bg.Size = UDim2.fromOffset(84, 34)
 						bg.Enabled = true
 						bg.Parent = anchor
 						local t = bg:FindFirstChildWhichIsA("TextLabel")
 						if t then
 							t.TextScaled = false
 							t.TextSize = 16
+												t.AnchorPoint = Vector2.new(0.5, 1)
+												t.Position = UDim2.new(0.5, 0, 1, -2)
+												t.Size = UDim2.new(1, -4, 0, 18)
 						end
 						AUD.FX.TroopDmg[sg.Id] = anchor
 						tag = anchor
@@ -19826,6 +19826,23 @@ end)
 						local perHit = (sg.Damage or 0) * (sg.DamageMult or 1) * (sg.RankMult or 1)
 						text.Text = "DMG " .. tostring(math.floor(perHit * 10 + 0.5) / 10)
 						text.TextColor3 = if sg.Id == AUD.FX.SelectedId then P.GoldLight else P.Cream
+						local buffIcon = guiTag:FindFirstChild("AppliedBuff")
+						if not buffIcon then
+							buffIcon = Instance.new("TextLabel")
+							buffIcon.Name = "AppliedBuff"
+							buffIcon.AnchorPoint = Vector2.new(0.5, 0)
+							buffIcon.Position = UDim2.fromScale(0.5, 0)
+							buffIcon.Size = UDim2.fromOffset(14, 14)
+							buffIcon.BackgroundTransparency = 1
+							buffIcon.Font = Enum.Font.GothamBold
+							buffIcon.Text = "\u{2191}"
+							buffIcon.TextSize = 12
+							buffIcon.TextColor3 = P.LeafLight
+							buffIcon.ZIndex = 2
+							buffIcon.Parent = guiTag
+						end
+						local buffed = (sg.DamageMult or 1) > 1.001 or (sg.FireRateMult or 1) > 1.001
+						buffIcon.Visible = buffed
 					end
 				end
 			end
