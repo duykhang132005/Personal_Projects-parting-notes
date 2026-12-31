@@ -97,6 +97,7 @@ local REMOTE_EVENTS = {
 	"BuyCosmetic",
 	"EquipCosmetic",
 	"SetFavoriteSinger",
+	"SetAudioMuted",
 	"BadgeEarned",
 }
 for _, name in REMOTE_EVENTS do
@@ -4009,6 +4010,17 @@ local function onSetFavoriteSinger(player: Player, singerId: any)
 	game_.Dirty = true
 end
 
+local function onSetAudioMuted(player: Player, muted: any, initialize: any)
+	if typeof(muted) ~= "boolean" then
+		return
+	end
+	game_.AudioMuted = muted
+	if initialize == true then
+		game_.AudioInitialized = true
+	end
+	game_.Dirty = true
+end
+
 remote("PlaceSinger").OnServerEvent:Connect(onPlace)
 remote("UpgradeSinger").OnServerEvent:Connect(onUpgrade)
 remote("SetTargetMode").OnServerEvent:Connect(onTargetMode)
@@ -4220,6 +4232,7 @@ remote("EnterEndless").OnServerEvent:Connect(onEnterEndless)
 remote("BuyCosmetic").OnServerEvent:Connect(onBuyCosmetic)
 remote("EquipCosmetic").OnServerEvent:Connect(onEquipCosmetic)
 remote("SetFavoriteSinger").OnServerEvent:Connect(onSetFavoriteSinger)
+remote("SetAudioMuted").OnServerEvent:Connect(onSetAudioMuted)
 
 local function processReceipt(receiptInfo: any): Enum.ProductPurchaseDecision
 	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
@@ -4538,8 +4551,8 @@ function PD.apply(saved: any)
 	if typeof(saved) ~= "table" then
 		saved = {}
 	end
-	game_.AudioInitialized = true
-	game_.AudioMuted = saved.AudioInitialized ~= true
+	game_.AudioInitialized = saved.AudioInitialized == true
+	game_.AudioMuted = if typeof(saved.AudioMuted) == "boolean" then saved.AudioMuted else true
 	local profile = game_.Profile
 	profile.Tickets = pdNumber(saved.Tickets, profile.Tickets, 0)
 	if typeof(saved.Owned) == "table" then
@@ -4667,6 +4680,10 @@ function PD.apply(saved: any)
 		game_.FavoriteSinger = saved.FavoriteSinger
 	end
 
+	if game_.AudioInitialized ~= true then
+		game_.AudioMuted = true
+	end
+
 	if typeof(saved.ProcessedReceipts) == "table" then
 		for _, id in PD.mergeReceipts(saved, {}) do
 			PD.rememberReceipt(id)
@@ -4720,7 +4737,7 @@ function PD.load(player: any)
 	if saved ~= nil then
 		PD.apply(saved)
 	else
-		game_.AudioInitialized = true
+		game_.AudioInitialized = false
 		game_.AudioMuted = true
 	end
 	PD.State = "loaded"

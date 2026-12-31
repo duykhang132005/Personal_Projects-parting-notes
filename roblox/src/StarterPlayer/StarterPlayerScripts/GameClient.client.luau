@@ -2251,6 +2251,7 @@ local function toggleMute()
 	muted = not muted
 	AUD.ApplyVolumes()
 	AUD.RefreshHud()
+	remote("SetAudioMuted"):FireServer(muted, true)
 end
 
 function AUD.CycleVolume()
@@ -6167,6 +6168,9 @@ remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	if not initialAudioStateReceived then
 		initialAudioStateReceived = true
 		muted = newState.AudioMuted == true
+		if newState.AudioInitialized ~= true then
+			remote("SetAudioMuted"):FireServer(false, true)
+		end
 		AUD.ApplyVolumes()
 	end
 	refresh()
