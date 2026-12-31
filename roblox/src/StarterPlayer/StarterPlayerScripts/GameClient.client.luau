@@ -2247,6 +2247,14 @@ local function playStageMusic(stageId: string, musicTrack: string?)
 	AUD.Crossfade(key, soundId, 0)
 end
 
+local function retryStageMusic(stageId: string, musicTrack: string?)
+	task.delay(0.75, function()
+		if front.Mode == "play" then
+			playStageMusic(stageId, musicTrack)
+		end
+	end)
+end
+
 local function toggleMute()
 	muted = not muted
 	AUD.ApplyVolumes()
@@ -3238,7 +3246,9 @@ function refresh()
 	else
 		stageLabel.Text = tostring(state.StageIndex) .. ". " .. tostring(state.StageName) .. "  [" .. Config.Difficulty(activeDifficulty()).Name .. "]"
 	end
-	playStageMusic(Levels.Stages[state.StageIndex].Id, Levels.Stages[state.StageIndex].MusicTrack)
+	local currentLevel = Levels.Stages[state.StageIndex]
+	playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+	retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
 
 	-- New stage or restart: drop local placement.
 	if lastPhase ~= nil and state.Phase == "ready" and state.Wave == 0 and lastPhase ~= "ready" then
@@ -7326,7 +7336,9 @@ local function setupFrontScreens()
 		end
 		setMode("play")
 		if state then
-			playStageMusic(Levels.Stages[state.StageIndex].Id, Levels.Stages[state.StageIndex].MusicTrack)
+			local currentLevel = Levels.Stages[state.StageIndex]
+			playStageMusic(currentLevel.Id, currentLevel.MusicTrack)
+			retryStageMusic(currentLevel.Id, currentLevel.MusicTrack)
 		end
 	end
 
@@ -7557,6 +7569,11 @@ task.spawn(function()
 			addSound(AUD.Music.ResolveSoundId("menu", studio))
 			addSound(AUD.Music.ResolveSoundId("approach", studio))
 			addSound(AUD.Music.ResolveSoundId("entrance", studio))
+			for _, info in AUD.Music.Tracks do
+				if info.MenuOnly ~= true then
+					addSound(AUD.Music.ResolveSoundId(info.Id, studio))
+				end
+			end
 			for _, key in { "attack_soprano", "attack_alto", "attack_tenor", "attack_bass", "hit", "place", "upgrade", "ability" } do
 				addSound(AUD.Music.ResolveSfxId(key, studio))
 			end
