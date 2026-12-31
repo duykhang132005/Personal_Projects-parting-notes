@@ -2232,11 +2232,21 @@ function AUD.Crossfade(key: string, soundId: string, startAt: number)
 	incoming.Looped = true
 	incoming.Volume = 0
 	incoming.TimePosition = startAt
-	incoming:Play()
 	AUD.Active = incoming
 	AUD.Key = key
 	AUD.RefreshHud()
-	TweenService:Create(incoming, TweenInfo.new(0.75), { Volume = AUD.TargetVolume() }):Play()
+	local function beginIncoming()
+		if AUD.Active ~= incoming then
+			return
+		end
+		incoming:Play()
+		TweenService:Create(incoming, TweenInfo.new(0.75), { Volume = AUD.TargetVolume() }):Play()
+	end
+	if incoming.IsLoaded then
+		beginIncoming()
+	else
+		incoming.Loaded:Once(beginIncoming)
+	end
 	if outgoing ~= incoming and (outgoing.IsPlaying or outgoing.Volume > 0) then
 		local tw = TweenService:Create(outgoing, TweenInfo.new(0.75), { Volume = 0 })
 		tw:Play()
@@ -2259,9 +2269,22 @@ local function playMenuMusic()
 	end
 	local soundId = AUD.Music.ResolveSoundId("menu", AUD.IsStudio())
 	if soundId == "" then
+		warn("Parting Notes: menu music asset is unavailable")
 		return
 	end
+	if initialAudioStateReceived and muted then
+		AUD.ApplyVolumes()
+	end
 	AUD.Crossfade("menu", soundId, AUD.MenuTime)
+	task.delay(0.5, function()
+		if front.Mode ~= "play" and AUD.Key == "menu" then
+			AUD.RefreshHud()
+			if AUD.Active.IsLoaded and not AUD.Active.IsPlaying then
+				AUD.Active:Play()
+				AUD.Active.Volume = AUD.TargetVolume()
+			end
+		end
+	end)
 end
 
 -- Stage loops. Fair Harvard is menu-only and never starts during a match.
