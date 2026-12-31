@@ -192,21 +192,39 @@ end
 
 -- Curtain close and open for stage switches. The load callback runs after the
 -- curtains are closed, giving the server and audio loader time to prepare.
-local function stageCurtain(onClosed: (() -> ())?)
+local transitionTargetIndex: number? = nil
+local transitionOpenToken = 0
+local function finishStageCurtain()
+	local token = transitionOpenToken
+	task.delay(0.25, function()
+		if token ~= transitionOpenToken then
+			return
+		end
+		openCurtains(0.45)
+		task.delay(0.5, function()
+			if token == transitionOpenToken then
+				loadingGui.Enabled = false
+				transitionTargetIndex = nil
+			end
+		end)
+	end)
+end
+
+local function stageCurtain(onClosed: (() -> ())?, targetIndex: number?)
 	if not loadingDone then
 		if onClosed then
 			onClosed()
 		end
 		return
 	end
+	transitionOpenToken += 1
+	transitionTargetIndex = targetIndex
+	loadingGui.Enabled = true
 	closeCurtains(0.35)
-	task.delay(0.4, function()
+	task.delay(0.45, function()
 		if onClosed then
 			onClosed()
 		end
-	end)
-	task.delay(1.55, function()
-		openCurtains(0.45)
 	end)
 end
 local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
@@ -3776,7 +3794,16 @@ U.unboxScale.Parent = U.unboxOverlay
 U.layoutUnbox = function()
 	if camera then
 		local vp = camera.ViewportSize
-		U.unboxScale.Scale = math.min(1, vp.X / 900, vp.Y / 560)
+		local area = AUD.ModalArea
+		if area then
+			U.unboxOverlay.Position = UDim2.fromOffset(area.X - area.W / 2, area.Y - area.H / 2)
+			U.unboxOverlay.Size = UDim2.fromOffset(area.W, area.H)
+			U.unboxScale.Scale = math.min(1, (area.W - 16) / 900, (area.H - 16) / 560)
+		else
+			U.unboxOverlay.Position = UDim2.fromScale(0, 0)
+			U.unboxOverlay.Size = UDim2.fromScale(1, 1)
+			U.unboxScale.Scale = math.min(1, vp.X / 900, vp.Y / 560)
+		end
 	end
 end
 U.layoutUnbox()
@@ -6062,7 +6089,7 @@ nextStageButton.Activated:Connect(function()
 		localSelected = nil
 		stageCurtain(function()
 			remote("SelectStage"):FireServer(state.StageIndex + 1, selectedDifficulty)
-		end)
+		end, state.StageIndex + 1)
 	end
 end)
 
@@ -6087,7 +6114,7 @@ for i, node in stageNodes do
 			localSelected = nil
 			stageCurtain(function()
 				remote("SelectStage"):FireServer(i, selectedDifficulty)
-			end)
+			end, i)
 		else
 			showToast("Clear the earlier stages to unlock this one.")
 		end
@@ -6101,7 +6128,7 @@ for m, item in CAM.CarolCards do
 			localSelected = nil
 			stageCurtain(function()
 				remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
-			end)
+			end, item.StageIndex)
 		else
 			showToast("Clear the earlier Act I movements to unlock this one.")
 		end
@@ -6115,7 +6142,7 @@ for _, item in CAM.CarolAct2Cards do
 			localSelected = nil
 			stageCurtain(function()
 				remote("SelectStage"):FireServer(item.StageIndex, selectedDifficulty)
-			end)
+			end, item.StageIndex)
 		else
 			showToast("Clear the earlier Act II movements to unlock this one.")
 		end
@@ -6132,7 +6159,7 @@ local function startEndlessFromSelect(stageIndex: number)
 	localSelected = nil
 	stageCurtain(function()
 		remote("SelectStage"):FireServer(stageIndex, selectedDifficulty)
-	end)
+	end, stageIndex)
 	showToast("Clear this round, then choose Continue in Endless.")
 end
 for m, item in CAM.CarolCards do
@@ -6237,6 +6264,9 @@ end)
 
 remote("StateUpdate").OnClientEvent:Connect(function(newState)
 	state = newState
+	if transitionTargetIndex ~= nil and newState.StageIndex == transitionTargetIndex then
+		finishStageCurtain()
+	end
 	if not initialAudioStateReceived then
 		initialAudioStateReceived = true
 		muted = newState.AudioMuted == true
@@ -6570,6 +6600,9 @@ end)
 		end
 		if AUD.LayoutSettings then
 			AUD.LayoutSettings()
+		end
+		if U and U.layoutUnbox then
+			U.layoutUnbox()
 		end
 		if AUD.LayoutHome then
 			AUD.LayoutHome()
@@ -7397,7 +7430,7 @@ local function setupFrontScreens()
 			if index then
 				remote("SelectStage"):FireServer(index, selectedDifficulty)
 			end
-		end)
+		end, index or (state and state.StageIndex))
 		setMode("play")
 		if state then
 			local currentLevel = Levels.Stages[state.StageIndex]

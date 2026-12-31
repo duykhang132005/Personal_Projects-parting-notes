@@ -7,7 +7,6 @@ local pnFolder = ReplicatedStorage:WaitForChild("PartingNotes")
 local Config = require(pnFolder:WaitForChild("Config"))
 local Cosmetics = require(pnFolder:WaitForChild("Cosmetics"))
 local Gacha = require(pnFolder:WaitForChild("Gacha"))
-local SingerModels = require(pnFolder:WaitForChild("SingerModels"))
 local P = Config.Palette
 local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
@@ -399,31 +398,11 @@ portrait.Parent = profileCard
 corner(portrait, 10)
 stroke(portrait, P.GoldMuted, 1)
 
-local prevFav = button({
-	Name = "FavoritePrev",
-	Position = UDim2.fromOffset(24, 410),
-	Size = UDim2.fromOffset(48, 36),
-	BackgroundColor3 = P.Wood,
-	Text = "<",
-	TextSize = 20,
-	ZIndex = 72,
-}, profileCard)
-corner(prevFav, 8)
-local nextFav = button({
-	Name = "FavoriteNext",
-	Position = UDim2.fromOffset(196, 410),
-	Size = UDim2.fromOffset(48, 36),
-	BackgroundColor3 = P.Wood,
-	Text = ">",
-	TextSize = 20,
-	ZIndex = 72,
-}, profileCard)
-corner(nextFav, 8)
 local favName = label({
 	Name = "FavoriteName",
-	Position = UDim2.fromOffset(76, 410),
-	Size = UDim2.fromOffset(116, 36),
-	Text = "Soprano",
+	Position = UDim2.fromOffset(24, 410),
+	Size = UDim2.fromOffset(220, 36),
+	Text = player.DisplayName,
 	TextSize = 15,
 	TextColor3 = P.Cream,
 	ZIndex = 72,
@@ -511,22 +490,35 @@ local customize = button({
 }, profileCard)
 corner(customize, 8)
 
-local portraitBuiltFor = ""
-local function showFavorite(id: string)
-	if portraitBuiltFor == id then
-		return
-	end
-	portraitBuiltFor = id
+local profileModelLoad = 0
+local function showFavorite(_id: string)
+	profileModelLoad += 1
+	local loadId = profileModelLoad
 	for _, child in portrait:GetChildren() do
 		if child:IsA("WorldModel") or child:IsA("Camera") then
 			child:Destroy()
 		end
 	end
+	local model: Model? = nil
+	local ok, appearance = pcall(function()
+		return Players:GetCharacterAppearanceAsync(player.UserId)
+	end)
+	if ok and appearance and appearance:IsA("Model") then
+		model = appearance
+	elseif player.Character then
+		model = player.Character:Clone()
+	end
+	if not model then
+		favName.Text = player.DisplayName
+		return
+	end
+	if loadId ~= profileModelLoad then
+		model:Destroy()
+		return
+	end
 	local world = Instance.new("WorldModel")
 	world.Name = "FavoriteWorld"
 	world.Parent = portrait
-	local rig = SingerModels.Create(id)
-	local model: Model = rig.Model
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = true
@@ -534,7 +526,6 @@ local function showFavorite(id: string)
 		end
 	end
 	model.Parent = world
-	SingerModels.PlaceAt(rig, Vector3.zero, math.rad(18))
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 30
 	cam.Parent = portrait
@@ -543,38 +534,8 @@ local function showFavorite(id: string)
 	local center = cf.Position
 	local dist = math.max(size.X, size.Y, size.Z) * 1.7 + 1.4
 	cam.CFrame = CFrame.lookAt(center + Vector3.new(0, size.Y * 0.08, -dist), center)
-	local def = Config.Singers[id]
-	favName.Text = if def then def.Name else id
+	favName.Text = player.DisplayName
 end
-
-local function ownedSingers(): { string }
-	local ids = {}
-	for _, c in Gacha.Characters do
-		local owned = state and state.Owned and state.Owned[c.Id] == true
-		local unlocked = state and state.SingerUnlocked and state.SingerUnlocked[c.Id] == true
-		if owned or unlocked or (state and state.UnlockAll) then
-			table.insert(ids, c.Id)
-		end
-	end
-	if #ids == 0 then
-		table.insert(ids, "soprano")
-	end
-	return ids
-end
-
-local function cycleFavorite(delta: number)
-	local ids = ownedSingers()
-	local current = if state and state.FavoriteSinger then state.FavoriteSinger else "soprano"
-	local index = table.find(ids, current) or 1
-	index = (index - 1 + delta) % #ids + 1
-	remote("SetFavoriteSinger"):FireServer(ids[index])
-end
-prevFav.Activated:Connect(function()
-	cycleFavorite(-1)
-end)
-nextFav.Activated:Connect(function()
-	cycleFavorite(1)
-end)
 
 local function refreshProfile()
 	displayName.Text = player.DisplayName
@@ -584,8 +545,7 @@ local function refreshProfile()
 	if title then
 		titleBadge.BackgroundColor3 = Cosmetics.Color(title.Color):Lerp(Color3.fromRGB(40, 24, 16), 0.45)
 	end
-	local fav = if state and typeof(state.FavoriteSinger) == "string" then state.FavoriteSinger else "soprano"
-	showFavorite(fav)
+	showFavorite("")
 	local stats = if state and state.Stats then state.Stats else {}
 	local totalStages = stats.TotalStages or 35
 	statLabels.StagesCleared.Text = tostring(stats.StagesCleared or 0) .. " / " .. tostring(totalStages)
