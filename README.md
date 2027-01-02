@@ -10,7 +10,7 @@ Works on desktop and mobile, with progress saved automatically in your browser.
 
 ## Roblox
 
-Parting Notes also has a 3D version for Roblox, found in the `roblox/` folder. Collect choristers, build your five-singer choir, and defend the stage against waves of musical notes. See [roblox/README.md](roblox/README.md) for technical setup.
+Parting Notes also has a 3D version for Roblox, found in the `roblox/` folder. Collect choristers, build your five-singer choir, and defend the stage against waves of musical notes. See [roblox/README.md](roblox/README.md) for technical setup. The current version will soon be made available for the public. Currently in beta testing and open only for Playtesters.
 
 ## Modes
 
